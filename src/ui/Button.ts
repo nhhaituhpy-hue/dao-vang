@@ -107,6 +107,7 @@ export class Button extends Container {
     this.labelKey = null;
     this.labelVars = undefined;
     if (this.captionText) this.captionText.text = text;
+    this.layout();
   }
 
   /** Swap the icon for another asset of the same size (for example sound -> mute). */
@@ -119,6 +120,7 @@ export class Button extends Container {
     this.labelKey = key;
     this.labelVars = vars;
     if (this.captionText) this.captionText.text = t(key, vars);
+    this.layout();
   }
 
   setEnabled(on: boolean): void {
@@ -146,6 +148,9 @@ export class Button extends Container {
       this.glyph?.position.set(0, 0);
       return;
     }
+    const available = this.options.width * 0.84 - (!this.options.round && this.glyph ? this.glyph.width + h * 0.16 : 0);
+    this.captionText.scale.set(1);
+    if (this.captionText.width > available) this.captionText.scale.set(available / this.captionText.width);
     if (this.options.round || !this.glyph) {
       this.captionText.anchor.set(0.5);
       if (this.glyph) {

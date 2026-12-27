@@ -1,0 +1,314 @@
+import { findLevel, nextLevel, worldLevels, type LevelPreset } from '../config/levels';
+import { ACTIVE_ITEMS, ECONOMY, PASSIVE_ITEMS, SHOP_ITEMS, shopItem, type PassiveItemId, type ShopItemDef } from '../config/shop';
+import type { Loadout } from '../gameplay/level';
+import type { SaveData } from '../core/settings';
+
+/**
+ * Campaign rules as pure functions over a save. Every function here runs inside one
+ * `SaveStore.transact()` (or a unit test), so it always sees the freshest stored data.
+ * Nothing in this file touches the DOM, storage or PixiJS.
+ */
+
+/** Why a level cannot be started right now. */
+export type Blocked = 'locked' | 'no-lives';
+
+/** Active items taken from the bag for one run. Unused ones come back when it ends. */
+export interface Carried {
+  dynamite: number;
+  bomb: number;
+  magnet: number;
+  hourglass: number;
+  slowdown: number;
+}
+
+export const EMPTY_CARRIED: Readonly<Carried> = { dynamite: 0, bomb: 0, magnet: 0, hourglass: 0, slowdown: 0 };
+
+/** Shop item id -> the carried slot it fills. */
+const CARRIED_SLOT: Record<string, keyof Carried> = { dynamite: 'dynamite', 'mining-bomb': 'bomb', magnet: 'magnet', hourglass: 'hourglass', slowdown: 'slowdown' };
+
+/** An open level attempt. Kept per tab so a reload can settle it exactly once. */
+export interface RunTicket {
+  runId: string;
+  levelId: string;
+  /** The player released the claw at least once: abandoning from here costs a life. */
+  launched: boolean;
+  carried: Carried;
+}
+
+/** Opaque unique id for runs and transactions. */
+export function uid(prefix: string): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 9)}`;
+}
+
+/** A transaction token refers to a specific observed economy, not to a wall-clock time.
+ * Replaying it after the bounded journal rolls over still fails the revision check. */
+export function transactionId(data: SaveData, action: 'begin' | 'buy' | 'revive' | 'reset'): string {
+  return `${action}-${data.campaign.revision}`;
+}
+
+function recordTransaction(data: SaveData, id: string): void {
+  const campaign = data.campaign;
+  if (!Number.isSafeInteger(campaign.revision + 1)) throw new Error('Campaign revision exhausted');
+  campaign.revision++;
+  campaign.journal.push(id);
+  if (campaign.journal.length > ECONOMY.journal) campaign.journal.shift();
+}
+
+const wins = (data: SaveData, levelId: string): number => data.levels[levelId]?.wins ?? 0;
+
+/** A level is cleared once it has been won at least once. */
+export const cleared = (data: SaveData, levelId: string): boolean => wins(data, levelId) > 0;
+
+/** Levels open one after another: the first is open, each next one opens when the previous is cleared. */
+export function levelUnlocked(data: SaveData, levelId: string): boolean {
+  const level = findLevel(levelId);
+  if (!level) return false;
+  if (level.hidden || level.index <= 1) return true;
+  const previous = worldLevels(level.world).find((candidate) => candidate.index === level.index - 1);
+  return !!previous && cleared(data, previous.id);
+}
+
+/** Null when the level may be started, otherwise the reason. */
+export function canPlay(data: SaveData, levelId: string): Blocked | null {
+  const level = findLevel(levelId);
+  if (!level) return 'locked';
+  if (level.hidden) return null;
+  if (!levelUnlocked(data, levelId)) return 'locked';
+  return data.campaign.lives > 0 ? null : 'no-lives';
+}
+
+export function worldStars(data: SaveData, worldId: string): number {
+  return worldLevels(worldId).reduce((sum, level) => sum + (data.levels[level.id]?.bestStars ?? 0), 0);
+}
+
+export function worldComplete(data: SaveData, worldId: string): boolean {
+  const levels = worldLevels(worldId);
+  return levels.length > 0 && levels.every((level) => cleared(data, level.id));
+}
+
+/** What a "play next" button starts: the first open level that is not cleared, else the last one. */
+export function upcomingLevel(data: SaveData, worldId = 'meadow'): LevelPreset | null {
+  const levels = worldLevels(worldId);
+  return levels.find((level) => levelUnlocked(data, level.id) && !cleared(data, level.id)) ?? levels[levels.length - 1] ?? null;
+}
+
+export function held(data: SaveData, itemId: string): number {
+  return data.campaign.inventory[itemId] ?? 0;
+}
+
+/** Passive items in the bag: they will be active in the next level. */
+export const nextPassives = (data: SaveData): PassiveItemId[] => PASSIVE_ITEMS.filter((id) => held(data, id) > 0);
+
+export type BeginResult =
+  | { ok: true; ticket: RunTicket; loadout: Loadout }
+  | { ok: false; reason: Blocked };
+
+/**
+ * Start an attempt: take the passive items (they are spent now, for the whole level) and the
+ * active items out of the bag, and hand the level its loadout. Nothing is charged to start;
+ * a life is only at stake once the player has released the claw.
+ */
+export function beginRun(data: SaveData, levelId: string, id = transactionId(data, 'begin')): BeginResult {
+  const blocked = canPlay(data, levelId);
+  if (blocked || id !== transactionId(data, 'begin')) return { ok: false, reason: blocked ?? 'locked' };
+  if (findLevel(levelId)?.hidden) {
+    const ticket = { runId: '', levelId, launched: false, carried: { ...EMPTY_CARRIED } };
+    return { ok: true, ticket, loadout: { passives: [], dynamites: 0, bomb: 0, magnet: 0, hourglass: 0, slowdown: 0 } };
+  }
+  const inventory: Record<string, number> = {};
+  const bag = data.campaign.inventory;
+  const passives = PASSIVE_ITEMS.filter((id) => (bag[id] ?? 0) > 0);
+  const carried: Carried = { ...EMPTY_CARRIED };
+  for (const item of ACTIVE_ITEMS) {
+    const count = bag[item] ?? 0;
+    if (count > 0) {
+      inventory[item] = count;
+      carried[CARRIED_SLOT[item]] = count;
+    }
+    delete bag[item];
+  }
+  for (const id of passives) delete bag[id];
+  recordTransaction(data, id);
+  const ticket: RunTicket = { runId: uid(`run-${data.campaign.revision}`), levelId, launched: false, carried };
+  data.campaign.runs[ticket.runId] = { levelId, inventory };
+  const loadout: Loadout = { passives, dynamites: carried.dynamite, bomb: carried.bomb, magnet: carried.magnet, hourglass: carried.hourglass, slowdown: carried.slowdown };
+  return { ok: true, ticket, loadout };
+}
+
+export interface RunOutcome {
+  result: 'win' | 'lose';
+  money: number;
+  stars: number;
+  /** Active items still unused when the level ended. */
+  left: Carried;
+}
+
+export interface Abandon {
+  abandon: true;
+  /** Active items to put back (at most what the run carried). */
+  left: Carried;
+}
+
+export type SettleResult =
+  | {
+      kind: 'win' | 'lose';
+      reward: number;
+      firstClear: boolean;
+      /** Level this clear opened up, when it opened one. */
+      unlocked: string | null;
+      worldComplete: boolean;
+      walletBefore: number;
+      walletAfter: number;
+      livesBefore: number;
+      livesAfter: number;
+      /** The money was a new record for the level. */
+      newBest: boolean;
+    }
+  | { kind: 'abandon'; livesBefore: number; livesAfter: number }
+  | { kind: 'duplicate' }
+  | { kind: 'ignored' }
+  /** Storage refused the write; nothing was recorded. */
+  | { kind: 'failed' };
+
+/** A free pickup during play can never restore an already spent shop item. */
+export function remaining(previous: Carried, left: Carried): Carried {
+  const result = { ...EMPTY_CARRIED };
+  for (const slot of Object.keys(result) as (keyof Carried)[]) {
+    if (Number.isSafeInteger(left[slot])) result[slot] = Math.max(0, Math.min(previous[slot], left[slot]));
+  }
+  return result;
+}
+
+function putBack(data: SaveData, reserved: Record<string, number>, left: Carried): void {
+  const bag = data.campaign.inventory;
+  for (const item of ACTIVE_ITEMS) {
+    const count = left[CARRIED_SLOT[item]];
+    const back = Number.isSafeInteger(count) ? Math.min(count, reserved[item] ?? 0) : 0;
+    if (back > 0) bag[item] = Math.min(shopItem(item).max, (bag[item] ?? 0) + back);
+  }
+}
+
+/**
+ * Close an attempt exactly once (the run id is journaled).
+ *
+ * - Win: the purse receives what has not been paid for this level yet: the whole haul on the
+ *   first clear, only the improvement over it on a replay. Losing pays nothing.
+ * - Lose, or abandoning after the first drop: one life.
+ * - Only unused carried items return to the bag, including on abandonment.
+ */
+export function settleRun(data: SaveData, ticket: RunTicket, outcome: RunOutcome | Abandon): SettleResult {
+  const level = findLevel(ticket.levelId);
+  if (!ticket.runId || !level || level.hidden) return { kind: 'ignored' };
+  const campaign = data.campaign;
+  // The open reservation, not journal membership or a sessionStorage claim, authorizes settlement.
+  if (!Object.hasOwn(campaign.runs, ticket.runId)) return { kind: 'duplicate' };
+  const run = campaign.runs[ticket.runId];
+  if (run.levelId !== ticket.levelId) return { kind: 'ignored' };
+  if (!('abandon' in outcome) && (!Number.isFinite(outcome.money) || outcome.money < 0 ||
+    !Number.isInteger(outcome.stars) || outcome.stars < 0 || outcome.stars > 3)) return { kind: 'ignored' };
+  delete campaign.runs[ticket.runId];
+  recordTransaction(data, ticket.runId);
+  putBack(data, run.inventory, outcome.left);
+  const livesBefore = campaign.lives;
+  if ('abandon' in outcome) {
+    if (ticket.launched) campaign.lives = Math.max(0, campaign.lives - 1);
+    return { kind: 'abandon', livesBefore, livesAfter: campaign.lives };
+  }
+
+  const record = data.levels[ticket.levelId] ?? (data.levels[ticket.levelId] = { bestMoney: 0, bestStars: 0, plays: 0, wins: 0, rewarded: 0 });
+  const wasCleared = record.wins > 0;
+  const newBest = outcome.money > record.bestMoney;
+  const walletBefore = campaign.wallet;
+  let reward = 0;
+  let unlocked: string | null = null;
+  let worldCompleteNow = false;
+
+  if (outcome.result === 'win') {
+    reward = Math.max(0, Math.round(outcome.money) - record.rewarded);
+    campaign.wallet += reward;
+    record.rewarded += reward;
+    record.wins++;
+    record.bestStars = Math.max(record.bestStars, outcome.stars);
+    const next = nextLevel(ticket.levelId);
+    if (!wasCleared && next && !cleared(data, next.id)) unlocked = next.id;
+    worldCompleteNow = !!level && !wasCleared && worldLevels(level.world).every((sibling) => sibling.id === level.id || cleared(data, sibling.id));
+  } else {
+    campaign.lives = Math.max(0, campaign.lives - 1);
+  }
+  record.plays++;
+  record.bestMoney = Math.max(record.bestMoney, outcome.money);
+  data.tutorialDone = true;
+  return {
+    kind: outcome.result,
+    reward,
+    firstClear: outcome.result === 'win' && !wasCleared,
+    unlocked,
+    worldComplete: worldCompleteNow,
+    walletBefore,
+    walletAfter: campaign.wallet,
+    livesBefore,
+    livesAfter: campaign.lives,
+    newBest,
+  };
+}
+
+export type PurchaseResult =
+  | { ok: true; item: ShopItemDef; walletBefore: number; walletAfter: number; held: number }
+  | { ok: false; reason: 'funds' | 'limit' | 'invalid'; item: ShopItemDef };
+
+/** Shared by shop UI and commit. Reserve space for unused goods carried in other tabs. */
+export function purchaseBlock(data: SaveData, itemId: string, runOpen = false): 'funds' | 'limit' | 'invalid' | null {
+  const def = SHOP_ITEMS.find((item) => item.id === itemId);
+  if (!def || (runOpen && def.trigger !== 'gameover')) return 'invalid';
+  const reserved = Object.values(data.campaign.runs).reduce((sum, run) => sum + (run.inventory[itemId] ?? 0), 0);
+  if (held(data, itemId) + reserved >= def.max) return 'limit';
+  return data.campaign.wallet < def.price ? 'funds' : null;
+}
+
+/** Buy one unit at the quoted revision. Replaying an accepted quote cannot debit twice. */
+export function buyItem(data: SaveData, itemId: string, runOpen = false, id = transactionId(data, 'buy')): PurchaseResult {
+  const def = shopItem(itemId);
+  const reason = purchaseBlock(data, itemId, runOpen) ?? (id !== transactionId(data, 'buy') ? 'invalid' : null);
+  if (reason) return { ok: false, reason, item: def };
+  const campaign = data.campaign;
+  const count = held(data, itemId);
+  recordTransaction(data, id);
+  const walletBefore = campaign.wallet;
+  campaign.wallet -= def.price;
+  campaign.inventory[itemId] = count + 1;
+  return { ok: true, item: def, walletBefore, walletAfter: campaign.wallet, held: count + 1 };
+}
+
+export type ReviveResult =
+  | { ok: true; lives: number; charms: number; wallet: number }
+  | { ok: false; reason: 'no-charm' | 'not-needed' };
+
+/** Spend one revival charm at Game Over: lives come back, the purse and the bag are untouched. */
+export function revive(data: SaveData, id = transactionId(data, 'revive')): ReviveResult {
+  const campaign = data.campaign;
+  if (campaign.lives > 0 || id !== transactionId(data, 'revive')) return { ok: false, reason: 'not-needed' };
+  const charms = campaign.inventory.revival ?? 0;
+  if (charms <= 0) return { ok: false, reason: 'no-charm' };
+  recordTransaction(data, id);
+  if (charms === 1) delete campaign.inventory.revival;
+  else campaign.inventory.revival = charms - 1;
+  campaign.lives = ECONOMY.reviveLives;
+  return { ok: true, lives: campaign.lives, charms: charms - 1, wallet: campaign.wallet };
+}
+
+/**
+ * Start over after Game Over: lives are refilled, the purse goes back to the starting sum and
+ * the bag is emptied. Unlocked levels, stars, records, settings and statistics are kept.
+ */
+export function startNewJourney(data: SaveData, id = transactionId(data, 'reset')): { wallet: number; lives: number; journeys: number } {
+  const campaign = data.campaign;
+  if (campaign.lives === 0 && id === transactionId(data, 'reset')) {
+    recordTransaction(data, id);
+    campaign.wallet = ECONOMY.startingPurse;
+    campaign.lives = ECONOMY.maxLives;
+    campaign.inventory = {};
+    campaign.runs = {};
+    campaign.journeys++;
+  }
+  return { wallet: campaign.wallet, lives: campaign.lives, journeys: campaign.journeys };
+}

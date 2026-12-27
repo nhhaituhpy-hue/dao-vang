@@ -145,8 +145,17 @@ export function exposedValue(items: readonly PlacedItem[]): number {
   return total;
 }
 
+/** The first TNT crate that has another crate inside blast reach, so the two would chain. */
+export function tntChain(items: readonly PlacedItem[]): PlacedItem | null {
+  const crates = items.filter((item) => item.def.tag === 'tnt');
+  for (const crate of crates) {
+    if (crates.some((other) => other !== crate && Math.hypot(other.x - crate.x, other.y - crate.y) <= TUNING.tnt.radius + other.r * 0.6)) return crate;
+  }
+  return null;
+}
+
 /** Fairness rules from plan section 9.2. Returns a list of problems (empty when valid). */
-export function validate(items: readonly PlacedItem[], preset: Pick<LevelPreset, 'target' | 'tutorial'>): string[] {
+export function validate(items: readonly PlacedItem[], preset: Pick<LevelPreset, 'target' | 'tutorial' | 'rules'>): string[] {
   const problems: string[] = [];
   for (const item of items) {
     if (!inReachCone(item.x, item.y)) problems.push(`${item.kind}#${item.uid} lies outside the swing cone`);
@@ -163,12 +172,24 @@ export function validate(items: readonly PlacedItem[], preset: Pick<LevelPreset,
   // Whatever hides behind what, a player who never uses dynamite must still be able to win.
   if (exposedValue(items) < preset.target) problems.push('treasure in the open is worth less than the target');
   if (!items.some((item) => item.def.tag === 'gold' || item.def.tag === 'gem')) problems.push('no valuable item in the level');
+  // Level-specific rules: a trap level must let the player choose to hit (or avoid) its crates.
+  if (preset.rules?.includes('open-tnt') && !items.some((item) => item.def.tag === 'tnt' && isInTheOpen(items, item))) {
+    problems.push('no TNT crate can be aimed at directly');
+  }
+  if (preset.rules?.includes('tnt-chain') && !tntChain(items)) problems.push('no two TNT crates close enough to chain');
   return problems;
 }
 
 export interface GeneratedLevel {
   items: PlacedItem[];
   seed: number;
+}
+
+/** The layout of exactly `seed`, when it places every item and passes validation; null otherwise. */
+export function layoutFor(preset: LevelPreset, seed: number): PlacedItem[] | null {
+  const rng = new Rng(seed);
+  const items = tryPlace(expand(preset.counts, rng), rng);
+  return items && validate(items, preset).length === 0 ? items : null;
 }
 
 /**
@@ -178,10 +199,8 @@ export interface GeneratedLevel {
 export function generateLevel(preset: LevelPreset, seedBase = preset.seed, attempts = 60): GeneratedLevel {
   for (let i = 0; i < attempts; i++) {
     const seed = (seedBase + i * 7919) >>> 0;
-    const rng = new Rng(seed);
-    const entries = expand(preset.counts, rng);
-    const items = tryPlace(entries, rng);
-    if (items && validate(items, preset).length === 0) return { items, seed };
+    const items = layoutFor(preset, seed);
+    if (items) return { items, seed };
   }
   throw new Error(`Level ${preset.id}: could not generate a valid layout from ${attempts} seeds`);
 }

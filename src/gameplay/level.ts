@@ -1,5 +1,6 @@
 import { TUNING, PIVOT } from '../config/tuning';
 import type { LevelPreset } from '../config/levels';
+import type { PassiveItemId } from '../config/shop';
 import type { PlacedItem } from './generate';
 import { segmentCircleT } from './geometry';
 import { Rng } from './rng';
@@ -17,6 +18,57 @@ export interface Buffs {
 
 export const NO_BUFFS: Readonly<Buffs> = { strength: false, polish: false, goldBook: false, stoneBook: false, clover: false };
 
+/**
+ * Shop gear active in one level. Counts are what is left to use; the flags last the whole level.
+ * `shield` is the number of TNT blasts the blast shield still blocks.
+ */
+export interface Gear {
+  bomb: number;
+  magnet: number;
+  hourglass: number;
+  slowdown: number;
+  doubleHook: boolean;
+  oil: boolean;
+  xray: boolean;
+  detector: boolean;
+  shield: number;
+}
+
+export const NO_GEAR: Readonly<Gear> = { bomb: 0, magnet: 0, hourglass: 0, slowdown: 0, doubleHook: false, oil: false, xray: false, detector: false, shield: 0 };
+
+/** Everything the campaign hands to a level: passive shop items and the actives it carries. */
+export interface Loadout {
+  passives?: readonly PassiveItemId[];
+  dynamites?: number;
+  bomb?: number;
+  magnet?: number;
+  hourglass?: number;
+  slowdown?: number;
+}
+
+/**
+ * Shop items -> simulation options. The passive books and drinks are the sim's buffs.
+ * Hand dynamite adds to the level's own allotment; each is counted once.
+ */
+export function optionsFromLoadout(loadout: Loadout, preset: Pick<LevelPreset, 'dynamites'> = { dynamites: 0 }): SimOptions {
+  const has = (id: PassiveItemId): boolean => loadout.passives?.includes(id) ?? false;
+  return {
+    dynamites: (preset.dynamites ?? 0) + (loadout.dynamites ?? 0),
+    buffs: { clover: has('clover'), polish: has('diamond-polish'), strength: has('strength'), goldBook: has('gold-book'), stoneBook: has('stone-book') },
+    gear: {
+      bomb: loadout.bomb ?? 0,
+      magnet: loadout.magnet ?? 0,
+      hourglass: loadout.hourglass ?? 0,
+      slowdown: loadout.slowdown ?? 0,
+      doubleHook: has('double-hook'),
+      oil: has('oil'),
+      xray: has('xray-glasses'),
+      detector: has('detector'),
+      shield: has('blast-shield') ? TUNING.blastShield.charges : 0,
+    },
+  };
+}
+
 export type MysteryReward =
   | { kind: 'money'; amount: number }
   | { kind: 'dynamite' }
@@ -24,21 +76,28 @@ export type MysteryReward =
   | { kind: 'time'; seconds: number }
   | { kind: 'treasure'; amount: number };
 
+export type ActiveUse = 'mining-bomb' | 'magnet' | 'hourglass' | 'slowdown';
+
 export type SimEvent =
   | { type: 'launch' }
   | { type: 'miss'; x: number; y: number }
   | { type: 'grab'; item: PlacedItem }
   | { type: 'collect'; item: PlacedItem; value: number; combo: number }
-  | { type: 'explode'; x: number; y: number; items: PlacedItem[]; cause: 'tnt' | 'dynamite' }
+  | { type: 'explode'; x: number; y: number; items: PlacedItem[]; cause: 'tnt' | 'dynamite' | 'bomb' }
   | { type: 'mystery'; item: PlacedItem; reward: MysteryReward; x: number; y: number }
   | { type: 'warn' }
   | { type: 'combo'; n: number }
+  /** A carried shop item was used: `x`/`y` is where it acted, when that is a place. */
+  | { type: 'item'; item: ActiveUse; x?: number; y?: number }
+  /** The blast shield absorbed a TNT blast. */
+  | { type: 'shield'; x: number; y: number }
   | { type: 'end'; result: 'win' | 'lose'; stars: number };
 
 export interface SimOptions {
   dynamites?: number;
   buffs?: Partial<Buffs>;
   seed?: number;
+  gear?: Partial<Gear>;
 }
 
 export interface SimSnapshot {
@@ -55,7 +114,16 @@ export interface SimSnapshot {
   result: 'win' | 'lose' | null;
   stars: number;
   grabbed: string | null;
+  grabbed2: string | null;
   gone: number;
+  bomb: number;
+  magnet: number;
+  hourglass: number;
+  slowdown: number;
+  slowLeft: number;
+  magnetArmed: boolean;
+  shield: number;
+  effects: string[];
 }
 
 /** Pull speed for a grabbed item: heavier is slower, the strength drink speeds it up (plan section 4). */
@@ -93,6 +161,12 @@ const DEG = Math.PI / 180;
 const SWING_MID = (TUNING.swing.minDeg + TUNING.swing.maxDeg) / 2;
 const SWING_AMP = (TUNING.swing.maxDeg - TUNING.swing.minDeg) / 2;
 
+interface Fuse {
+  left: number;
+  x: number;
+  y: number;
+}
+
 /**
  * Pure gameplay for one level: pendulum, drop, pull with weight, scoring, clock and combo.
  * No renderer or DOM access, so it runs in unit tests and at a fixed step.
@@ -102,7 +176,12 @@ export class LevelSim {
   readonly gone = new Set<number>();
   readonly preset: LevelPreset;
   readonly buffs: Buffs;
+  readonly gear: Gear;
   readonly rng: Rng;
+  /** What each mystery bag will pay, drawn once per level so the x-ray glasses can be honest. */
+  readonly rolls = new Map<number, MysteryReward>();
+  /** Items the armed magnet is sliding towards the claw this step (for the effects layer). */
+  readonly pulled: PlacedItem[] = [];
 
   state: ClawState = 'swing';
   /** Swing phase in periods; never resets, so the claw resumes in the same direction. */
@@ -113,19 +192,36 @@ export class LevelSim {
   prevLen: number = TUNING.idleLength;
 
   grabbed: PlacedItem | null = null;
+  /** Second item on a double hook. */
+  grabbed2: PlacedItem | null = null;
   timeLeft: number;
   money = 0;
   combo = 0;
   maxCombo = 0;
   grabs = 0;
   hits = 0;
+  /** Successful drops, unlike hits which counts both jaws. */
+  successfulDrops = 0;
   dynamites: number;
   result: 'win' | 'lose' | null = null;
   stars = 0;
   overtime = false;
   /** False while the level intro plays: the claw swings but the clock waits. */
   clockRunning = true;
+  /** Carried active items still available (bought or found in this level). */
+  bomb: number;
+  magnet: number;
+  hourglass: number;
+  slowdown: number;
+  /** TNT blasts the blast shield still blocks. */
+  shield: number;
+  /** Seconds of slower swinging left (slowdown item). The level clock is not touched. */
+  slowLeft = 0;
+  /** A magnet is armed: it acts during the next drop, then is spent. */
+  magnetArmed = false;
 
+  private fuse: Fuse | null = null;
+  private secondLimit = 0;
   private timer = 0;
   private warned = false;
 
@@ -133,9 +229,18 @@ export class LevelSim {
     this.preset = preset;
     this.items = items;
     this.buffs = { ...NO_BUFFS, ...options.buffs };
+    this.gear = { ...NO_GEAR, ...options.gear };
     this.dynamites = options.dynamites ?? preset.dynamites ?? 0;
+    this.bomb = this.gear.bomb;
+    this.magnet = this.gear.magnet;
+    this.hourglass = this.gear.hourglass;
+    this.slowdown = this.gear.slowdown;
+    this.shield = this.gear.shield;
     this.timeLeft = preset.time;
     this.rng = new Rng(options.seed ?? preset.seed);
+    for (const item of items) {
+      if (item.def.tag === 'mystery') this.rolls.set(item.uid, rollMystery(this.rng, this.buffs.clover));
+    }
   }
 
   get period(): number {
@@ -158,12 +263,62 @@ export class LevelSim {
     return { x: PIVOT.x + Math.cos(a) * (len + TUNING.jawOffset), y: PIVOT.y + Math.sin(a) * (len + TUNING.jawOffset) };
   }
 
+  /** Items on the hook right now (one, or two with the double hook). */
+  heldItems(): PlacedItem[] {
+    if (!this.grabbed) return [];
+    return this.grabbed2 ? [this.grabbed, this.grabbed2] : [this.grabbed];
+  }
+
+  private heldWeight(): number {
+    return (this.grabbed?.def.weight ?? 0) + (this.grabbed2?.def.weight ?? 0);
+  }
+
+  /** The oil makes the winch mechanism faster; it does not add pulling power. */
+  private get oilFactor(): number {
+    return this.gear.oil ? TUNING.oil.speed : 1;
+  }
+
+  private dropSpeed(): number {
+    return TUNING.dropSpeed * this.oilFactor;
+  }
+
+  private retractSpeed(): number {
+    return TUNING.retractSpeed * this.oilFactor;
+  }
+
+  private rearmTime(): number {
+    return TUNING.rearmSeconds / this.oilFactor;
+  }
+
+  /** Speed of the loaded or empty claw on its way up. */
   pullSpeed(): number {
-    return this.grabbed ? pullSpeedFor(this.grabbed.def.weight, this.buffs.strength) : TUNING.retractSpeed;
+    const weight = this.heldWeight();
+    return weight ? pullSpeedFor(weight, this.buffs.strength) : this.retractSpeed();
   }
 
   get pullingHeavy(): boolean {
-    return !!this.grabbed && this.grabbed.def.weight >= 4;
+    return this.heldWeight() >= 4;
+  }
+
+  /** Names of the passive shop effects running in this level (for the HUD). */
+  get activeEffects(): string[] {
+    const out: string[] = [];
+    if (this.buffs.clover) out.push('clover');
+    if (this.buffs.polish) out.push('diamond-polish');
+    if (this.buffs.strength) out.push('strength');
+    if (this.buffs.goldBook) out.push('gold-book');
+    if (this.buffs.stoneBook) out.push('stone-book');
+    if (this.gear.doubleHook) out.push('double-hook');
+    if (this.gear.oil) out.push('oil');
+    if (this.gear.xray) out.push('xray-glasses');
+    if (this.gear.detector) out.push('detector');
+    if (this.shield > 0) out.push('blast-shield');
+    return out;
+  }
+
+  /** What a mystery bag will pay (x-ray glasses); null for anything else. */
+  peek(item: PlacedItem): MysteryReward | null {
+    return item.def.tag === 'mystery' ? (this.rolls.get(item.uid) ?? null) : null;
   }
 
   /** Player input: release the claw. Only honoured while it is swinging. */
@@ -174,14 +329,58 @@ export class LevelSim {
     return [{ type: 'launch' }];
   }
 
-  /** Spend a dynamite on the item being pulled; the claw snaps back empty. */
+  /** One stick removes exactly the first catch, even with a loaded second jaw. */
   useDynamite(): SimEvent[] {
     const item = this.grabbed;
     if (this.result || !item || this.dynamites <= 0 || (this.state !== 'pull' && this.state !== 'grab')) return [];
     this.dynamites--;
     this.gone.add(item.uid);
-    this.retractEmpty();
+    this.combo = 0;
+    this.releaseDestroyed();
     return [{ type: 'explode', ...this.bite(), items: [item], cause: 'dynamite' }];
+  }
+
+  private releaseDestroyed(): void {
+    if (!this.grabbed) return;
+    if (this.grabbed2 && this.gone.has(this.grabbed2.uid)) this.grabbed2 = null;
+    if (!this.gone.has(this.grabbed.uid)) return;
+    this.grabbed = this.grabbed2;
+    this.grabbed2 = null;
+    if (!this.grabbed) this.retractEmpty();
+  }
+
+  /** Drop a mining bomb from the claw. It goes off where the claw is after a short fuse. */
+  useBomb(): SimEvent[] {
+    if (this.result || this.bomb <= 0 || this.fuse || (this.state !== 'drop' && this.state !== 'grab' && this.state !== 'pull')) return [];
+    this.bomb--;
+    const at = this.bite();
+    this.fuse = { left: TUNING.bomb.fuse, x: at.x, y: at.y };
+    return [{ type: 'item', item: 'mining-bomb', x: at.x, y: at.y }];
+  }
+
+  /** Arm a magnet for the next drop: gold and gems near the claw slide into it. */
+  armMagnet(): SimEvent[] {
+    if (this.result || this.magnet <= 0 || this.magnetArmed || this.state !== 'swing') return [];
+    this.magnet--;
+    this.magnetArmed = true;
+    return [{ type: 'item', item: 'magnet' }];
+  }
+
+  /** Add time once. It also reopens a round that had just run out under a pull. */
+  useHourglass(): SimEvent[] {
+    if (this.result || this.hourglass <= 0 || !this.clockRunning) return [];
+    this.hourglass--;
+    this.timeLeft += TUNING.hourglass.seconds;
+    this.overtime = false;
+    return [{ type: 'item', item: 'hourglass' }];
+  }
+
+  /** Slow the pendulum for a while so aiming is easier. The level clock keeps its pace. */
+  useSlowdown(): SimEvent[] {
+    if (this.result || this.slowdown <= 0 || this.slowLeft >= TUNING.slowdown.max || !this.clockRunning) return [];
+    this.slowdown--;
+    this.slowLeft = Math.min(TUNING.slowdown.max, this.slowLeft + TUNING.slowdown.seconds);
+    return [{ type: 'item', item: 'slowdown' }];
   }
 
   valueOf(item: PlacedItem): number {
@@ -206,31 +405,37 @@ export class LevelSim {
     const events: SimEvent[] = [];
     if (this.result) return events;
 
+    this.pulled.length = 0;
     this.prevAngleDeg = this.angleDeg;
     this.prevLen = this.len;
     for (const item of this.items) {
       item.px = item.x;
       item.py = item.y;
     }
+    if (this.slowLeft > 0) this.slowLeft = Math.max(0, this.slowLeft - dt);
+    if (this.magnetArmed && this.state !== 'swing' && this.state !== 'drop') this.magnetArmed = false;
 
     this.tickClock(dt, events);
     if (this.result) return events;
 
     switch (this.state) {
       case 'swing': {
-        this.phase += dt / this.period;
+        // The slowdown stretches the pendulum only; the clock above always runs at full pace.
+        this.phase += dt / this.period / (this.slowLeft > 0 ? TUNING.slowdown.swingScale : 1);
         this.angleDeg = SWING_MID + SWING_AMP * Math.sin(this.phase * Math.PI * 2);
         break;
       }
       case 'drop': {
         const lenBefore = this.len;
-        this.len += TUNING.dropSpeed * dt;
+        this.len += this.dropSpeed() * dt;
+        if (this.grabbed) this.len = Math.min(this.secondLimit, this.len);
+        this.attract(dt);
         const b0 = this.bite(lenBefore);
         const b1 = this.bite();
         let bestT = Infinity;
         let best: PlacedItem | null = null;
         for (const item of this.items) {
-          if (this.gone.has(item.uid)) continue;
+          if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
           const t = segmentCircleT(b0.x, b0.y, b1.x, b1.y, item.x, item.y, item.r + TUNING.jawRadius);
           if (t >= 0 && t < bestT) {
             bestT = t;
@@ -240,9 +445,17 @@ export class LevelSim {
         if (best) {
           this.len = lenBefore + (this.len - lenBefore) * bestT;
           this.onHit(best, events);
-        } else if (b1.x < TUNING.bounds.left || b1.x > TUNING.bounds.right || b1.y > TUNING.bounds.bottom) {
-          events.push({ type: 'miss', x: b1.x, y: b1.y });
-          this.retractEmpty();
+        } else if (this.outside(b1)) {
+          if (this.grabbed) this.startPull();
+          else {
+            events.push({ type: 'miss', x: b1.x, y: b1.y });
+            this.retractEmpty();
+          }
+        }
+        // A double hook may carry on a little for a second item once it holds one.
+        if (this.state === 'drop') {
+          if (this.grabbed && !this.grabbed2 && this.len >= this.secondLimit) this.startPull();
+          else this.followGrabbed();
         }
         break;
       }
@@ -258,12 +471,11 @@ export class LevelSim {
         break;
       }
       case 'retract': {
-        this.len -= TUNING.retractSpeed * dt;
-        this.followGrabbed();
+        this.len -= this.retractSpeed() * dt;
         if (this.len <= TUNING.idleLength) {
           this.len = TUNING.idleLength;
           this.state = 'rearm';
-          this.timer = TUNING.rearmSeconds;
+          this.timer = this.rearmTime();
         }
         break;
       }
@@ -278,6 +490,10 @@ export class LevelSim {
       }
     }
 
+    if (this.fuse) {
+      this.fuse.left -= dt;
+      if (this.fuse.left <= 0) this.detonate(events);
+    }
     this.moveAnimals(dt);
     return events;
   }
@@ -297,8 +513,21 @@ export class LevelSim {
       result: this.result,
       stars: this.stars,
       grabbed: this.grabbed?.kind ?? null,
+      grabbed2: this.grabbed2?.kind ?? null,
       gone: this.gone.size,
+      bomb: this.bomb,
+      magnet: this.magnet,
+      hourglass: this.hourglass,
+      slowdown: this.slowdown,
+      slowLeft: this.slowLeft,
+      magnetArmed: this.magnetArmed,
+      shield: this.shield,
+      effects: this.activeEffects,
     };
+  }
+
+  private outside(point: { x: number; y: number }): boolean {
+    return point.x < TUNING.bounds.left || point.x > TUNING.bounds.right || point.y > TUNING.bounds.bottom;
   }
 
   private tickClock(dt: number, events: SimEvent[]): void {
@@ -314,48 +543,118 @@ export class LevelSim {
     if (this.state === 'swing' || this.state === 'rearm') {
       this.finish(events);
     } else if (this.state === 'drop') {
-      // Too late to bite anything new; a pull that already started may finish.
-      this.retractEmpty();
+      // Too late to bite anything new; something already in the jaws may still be pulled home.
+      if (this.grabbed) this.startPull();
+      else this.retractEmpty();
     }
   }
 
   private retractEmpty(): void {
     this.grabbed = null;
+    this.grabbed2 = null;
+    this.secondLimit = 0;
     this.combo = 0;
     this.state = 'retract';
   }
 
-  private onHit(item: PlacedItem, events: SimEvent[]): void {
-    if (item.def.tag === 'tnt') {
-      this.explodeTnt(item, events);
-      return;
-    }
-    this.grabbed = item;
-    this.hits++;
+  /** Begin pulling whatever is held (after the jaws snap shut). */
+  private startPull(): void {
     this.state = 'grab';
     this.timer = TUNING.grabCloseSeconds;
+    this.secondLimit = 0;
+  }
+
+  private onHit(item: PlacedItem, events: SimEvent[]): void {
+    if (item.def.tag === 'tnt') {
+      this.blast(item, events);
+      this.retractEmpty();
+      return;
+    }
+    if (!this.grabbed) this.successfulDrops++;
+    this.hits++;
     events.push({ type: 'grab', item });
+    if (this.grabbed) {
+      // Second bite of a double hook: the total weight now decides the pull.
+      this.grabbed2 = item;
+      this.startPull();
+    } else if (this.gear.doubleHook) {
+      this.grabbed = item;
+      this.secondLimit = this.len + TUNING.doubleHook.reach;
+    } else {
+      this.grabbed = item;
+      this.startPull();
+    }
+  }
+
+  /** Gold and gems inside the magnet's reach slide towards the claw while it drops. */
+  private attract(dt: number): void {
+    if (!this.magnetArmed) return;
+    const b = this.bite();
+    for (const item of this.items) {
+      if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+      // Only still treasure answers the magnet: not bags, junk, crates or animals on the move.
+      if ((item.def.tag !== 'gold' && item.def.tag !== 'gem') || item.def.speed) continue;
+      const dx = b.x - item.x;
+      const dy = b.y - item.y;
+      const d = Math.hypot(dx, dy);
+      if (d > TUNING.magnet.radius || d < 1e-6) continue;
+      const step = Math.min(d, TUNING.magnet.pull * dt);
+      item.x += (dx / d) * step;
+      item.y += (dy / d) * step;
+      this.pulled.push(item);
+    }
   }
 
   private followGrabbed(): void {
     if (!this.grabbed) return;
     const b = this.bite();
-    this.grabbed.x = b.x;
-    this.grabbed.y = b.y;
+    if (!this.grabbed2) {
+      this.grabbed.x = b.x;
+      this.grabbed.y = b.y;
+      return;
+    }
+    // Two items hang side by side across the rope.
+    const a = this.angleDeg * DEG;
+    const nx = -Math.sin(a) * 26;
+    const ny = Math.cos(a) * 26;
+    this.grabbed.x = b.x - nx;
+    this.grabbed.y = b.y - ny;
+    this.grabbed2.x = b.x + nx;
+    this.grabbed2.y = b.y + ny;
   }
 
   private collect(events: SimEvent[]): void {
-    const item = this.grabbed;
+    const held = this.heldItems();
     this.grabbed = null;
+    this.grabbed2 = null;
     // The rope eases back out to its resting length during the rearm pause.
     this.state = 'rearm';
-    this.timer = TUNING.rearmSeconds;
-    if (!item) return;
-    this.gone.add(item.uid);
+    this.timer = this.rearmTime();
+    if (!held.length) return;
 
-    if (item.def.tag === 'mystery') {
-      const reward = rollMystery(this.rng, this.buffs.clover);
-      this.bank(reward.kind === 'money' || reward.kind === 'treasure' ? reward.amount : 0, events);
+    const paid: { item: PlacedItem; value: number }[] = [];
+    const bags: { item: PlacedItem; reward: MysteryReward }[] = [];
+    let payout = 0;
+    for (const item of held) {
+      this.gone.add(item.uid);
+      if (item.def.tag === 'mystery') {
+        const reward = this.rolls.get(item.uid) ?? rollMystery(this.rng, this.buffs.clover);
+        bags.push({ item, reward });
+        if (reward.kind === 'money' || reward.kind === 'treasure') payout += reward.amount;
+        continue;
+      }
+      const value = this.valueOf(item);
+      payout += value;
+      paid.push({ item, value });
+    }
+    // One pull is one step of the combo, judged by everything it actually paid.
+    const nonCash = bags.some(({ reward }) => !('amount' in reward));
+    if (nonCash) {
+      this.money += payout;
+      this.combo = 0;
+    } else this.bank(payout, events);
+    for (const { item, value } of paid) events.push({ type: 'collect', item, value, combo: this.combo });
+    for (const { item, reward } of bags) {
       if (reward.kind === 'dynamite') this.dynamites++;
       else if (reward.kind === 'strength') this.buffs.strength = true;
       else if (reward.kind === 'time') {
@@ -363,12 +662,7 @@ export class LevelSim {
         this.overtime = false;
       }
       events.push({ type: 'mystery', item, reward, x: item.x, y: item.y });
-      return;
     }
-
-    const value = this.valueOf(item);
-    this.bank(value, events);
-    events.push({ type: 'collect', item, value, combo: this.combo });
   }
 
   /** Only consecutive pulls paying at least valuableMin count, including bag payouts. */
@@ -383,7 +677,8 @@ export class LevelSim {
     }
   }
 
-  private explodeTnt(crate: PlacedItem, events: SimEvent[]): void {
+  /** A TNT crate goes off: everything near it and near any crate it sets off is destroyed. */
+  private blast(crate: PlacedItem, events: SimEvent[]): void {
     const { x, y } = crate;
     const destroyed = [crate];
     this.gone.add(crate.uid);
@@ -397,13 +692,44 @@ export class LevelSim {
         if (item.def.tag === 'tnt') centers.push(item);
       }
     }
-    this.retractEmpty();
-    events.push({ type: 'explode', x, y, items: destroyed, cause: 'tnt' });
+    let lost = destroyed;
+    if (this.shield > 0) {
+      // The blast shield holds once: the crates are gone, the treasure around them stays.
+      // Whatever the claw was already carrying is inside the blast and is not protected.
+      this.shield--;
+      lost = destroyed.filter((item) => item.def.tag === 'tnt' || item === this.grabbed || item === this.grabbed2);
+      for (const item of destroyed) {
+        if (!lost.includes(item)) this.gone.delete(item.uid);
+      }
+      events.push({ type: 'shield', x, y });
+    }
+    events.push({ type: 'explode', x, y, items: lost, cause: 'tnt' });
+  }
+
+  /** The mining bomb goes off where it landed: rock, junk and crates inside the circle break. */
+  private detonate(events: SimEvent[]): void {
+    const fuse = this.fuse as Fuse;
+    this.fuse = null;
+    const broken: PlacedItem[] = [];
+    for (const item of this.items) {
+      if (this.gone.has(item.uid)) continue;
+      if (item.def.tag !== 'rock' && item.def.tag !== 'junk' && item.def.tag !== 'tnt') continue;
+      if (Math.hypot(item.x - fuse.x, item.y - fuse.y) > TUNING.bomb.radius + item.r * 0.6) continue;
+      if (item.def.tag !== 'tnt') this.gone.add(item.uid);
+      broken.push(item);
+    }
+    // A blast always breaks the streak, whoever caused it.
+    this.combo = 0;
+    events.push({ type: 'explode', x: fuse.x, y: fuse.y, items: broken.filter((item) => item.def.tag !== 'tnt'), cause: 'bomb' });
+    for (const crate of broken) {
+      if (crate.def.tag === 'tnt' && !this.gone.has(crate.uid)) this.blast(crate, events);
+    }
+    this.releaseDestroyed();
   }
 
   private moveAnimals(dt: number): void {
     for (const item of this.items) {
-      if (!item.def.speed || this.gone.has(item.uid) || item === this.grabbed) continue;
+      if (!item.def.speed || this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
       item.t += dt;
       item.x += item.dir * item.def.speed * dt;
       const minX = 44 + item.r;
@@ -422,6 +748,7 @@ export class LevelSim {
     this.result = this.money >= this.preset.target ? 'win' : 'lose';
     this.stars = this.result === 'win' ? this.starsFor() : 0;
     this.grabbed = null;
+    this.grabbed2 = null;
     events.push({ type: 'end', result: this.result, stars: this.stars });
   }
 }

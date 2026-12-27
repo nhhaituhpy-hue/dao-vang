@@ -59,7 +59,7 @@ test('turning the phone on loss and win preserves both results and navigation', 
   expect(win?.result).toBe('win');
   await rotateBack(page, 'result');
   expect(await readState(page)).toEqual(win);
-  await click(page, 1180, 758);
+  await click(page, 1400, 255);
   await waitScene(page, 'menu');
   const record = await page.evaluate(() => JSON.parse(localStorage.getItem('dao-vang.save.v1')!).levels['meadow-1']);
   expect(record).toMatchObject({ plays: 2, wins: 1, bestMoney: win!.money });

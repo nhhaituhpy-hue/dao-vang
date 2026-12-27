@@ -1,8 +1,9 @@
 import { Emitter } from './events';
 
-export type ActionKind = 'drop' | 'confirm' | 'dynamite' | 'pause' | 'back';
+export type ActionKind = 'drop' | 'confirm' | 'dynamite' | 'bomb' | 'magnet' | 'hourglass' | 'slowdown' | 'pause' | 'back'
+  | 'left' | 'right' | 'shop' | 'next' | 'previous' | 'journey' | 'campaign';
 
-/** Keyboard bindings. Space/Down drop the claw, D spends dynamite, Esc/P pause. */
+/** Keyboard bindings. Space/Down drop the claw, D spends dynamite, B/M/H/S the other carried items, Esc/P pause. */
 const KEY_ACTIONS: Record<string, ActionKind> = {
   Space: 'drop',
   ArrowDown: 'drop',
@@ -11,6 +12,18 @@ const KEY_ACTIONS: Record<string, ActionKind> = {
   ArrowUp: 'confirm',
   KeyD: 'dynamite',
   KeyA: 'dynamite',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  KeyC: 'campaign',
+  KeyJ: 'journey',
+  KeyN: 'next',
+  KeyO: 'shop',
+  PageUp: 'previous',
+  PageDown: 'next',
+  KeyB: 'bomb',
+  KeyM: 'magnet',
+  KeyH: 'hourglass',
+  KeyS: 'slowdown',
   Escape: 'pause',
   KeyP: 'pause',
   Backspace: 'back',

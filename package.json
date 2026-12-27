@@ -11,6 +11,7 @@
     "preview": "vite preview --host",
     "test": "vitest run",
     "test:watch": "vitest",
+    "balance": "node --input-type=module -e \"import { runnerImport } from 'vite'; await runnerImport('./tests/balance.ts')\"",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build"
   },
