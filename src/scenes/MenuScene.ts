@@ -1,0 +1,264 @@
+import { Container, Rectangle, type FederatedPointerEvent, type Text } from 'pixi.js';
+import { Scene } from '../core/Scene';
+import type { ActionKind } from '../core/input';
+import type { LayerTexture, LoadTarget } from '../core/assets';
+import { SAMPLE_LEVEL } from '../config/levels';
+import { APP_VERSION } from '../config/app';
+import { generateLevel } from '../gameplay/generate';
+import { LevelSim } from '../gameplay/level';
+import { lerp } from '../gameplay/geometry';
+import { formatMoney, getLang, langChanged, starString, t } from '../core/i18n';
+import { toggleFullscreen } from '../core/fullscreen';
+import { WorldBackground } from '../presentation/WorldBackground';
+import { RIG_TARGETS, RigView } from '../presentation/RigView';
+import { MINER_WIDTH, MinerView, type Pose } from '../presentation/MinerView';
+import { FX_TEXTURES, Effects } from '../presentation/Effects';
+import { ItemLayer } from '../presentation/ItemLayer';
+import { GameScene } from '../presentation/GameScene';
+import { SettingsOverlay, SETTINGS_TARGETS } from './SettingsOverlay';
+import { ROTATE_TARGETS } from './RotateHint';
+import { Button } from '../ui/Button';
+import { sized, sprite } from '../ui/sprites';
+import { COLORS, makeLabel, makeText } from '../ui/text';
+import type { TextKey } from '../locales/vi';
+
+const MENU_POSES: readonly Pose[] = ['idle', 'aim', 'blink', 'wink', 'laugh', 'happy', 'puzzled', 'excited'];
+const ROUND = 112;
+const ICON = 52;
+const WORLD_KEY: TextKey = 'world.meadow';
+const UI_EVENTS = ['ui.hover', 'ui.confirm', 'ui.back', 'ui.open', 'ui.pause', 'ui.resume'];
+
+export const MENU_TARGETS: (string | readonly [string, number])[] = [
+  ...RIG_TARGETS,
+  ...MENU_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)),
+  sized('ui/speech', 360),
+  ...FX_TEXTURES,
+  sized('ui/wordmark-vi', 760),
+  sized('ui/button-honey', 600),
+  sized('ui/icon-play', 64),
+  sized('ui/round-violet', ROUND),
+  sized('ui/round-mint', ROUND),
+  sized('ui/round-slate', ROUND),
+  sized('ui/round-honey', ROUND),
+  sized('ui/icon-settings', ICON),
+  sized('ui/icon-sound', ICON),
+  sized('ui/icon-mute', ICON),
+  sized('ui/icon-music', ICON),
+  sized('ui/icon-full', ICON),
+  ...SETTINGS_TARGETS,
+  ...ROTATE_TARGETS,
+];
+
+/**
+ * The main menu is the living mine: the sample level's own pit with the claw swinging,
+ * clouds drifting and the miner relaxing, under the logo and the play button.
+ */
+export class MenuScene extends Scene {
+  readonly id = 'menu';
+  private sim!: LevelSim;
+  private layers: LayerTexture[] = [];
+  private bg!: WorldBackground;
+  private rig!: RigView;
+  private miner!: MinerView;
+  private items!: ItemLayer;
+  private fx!: Effects;
+  private logo!: Container;
+  private record!: Text;
+  private caption: Text | null = null;
+  private soundButton!: Button;
+  private musicButton!: Button;
+  private idleIn = 3;
+  private time = 0;
+  private leaving = false;
+  private previousMusic = 0.7;
+  private previousSfx = 0.85;
+  private readonly unsub: (() => void)[] = [];
+
+  snapshot(): Record<string, unknown> {
+    return { scene: 'menu' };
+  }
+
+  async preload(): Promise<void> {
+    const game = this.game;
+    const world = game.assets.manifest?.worlds.find((entry) => entry.id === SAMPLE_LEVEL.world);
+    if (!world) throw new Error(`World "${SAMPLE_LEVEL.world}" is missing from the manifest`);
+    const generated = generateLevel(SAMPLE_LEVEL);
+    this.sim = new LevelSim(SAMPLE_LEVEL, generated.items, { seed: generated.seed + 101 });
+    this.sim.clockRunning = false;
+    const targets: LoadTarget[] = [...MENU_TARGETS, ...ItemLayer.targets(generated.items)];
+    await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
+    this.layers = world.layers.map((id) => game.assets.layer(id));
+    await game.audio.preload(['music/menu', ...UI_EVENTS.flatMap((event) => game.audio.idsFor(event))]);
+  }
+
+  override start(): void {
+    const game = this.game;
+
+    const tap = new Container();
+    tap.eventMode = 'static';
+    tap.hitArea = new Rectangle(0, 0, 1920, 1080);
+    tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
+    this.bg = new WorldBackground(game, this.layers);
+    this.fx = new Effects(game);
+    this.items = new ItemLayer(game, this.fx, this.sim.items, { x: 520, y: 290, w: 880, h: 640 });
+    this.rig = new RigView(game);
+    this.miner = new MinerView(game);
+    this.addChild(tap, this.bg, this.items, this.rig, this.miner, this.fx);
+
+    this.logo = new Container();
+    this.logo.position.set(960, 436);
+    this.addChild(this.logo);
+    this.buildLogo();
+
+    const play = new Button(game, { skin: 'honey', width: 600, labelKey: 'menu.play', icon: 'ui/icon-play', iconSize: 64, onPress: () => this.play() });
+    play.position.set(960, 706);
+    this.record = makeText(game, '', { size: 26, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 4 });
+    this.record.anchor.set(0.5);
+    this.record.position.set(960, 874);
+    this.buildCaption();
+    this.refreshRecord();
+
+    const y = 92;
+    const settingsButton = new Button(game, { skin: 'violet', round: true, width: ROUND, icon: 'ui/icon-settings', iconSize: ICON, onPress: () => game.setOverlay(new SettingsOverlay(game, () => game.setOverlay(null))) });
+    settingsButton.position.set(1456, y);
+    this.musicButton = new Button(game, { skin: 'slate', round: true, width: ROUND, icon: 'ui/icon-music', iconSize: ICON, onPress: () => this.toggleMusic() });
+    this.musicButton.position.set(1584, y);
+    this.soundButton = new Button(game, { skin: 'mint', round: true, width: ROUND, icon: 'ui/icon-sound', iconSize: ICON, onPress: () => this.toggleSound() });
+    this.soundButton.position.set(1712, y);
+    const fullscreenButton = new Button(game, { skin: 'honey', round: true, width: ROUND, icon: 'ui/icon-full', iconSize: ICON, onPress: () => void toggleFullscreen() });
+    fullscreenButton.position.set(1840, y);
+
+    const hint = makeLabel(game, 'menu.howto', { size: 26, color: COLORS.cream, alpha: 0.9, stroke: COLORS.ink, strokeWidth: 4 });
+    hint.anchor.set(0.5);
+    hint.position.set(960, 1026);
+    const version = makeText(game, `v${APP_VERSION}`, { size: 22, color: COLORS.cream, alpha: 0.55 });
+    version.anchor.set(0, 1);
+    version.position.set(16, 1064);
+
+    this.addChild(play, this.record, settingsButton, this.musicButton, this.soundButton, fullscreenButton, hint, version);
+    this.unsub.push(
+      langChanged.on('change', () => {
+        this.buildLogo();
+        this.buildCaption();
+        this.refreshRecord();
+      }),
+    );
+    this.syncSoundButtons();
+    game.audio.playMusic('music/menu');
+  }
+
+  override fixedUpdate(dt: number): void {
+    // Clock paused and no input: the claw just swings for show.
+    this.sim.step(dt);
+  }
+
+  override frame(alpha: number, dt: number): void {
+    if (this.leaving) return;
+    this.time += dt;
+    this.tasks.update(dt);
+    this.bg.frame(dt);
+    const angle = lerp(this.sim.prevAngleDeg, this.sim.angleDeg, alpha);
+    const len = lerp(this.sim.prevLen, this.sim.len, alpha);
+    this.rig.update(angle, len, 0, dt);
+    this.items.frame(alpha, dt);
+    this.fx.update(dt);
+
+    this.idleIn -= dt;
+    if (this.idleIn <= 0) {
+      this.idleIn = 2.5 + Math.random() * 3.5;
+      const roll = Math.random();
+      this.miner.react(roll < 0.4 ? 'wink' : roll < 0.7 ? 'laugh' : 'happy', 1, 18);
+      if (Math.random() < 0.3) this.miner.say('talk.luckyDay', 2.4);
+    }
+    this.miner.setBase('idle');
+    this.miner.frame(dt, { timeLeft: 60, heavy: false });
+
+    this.logo.y = 436 + Math.sin(this.time * 1.5) * 6;
+    this.logo.rotation = Math.sin(this.time * 0.9) * 0.012;
+  }
+
+  override action(kind: ActionKind): boolean {
+    if (kind === 'drop' || kind === 'confirm') {
+      this.play();
+      return true;
+    }
+    if (kind === 'pause') {
+      this.game.setOverlay(new SettingsOverlay(this.game, () => this.game.setOverlay(null)));
+      return true;
+    }
+    return false;
+  }
+
+  override dispose(): void {
+    for (const off of this.unsub) off();
+    super.dispose();
+  }
+
+  private play(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    this.game.audio.sfx('ui.open');
+    void this.game.go(() => new GameScene(this.game, SAMPLE_LEVEL.id));
+  }
+
+  private onPointerMove(event: FederatedPointerEvent): void {
+    const point = event.getLocalPosition(this);
+    this.bg.setPointer(point.x, point.y);
+  }
+
+  /** Vietnamese uses the drawn wordmark; other languages get the same lettering in text. */
+  private buildLogo(): void {
+    for (const child of this.logo.removeChildren()) child.destroy();
+    if (getLang() === 'vi') {
+      const mark = sprite(this.game, 'ui/wordmark-vi', 760);
+      mark.anchor.set(0.5);
+      this.logo.addChild(mark);
+      return;
+    }
+    const text = makeText(this.game, 'GOLD MINER', { size: 150, weight: '800', color: COLORS.gold, stroke: COLORS.ink, strokeWidth: 20, letterSpacing: 4, shadow: true });
+    text.anchor.set(0.5);
+    this.logo.addChild(text);
+  }
+
+  private buildCaption(): void {
+    this.caption?.destroy();
+    this.caption = makeLabel(this.game, 'menu.sample', { size: 30, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 5 }, { world: t(WORLD_KEY) });
+    this.caption.anchor.set(0.5);
+    this.caption.position.set(960, 828);
+    this.addChild(this.caption);
+  }
+
+  private refreshRecord(): void {
+    const record = this.game.save.data.levels[SAMPLE_LEVEL.id];
+    this.record.text = record && record.plays > 0 ? t('menu.best', { money: formatMoney(record.bestMoney), stars: starString(record.bestStars) }) : '';
+  }
+
+  private toggleMusic(): void {
+    const settings = this.game.save.settings;
+    const next = settings.music > 0 ? 0 : this.previousMusic;
+    if (settings.music > 0) this.previousMusic = settings.music;
+    this.game.save.update((data) => {
+      data.settings.music = next;
+    });
+    this.game.audio.setVolumes(next, settings.sfx);
+    this.syncSoundButtons();
+  }
+
+  private toggleSound(): void {
+    const settings = this.game.save.settings;
+    const next = settings.sfx > 0 ? 0 : this.previousSfx;
+    if (settings.sfx > 0) this.previousSfx = settings.sfx;
+    this.game.save.update((data) => {
+      data.settings.sfx = next;
+    });
+    this.game.audio.setVolumes(settings.music, next);
+    this.syncSoundButtons();
+    if (next > 0) this.game.audio.sfx('ui.hover');
+  }
+
+  private syncSoundButtons(): void {
+    const { music, sfx } = this.game.save.settings;
+    this.musicButton.setIcon(music > 0 ? 'ui/icon-music' : 'ui/icon-mute');
+    this.soundButton.setIcon(sfx > 0 ? 'ui/icon-sound' : 'ui/icon-mute');
+  }
+}
