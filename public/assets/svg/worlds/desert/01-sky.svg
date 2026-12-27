@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="desert01-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="desert01-sky" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0.0000" stop-color="#3daddc" stop-opacity="1"/>
+<stop offset="0.5000" stop-color="#b2e6e3" stop-opacity="1"/>
+<stop offset="1.0000" stop-color="#fff1af" stop-opacity="1"/>
+</linearGradient>
+<radialGradient id="desert01-sun" >
+<stop offset="0.0000" stop-color="#fff6a2" stop-opacity="1"/>
+<stop offset="0.5000" stop-color="#fff6a2" stop-opacity="0.4"/>
+<stop offset="1.0000" stop-color="#fff6a2" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="desert01-cloud" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0.0000" stop-color="#fffef4" stop-opacity="1"/>
+<stop offset="0.5000" stop-color="#ffffee" stop-opacity="1"/>
+<stop offset="1.0000" stop-color="#c6eeef" stop-opacity="1"/>
+</linearGradient>
+</defs>
+<g clip-path="url(#desert01-crop)">
+<rect x="0" y="0" width="1920" height="270" rx="0" fill="url(#desert01-sky)"/>
+<ellipse cx="745" cy="76" rx="500" ry="390" fill="url(#desert01-sun)" opacity="0.670"/>
+<ellipse cx="745" cy="76" rx="48" ry="48" fill="#fff5c1" opacity="0.920"/>
+<ellipse cx="745" cy="76" rx="42" ry="42" fill="#fffef3"/>
+<g transform="translate(92.4 125.9) rotate(0) scale(1.240 1.240)" opacity="0.713">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(370.3 46.9) rotate(0) scale(0.570 0.570)" opacity="0.830">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(690.4 137.7) rotate(0) scale(0.840 0.840)" opacity="0.908">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(877.4 90.4) rotate(0) scale(0.530 0.530)" opacity="0.872">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(1218 156) rotate(0) scale(1.170 1.170)" opacity="0.796">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(1415.5 70.4) rotate(0) scale(0.810 0.810)" opacity="0.817">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(1736.6 109.4) rotate(0) scale(1.430 1.430)" opacity="0.703">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#desert01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,224 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="192" viewBox="0 0 320 192" data-anchor="0.5,1" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="winch-boot" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#c06a3e"/><stop offset="0.5" stop-color="#8b3929"/><stop offset="1.0" stop-color="#582431"/></linearGradient>
+<linearGradient id="winch-brass" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffc13a"/><stop offset="0.5" stop-color="#da6515"/><stop offset="1.0" stop-color="#9d3522"/></linearGradient>
+<linearGradient id="winch-edge" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#b6e3eb"/><stop offset="1.0" stop-color="#789abb"/></linearGradient>
+<linearGradient id="winch-gold" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#fff378"/><stop offset="0.5" stop-color="#ffbc1d"/><stop offset="1.0" stop-color="#ef7410"/></linearGradient>
+<linearGradient id="winch-iron" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#71819e"/><stop offset="0.5" stop-color="#434764"/><stop offset="1.0" stop-color="#30273e"/></linearGradient>
+<linearGradient id="winch-leather" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#93472f"/><stop offset="0.5" stop-color="#622839"/><stop offset="1.0" stop-color="#3c2032"/></linearGradient>
+<linearGradient id="winch-rope" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffe594"/><stop offset="0.5" stop-color="#d9933a"/><stop offset="1.0" stop-color="#a6542d"/></linearGradient>
+<linearGradient id="winch-steel" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#c9f1f2"/><stop offset="0.5" stop-color="#7899b1"/><stop offset="1.0" stop-color="#48506d"/></linearGradient>
+<linearGradient id="winch-wood" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffc264"/><stop offset="0.5" stop-color="#d5742c"/><stop offset="1.0" stop-color="#8e3826"/></linearGradient>
+<linearGradient id="winch-wood-dark" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ad5227"/><stop offset="0.5" stop-color="#7f3125"/><stop offset="1.0" stop-color="#502030"/></linearGradient>
+</defs>
+<ellipse cx="160" cy="180" rx="156" ry="10" fill="#382033" opacity=".24"/>
+<path d="M18 147 L36 130 H284 L302 147 L285 165 H32Z" fill="url(#winch-wood)" stroke="#382033" stroke-width="6"/>
+<rect x="12" y="146" width="296" height="37" rx="8" fill="url(#winch-wood)" stroke="#382033" stroke-width="7"/>
+<path d="M22 153 H294" fill="none" stroke="#ffde88" stroke-width="5"/>
+<path d="M20 177 H297" fill="none" stroke="#8d3b24" stroke-width="5"/>
+<path d="M87 157 Q108 155 157 161 T235 159 Q201 172 152 166Z M77 173 Q114 164 152 173Z" fill="#ae4f21"/>
+<rect x="124" y="149" width="72" height="32" rx="5" fill="url(#winch-iron)" stroke="#382033" stroke-width="5"/>
+<rect x="137" y="154" width="46" height="24" rx="7" fill="url(#winch-brass)" stroke="#382033" stroke-width="3"/>
+<rect x="148" y="161" width="24" height="15" rx="6" fill="#382033"/>
+<path d="M40 140 L63 68 Q70 55 83 71 L119 139 L109 149 L48 149Z" fill="url(#winch-iron)" stroke="#382033" stroke-width="6"/>
+<path d="M48 139 L69 83 L80 139Z" fill="url(#winch-steel)" stroke="#382033" stroke-width="4"/>
+<path d="M54 134 L70 91" fill="none" stroke="#adf4ff" stroke-width="3"/>
+<rect x="23" y="136" width="86" height="18" rx="6" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M31 142 H91" fill="none" stroke="#e6ffff" stroke-width="3"/>
+<g transform="translate(320 0) scale(-1 1)">
+<path d="M40 140 L63 68 Q70 55 83 71 L119 139 L109 149 L48 149Z" fill="url(#winch-iron)" stroke="#382033" stroke-width="6"/>
+<path d="M48 139 L69 83 L80 139Z" fill="url(#winch-steel)" stroke="#382033" stroke-width="4"/>
+<path d="M54 134 L70 91" fill="none" stroke="#adf4ff" stroke-width="3"/>
+<rect x="23" y="136" width="86" height="18" rx="6" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M31 142 H91" fill="none" stroke="#e6ffff" stroke-width="3"/>
+</g>
+<rect x="32" y="146" width="39" height="38" rx="5" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M37 153 H65" fill="none" stroke="#c6f7fb" stroke-width="3"/>
+<circle cx="51" cy="166" r="8" fill="url(#winch-steel)" stroke="#382033" stroke-width="3"/>
+<path d="M47.32 163.44 l5.68 -0.8" fill="none" stroke="#e5ffff" stroke-width="2.3"/>
+<path d="M48.6 167.92 l5.6 -1.76" fill="none" stroke="#382033" stroke-width="2.5"/>
+<g transform="translate(320 0) scale(-1 1)">
+<rect x="32" y="146" width="39" height="38" rx="5" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M37 153 H65" fill="none" stroke="#c6f7fb" stroke-width="3"/>
+<circle cx="51" cy="166" r="8" fill="url(#winch-steel)" stroke="#382033" stroke-width="3"/>
+<path d="M47.32 163.44 l5.68 -0.8" fill="none" stroke="#e5ffff" stroke-width="2.3"/>
+<path d="M48.6 167.92 l5.6 -1.76" fill="none" stroke="#382033" stroke-width="2.5"/>
+</g>
+<rect x="15" y="78" width="290" height="34" rx="10" fill="url(#winch-iron)" stroke="#382033" stroke-width="6"/>
+<rect x="32" y="44" width="256" height="94" rx="18" fill="url(#winch-wood-dark)" stroke="#382033" stroke-width="6"/>
+<g transform="translate(52 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(67 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(82 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(97 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(112 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(127 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(142 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(157 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(172 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(187 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(202 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(217 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(232 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(247 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<g transform="translate(262 91) rotate(0) scale(1)">
+<path d="M-12 -44 Q-3 -52 7 -45 Q12 1 12 41 Q11 49 -5 46 Q-11 7 -12 -44Z" fill="url(#winch-rope)" stroke="#80391e" stroke-width="3"/>
+<path d="M-6 -34 L-3 -7" fill="none" stroke="#ffdf85" stroke-width="4"/>
+<path d="M-3 7 L-2 15" fill="none" stroke="#ffbb54" stroke-width="3"/>
+</g>
+<path d="M36 108 Q106 122 284 109 L266 139 L45 138Z" fill="#6f252e" opacity=".31"/>
+<rect x="29" y="33" width="31" height="118" rx="13" fill="url(#winch-brass)" stroke="#382033" stroke-width="6"/>
+<rect x="35" y="34" width="23" height="116" rx="10" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M42 46 L42 68" fill="none" stroke="#fff9cd" stroke-width="5"/>
+<path d="M44 122 L44 133" fill="none" stroke="#fc9e23" stroke-width="4"/>
+<path d="M9 80 Q7 72 32 71 Q44 71 45 82 L45 105 Q44 116 36 116 L12 115 Q5 106 9 80Z" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M16 81 L35 79" fill="none" stroke="#f0ffff" stroke-width="4"/>
+<path d="M16 108 L36 106" fill="none" stroke="#525675" stroke-width="4"/>
+<rect x="16" y="86" width="16" height="15" rx="4" fill="url(#winch-iron)" stroke="#382033" stroke-width="3"/>
+<circle cx="22" cy="92" r="3" fill="#d6f6ff"/>
+<g transform="translate(320 0) scale(-1 1)">
+<rect x="29" y="33" width="31" height="118" rx="13" fill="url(#winch-brass)" stroke="#382033" stroke-width="6"/>
+<rect x="35" y="34" width="23" height="116" rx="10" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M42 46 L42 68" fill="none" stroke="#fff9cd" stroke-width="5"/>
+<path d="M44 122 L44 133" fill="none" stroke="#fc9e23" stroke-width="4"/>
+<path d="M9 80 Q7 72 32 71 Q44 71 45 82 L45 105 Q44 116 36 116 L12 115 Q5 106 9 80Z" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M16 81 L35 79" fill="none" stroke="#f0ffff" stroke-width="4"/>
+<path d="M16 108 L36 106" fill="none" stroke="#525675" stroke-width="4"/>
+<rect x="16" y="86" width="16" height="15" rx="4" fill="url(#winch-iron)" stroke="#382033" stroke-width="3"/>
+<circle cx="22" cy="92" r="3" fill="#d6f6ff"/>
+</g>
+<path d="M83 146 L119 73 Q162 43 201 73 L237 146Z" fill="url(#winch-iron)" stroke="#382033" stroke-width="6"/>
+<circle cx="160" cy="96" r="63" fill="url(#winch-iron)" stroke="#382033" stroke-width="6"/>
+<circle cx="160" cy="96" r="45" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<circle cx="160" cy="96" r="27" fill="url(#winch-brass)" stroke="#382033" stroke-width="5"/>
+<g transform="translate(80 16) rotate(0) scale(1)">
+<circle cx="80" cy="80" r="74" fill="url(#winch-steel)" stroke="#382033" stroke-width="6"/>
+<circle cx="80" cy="80" r="63" fill="url(#winch-iron)" stroke="#382033" stroke-width="5"/>
+<circle cx="80" cy="80" r="57" fill="url(#winch-leather)" stroke="#382033" stroke-width="4"/>
+<circle cx="80" cy="80" r="51" fill="url(#winch-iron)" stroke="#382033" stroke-width="4"/>
+<g transform="rotate(0 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(60 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(120 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(180 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(240 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(300 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<circle cx="80" cy="80" r="69" fill="none" stroke="url(#winch-brass)" stroke-width="12"/>
+<circle cx="80" cy="80" r="74" fill="none" stroke="#382033" stroke-width="4"/>
+<circle cx="80" cy="80" r="61" fill="none" stroke="#382033" stroke-width="4"/>
+<path d="M15 71 A65 65 0 0 1 88 15" fill="none" stroke="#ffda4f" stroke-width="6"/>
+<path d="M25 45 Q38 25 58 19" fill="none" stroke="#fff9cd" stroke-width="4"/>
+<g transform="rotate(0 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#winch-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(60 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#winch-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(120 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#winch-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(180 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#winch-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(240 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#winch-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(300 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#winch-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<circle cx="80" cy="80" r="29" fill="url(#winch-steel)" stroke="#382033" stroke-width="5"/>
+<circle cx="80" cy="80" r="20" fill="url(#winch-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M66 79 L73 68 L87 68 L94 79 L87 92 L73 92Z" fill="url(#winch-iron)" stroke="#382033" stroke-width="3"/>
+<path d="M73 77 L85 75" fill="none" stroke="#b6e8f7" stroke-width="3"/>
+<path d="M65 71 L112 24 Q124 16 134 29 L139 42 L95 92 Q65 104 65 71Z" fill="url(#winch-edge)" stroke="#382033" stroke-width="5.5"/>
+<path d="M80 81 L124 37" fill="none" stroke="#515878" stroke-width="8"/>
+<path d="M81 67 L108 40" fill="none" stroke="#fcffff" stroke-width="3"/>
+<circle cx="80" cy="80" r="21" fill="url(#winch-brass)" stroke="#382033" stroke-width="5"/>
+<circle cx="80" cy="80" r="12" fill="url(#winch-steel)" stroke="#382033" stroke-width="3"/>
+<path d="M74.48 76.16 l8.52 -1.2000000000000002" fill="none" stroke="#e5ffff" stroke-width="2.3"/>
+<path d="M76.4 82.88 l8.399999999999999 -2.64" fill="none" stroke="#382033" stroke-width="2.5"/>
+<circle cx="126" cy="35" r="21" fill="url(#winch-iron)" stroke="#382033" stroke-width="5"/>
+<circle cx="130" cy="31" r="20" fill="url(#winch-boot)" stroke="#382033" stroke-width="5"/>
+<circle cx="131" cy="30" r="13" fill="url(#winch-wood)" stroke="#382033" stroke-width="3"/>
+<path d="M119 28 Q123 17 133 18" fill="none" stroke="#ffdf8d" stroke-width="4"/>
+<circle cx="131" cy="30" r="5" fill="url(#winch-leather)"/>
+</g>
+</svg>

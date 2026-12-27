@@ -1,0 +1,1836 @@
+{
+  "version": "2.0",
+  "sampleRate": 48000,
+  "channels": 2,
+  "musicFormat": "MP3 192 kbps CBR, Info/LAME gapless",
+  "sfxFormat": "WAV PCM16 LE",
+  "sampleUnit": "Decoded PCM frames per channel; loopStartSample inclusive, loopEndSample exclusive. MP3 encoder delay and padding removed.",
+  "eventRule": "Choose one cue ID per event. Rotate or randomize alternatives; avoid immediate repeats.",
+  "tracks": [
+    {
+      "id": "menu",
+      "title": "Chuyến xe đầu ngày",
+      "description": "Banjo đối đáp kèn gỗ trên nhịp swing, guitar rải và contrabass nhún.",
+      "bpm": 106,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "G major",
+      "instruments": [
+        "banjo",
+        "reed",
+        "nylon",
+        "strings",
+        "bass",
+        "thud",
+        "brush",
+        "hat",
+        "rim"
+      ],
+      "path": "public/assets/audio/music/menu.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1738868,
+      "duration": 36.2264167,
+      "loop": true,
+      "peakDb": -3.02,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.0,
+      "integratedLufs": -16.9,
+      "loopStartSample": 0,
+      "loopEndSample": 1738868,
+      "wrapStep": 0.0034892,
+      "localStepP999": 0.0165562,
+      "stepP9999": 0.1260381,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "shop",
+      "title": "Quầy hàng tí hon",
+      "description": "Điệu shuffle thong thả với đàn điện, marimba, chổi và hợp âm ngắt ngắn.",
+      "bpm": 92,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "C major",
+      "instruments": [
+        "marimba",
+        "ep",
+        "muted",
+        "organ",
+        "bass",
+        "thud",
+        "brush",
+        "stick",
+        "shaker"
+      ],
+      "path": "public/assets/audio/music/shop.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 2003478,
+      "duration": 41.739125,
+      "loop": true,
+      "peakDb": -3.64,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.6,
+      "integratedLufs": -17.1,
+      "loopStartSample": 0,
+      "loopEndSample": 2003478,
+      "wrapStep": 0.0026553,
+      "localStepP999": 0.0323837,
+      "stepP9999": 0.1136746,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "meadow",
+      "title": "Cỏ may trong nắng",
+      "description": "Valse sáo gỗ trên dây búng, guitar nylon và những nhịp trống mềm.",
+      "bpm": 88,
+      "beatUnit": "quarter",
+      "meter": "3/4",
+      "bars": 16,
+      "key": "D major",
+      "instruments": [
+        "flute",
+        "harp",
+        "nylon",
+        "strings",
+        "pizz",
+        "thud",
+        "shaker",
+        "brush",
+        "rim"
+      ],
+      "path": "public/assets/audio/music/meadow.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1570909,
+      "duration": 32.7272708,
+      "loop": true,
+      "peakDb": -3.67,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.7,
+      "integratedLufs": -16.9,
+      "loopStartSample": 0,
+      "loopEndSample": 1570909,
+      "wrapStep": 0.0139214,
+      "localStepP999": 0.0525833,
+      "stepP9999": 0.1187838,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "desert",
+      "title": "Lối qua đồi cát",
+      "description": "Đàn dây đôi và sáo luyến trên thang âm Phrygian trưởng, trống tay đảo phách.",
+      "bpm": 94,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "D phrygian dominant",
+      "instruments": [
+        "oud",
+        "pipe",
+        "harp",
+        "strings",
+        "bass",
+        "djembe",
+        "tabla",
+        "shaker",
+        "stick"
+      ],
+      "path": "public/assets/audio/music/desert.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1960851,
+      "duration": 40.8510625,
+      "loop": true,
+      "peakDb": -3.67,
+      "rmsDb": -19.16,
+      "truePeakDbtp": -3.6,
+      "integratedLufs": -17.1,
+      "loopStartSample": 0,
+      "loopEndSample": 1960851,
+      "wrapStep": 0.0025178,
+      "localStepP999": 0.0105562,
+      "stepP9999": 0.112406,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "ice",
+      "title": "Hoa tuyết trên ray",
+      "description": "Chuông hộp nhạc, vibraphone ngân dài và lớp dây mờ, nhịp ba thưa.",
+      "bpm": 72,
+      "beatUnit": "quarter",
+      "meter": "3/4",
+      "bars": 16,
+      "key": "E minor",
+      "instruments": [
+        "celesta",
+        "vibes",
+        "harp",
+        "cloud",
+        "ep",
+        "brush",
+        "stick",
+        "shaker",
+        "thud"
+      ],
+      "path": "public/assets/audio/music/ice.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1920000,
+      "duration": 40.0,
+      "loop": true,
+      "peakDb": -3.53,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.5,
+      "integratedLufs": -17.0,
+      "loopStartSample": 0,
+      "loopEndSample": 1920000,
+      "wrapStep": 0.0080195,
+      "localStepP999": 0.0139437,
+      "stepP9999": 0.091986,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "jungle",
+      "title": "Dấu chân trên lá",
+      "description": "Marimba và ống gỗ đan nhau, bè bass ngắt, conga và bongo so le.",
+      "bpm": 113,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "D dorian",
+      "instruments": [
+        "marimba",
+        "pipe",
+        "wood",
+        "organ",
+        "pizz",
+        "thud",
+        "conga",
+        "bongo",
+        "shaker",
+        "stick"
+      ],
+      "path": "public/assets/audio/music/jungle.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1631150,
+      "duration": 33.9822917,
+      "loop": true,
+      "peakDb": -3.36,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.3,
+      "integratedLufs": -17.0,
+      "loopStartSample": 0,
+      "loopEndSample": 1631150,
+      "wrapStep": 0.0033529,
+      "localStepP999": 0.0103158,
+      "stepP9999": 0.1394689,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "ocean",
+      "title": "Con sóng xanh",
+      "description": "Steel pan và sáo đáp trên nhịp chèo 6/8, đàn điện và tiếng cát xô.",
+      "bpm": 84,
+      "beatUnit": "quarter",
+      "meter": "6/8",
+      "bars": 16,
+      "key": "F major",
+      "instruments": [
+        "pan",
+        "flute",
+        "ep",
+        "cloud",
+        "bass",
+        "kick",
+        "rim",
+        "shaker",
+        "conga"
+      ],
+      "path": "public/assets/audio/music/ocean.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1645714,
+      "duration": 34.2857083,
+      "loop": true,
+      "peakDb": -3.32,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.3,
+      "integratedLufs": -17.1,
+      "loopStartSample": 0,
+      "loopEndSample": 1645714,
+      "wrapStep": 0.004848,
+      "localStepP999": 0.0147565,
+      "stepP9999": 0.1117869,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "volcano",
+      "title": "Mạch lửa ngầm",
+      "description": "Trống lớn và bass điện đẩy nhịp dưới kèn đồng, dây gằn cùng tom trầm.",
+      "bpm": 118,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "C minor",
+      "instruments": [
+        "horn",
+        "strings",
+        "muted",
+        "synth",
+        "deep",
+        "taiko",
+        "snare",
+        "tom",
+        "open"
+      ],
+      "path": "public/assets/audio/music/volcano.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1562034,
+      "duration": 32.542375,
+      "loop": true,
+      "peakDb": -4.87,
+      "rmsDb": -19.16,
+      "truePeakDbtp": -4.8,
+      "integratedLufs": -17.5,
+      "loopStartSample": 0,
+      "loopEndSample": 1562034,
+      "wrapStep": 0.0010543,
+      "localStepP999": 0.0052788,
+      "stepP9999": 0.0933057,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "temple",
+      "title": "Bậc đá rêu phong",
+      "description": "Đàn tranh, sáo trúc và chiêng ngân trên giai điệu ngũ cung, trống thưa.",
+      "bpm": 81,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "A minor",
+      "instruments": [
+        "zither",
+        "pipe",
+        "wood",
+        "choir",
+        "pizz",
+        "taiko",
+        "stick",
+        "shaker",
+        "gong"
+      ],
+      "path": "public/assets/audio/music/temple.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 2275556,
+      "duration": 47.4074167,
+      "loop": true,
+      "peakDb": -3.53,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -3.5,
+      "integratedLufs": -16.8,
+      "loopStartSample": 0,
+      "loopEndSample": 2275556,
+      "wrapStep": 0.0013143,
+      "localStepP999": 0.0083713,
+      "stepP9999": 0.0911741,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "space",
+      "title": "Quỹ đạo thạch anh",
+      "description": "Piano điện, hợp âm trôi nổi và arp ngược pha trên nền sub-bass nửa nhịp.",
+      "bpm": 98,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "B dorian",
+      "instruments": [
+        "ep",
+        "synth",
+        "pulse",
+        "cloud",
+        "sub",
+        "deep",
+        "clap",
+        "hat",
+        "open"
+      ],
+      "path": "public/assets/audio/music/space.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1880816,
+      "duration": 39.1836667,
+      "loop": true,
+      "peakDb": -4.29,
+      "rmsDb": -19.17,
+      "truePeakDbtp": -4.3,
+      "integratedLufs": -17.1,
+      "loopStartSample": 0,
+      "loopEndSample": 1880816,
+      "wrapStep": 0.0013698,
+      "localStepP999": 0.0051017,
+      "stepP9999": 0.0837697,
+      "gapless": true,
+      "bitrateKbps": 192
+    },
+    {
+      "id": "versus",
+      "title": "Hai đường ray",
+      "description": "Hai bè organ và kèn đấu đáp trái phải, riff bass dồn nhịp và trống vỗ tay.",
+      "bpm": 124,
+      "beatUnit": "quarter",
+      "meter": "4/4",
+      "bars": 16,
+      "key": "E mixolydian",
+      "instruments": [
+        "organ",
+        "horn",
+        "nylon",
+        "strings",
+        "synth",
+        "kick",
+        "clap",
+        "hat",
+        "rim",
+        "tom"
+      ],
+      "path": "public/assets/audio/music/versus.mp3",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 1486452,
+      "duration": 30.96775,
+      "loop": true,
+      "peakDb": -4.28,
+      "rmsDb": -19.16,
+      "truePeakDbtp": -4.3,
+      "integratedLufs": -17.0,
+      "loopStartSample": 0,
+      "loopEndSample": 1486452,
+      "wrapStep": 0.0027021,
+      "localStepP999": 0.0244442,
+      "stepP9999": 0.0987247,
+      "gapless": true,
+      "bitrateKbps": 192
+    }
+  ],
+  "sfx": [
+    {
+      "id": "ui-hover",
+      "category": "ui",
+      "event": "ui.hover",
+      "description": "Lướt qua nút",
+      "path": "public/assets/audio/sfx/ui-hover.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 5232,
+      "duration": 0.109,
+      "loop": false,
+      "peakDb": -9.17,
+      "rmsDb": -24.16,
+      "truePeakDbtp": -9.2
+    },
+    {
+      "id": "ui-select",
+      "category": "ui",
+      "event": "ui.confirm",
+      "description": "Nhấn nút / xác nhận",
+      "path": "public/assets/audio/sfx/ui-select.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 11184,
+      "duration": 0.233,
+      "loop": false,
+      "peakDb": -6.79,
+      "rmsDb": -20.03,
+      "truePeakDbtp": -6.8
+    },
+    {
+      "id": "ui-back",
+      "category": "ui",
+      "event": "ui.back",
+      "description": "Trở về / đóng bảng",
+      "path": "public/assets/audio/sfx/ui-back.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 12144,
+      "duration": 0.253,
+      "loop": false,
+      "peakDb": -6.25,
+      "rmsDb": -20.04,
+      "truePeakDbtp": -6.3
+    },
+    {
+      "id": "ui-open",
+      "category": "ui",
+      "event": "ui.open",
+      "description": "Mở bảng thông tin",
+      "path": "public/assets/audio/sfx/ui-open.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 20640,
+      "duration": 0.43,
+      "loop": false,
+      "peakDb": -6.8,
+      "rmsDb": -19.0,
+      "truePeakDbtp": -6.7
+    },
+    {
+      "id": "ui-tab",
+      "category": "ui",
+      "event": "ui.tab",
+      "description": "Chuyển thẻ cửa hàng",
+      "path": "public/assets/audio/sfx/ui-tab.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 8064,
+      "duration": 0.168,
+      "loop": false,
+      "peakDb": -7.17,
+      "rmsDb": -22.1,
+      "truePeakDbtp": -7.2
+    },
+    {
+      "id": "ui-pause",
+      "category": "ui",
+      "event": "ui.pause",
+      "description": "Tạm dừng",
+      "path": "public/assets/audio/sfx/ui-pause.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 27840,
+      "duration": 0.58,
+      "loop": false,
+      "peakDb": -7.78,
+      "rmsDb": -18.5,
+      "truePeakDbtp": -7.8
+    },
+    {
+      "id": "ui-resume",
+      "category": "ui",
+      "event": "ui.resume",
+      "description": "Tiếp tục",
+      "path": "public/assets/audio/sfx/ui-resume.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 27840,
+      "duration": 0.58,
+      "loop": false,
+      "peakDb": -7.36,
+      "rmsDb": -18.5,
+      "truePeakDbtp": -7.3
+    },
+    {
+      "id": "coin-01",
+      "category": "economy",
+      "event": "economy.coin",
+      "description": "Thu xu, biến thể 1",
+      "path": "public/assets/audio/sfx/coin-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 18960,
+      "duration": 0.395,
+      "loop": false,
+      "peakDb": -6.03,
+      "rmsDb": -20.86,
+      "truePeakDbtp": -5.9
+    },
+    {
+      "id": "coin-02",
+      "category": "economy",
+      "event": "economy.coin",
+      "description": "Thu xu, biến thể 2",
+      "path": "public/assets/audio/sfx/coin-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 18960,
+      "duration": 0.395,
+      "loop": false,
+      "peakDb": -5.76,
+      "rmsDb": -20.88,
+      "truePeakDbtp": -4.9
+    },
+    {
+      "id": "coin-03",
+      "category": "economy",
+      "event": "economy.coin",
+      "description": "Thu xu, biến thể 3",
+      "path": "public/assets/audio/sfx/coin-03.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 18960,
+      "duration": 0.395,
+      "loop": false,
+      "peakDb": -5.74,
+      "rmsDb": -20.9,
+      "truePeakDbtp": -5.1
+    },
+    {
+      "id": "coin-shower",
+      "category": "economy",
+      "event": "economy.payout",
+      "description": "Rải thưởng nhiều xu",
+      "path": "public/assets/audio/sfx/coin-shower.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 50880,
+      "duration": 1.06,
+      "loop": false,
+      "peakDb": -4.6,
+      "rmsDb": -19.66,
+      "truePeakDbtp": -3.9
+    },
+    {
+      "id": "purchase",
+      "category": "economy",
+      "event": "shop.buy",
+      "description": "Mua thành công, máy tính tiền bật mở",
+      "path": "public/assets/audio/sfx/purchase.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 41088,
+      "duration": 0.856,
+      "loop": false,
+      "peakDb": -5.66,
+      "rmsDb": -18.5,
+      "truePeakDbtp": -5.7
+    },
+    {
+      "id": "insufficient-funds",
+      "category": "economy",
+      "event": "shop.insufficient",
+      "description": "Không đủ tiền",
+      "path": "public/assets/audio/sfx/insufficient-funds.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 25920,
+      "duration": 0.54,
+      "loop": false,
+      "peakDb": -5.51,
+      "rmsDb": -18.01,
+      "truePeakDbtp": -5.5
+    },
+    {
+      "id": "upgrade",
+      "category": "economy",
+      "event": "shop.upgrade",
+      "description": "Nâng cấp trang bị",
+      "path": "public/assets/audio/sfx/upgrade.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 54720,
+      "duration": 1.14,
+      "loop": false,
+      "peakDb": -5.71,
+      "rmsDb": -17.8,
+      "truePeakDbtp": -5.7
+    },
+    {
+      "id": "claw-launch-01",
+      "category": "claw",
+      "event": "claw.launch",
+      "description": "Thả càng, nhả chốt và tuôn cáp",
+      "path": "public/assets/audio/sfx/claw-launch-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 30864,
+      "duration": 0.643,
+      "loop": false,
+      "peakDb": -3.72,
+      "rmsDb": -17.85,
+      "truePeakDbtp": -3.7
+    },
+    {
+      "id": "claw-close-01",
+      "category": "claw",
+      "event": "claw.close",
+      "description": "Càng kẹp trúng vật",
+      "path": "public/assets/audio/sfx/claw-close-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 15312,
+      "duration": 0.319,
+      "loop": false,
+      "peakDb": -3.57,
+      "rmsDb": -17.98,
+      "truePeakDbtp": -3.6
+    },
+    {
+      "id": "claw-launch-02",
+      "category": "claw",
+      "event": "claw.launch",
+      "description": "Thả càng, nhả chốt và tuôn cáp",
+      "path": "public/assets/audio/sfx/claw-launch-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 30864,
+      "duration": 0.643,
+      "loop": false,
+      "peakDb": -3.57,
+      "rmsDb": -17.86,
+      "truePeakDbtp": -3.5
+    },
+    {
+      "id": "claw-close-02",
+      "category": "claw",
+      "event": "claw.close",
+      "description": "Càng kẹp trúng vật",
+      "path": "public/assets/audio/sfx/claw-close-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 15312,
+      "duration": 0.319,
+      "loop": false,
+      "peakDb": -3.45,
+      "rmsDb": -18.04,
+      "truePeakDbtp": -3.4
+    },
+    {
+      "id": "claw-miss",
+      "category": "claw",
+      "event": "claw.miss",
+      "description": "Khép càng hụt, dây bật ngược",
+      "path": "public/assets/audio/sfx/claw-miss.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 33984,
+      "duration": 0.708,
+      "loop": false,
+      "peakDb": -4.12,
+      "rmsDb": -19.01,
+      "truePeakDbtp": -4.1
+    },
+    {
+      "id": "claw-release",
+      "category": "claw",
+      "event": "claw.release",
+      "description": "Nhả vật vào xe",
+      "path": "public/assets/audio/sfx/claw-release.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 19680,
+      "duration": 0.41,
+      "loop": false,
+      "peakDb": -4.27,
+      "rmsDb": -17.81,
+      "truePeakDbtp": -4.3
+    },
+    {
+      "id": "winch-brake",
+      "category": "winch",
+      "event": "winch.stop",
+      "description": "Hãm bánh tời khi về đích",
+      "path": "public/assets/audio/sfx/winch-brake.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 22368,
+      "duration": 0.466,
+      "loop": false,
+      "peakDb": -3.6,
+      "rmsDb": -17.86,
+      "truePeakDbtp": -3.6
+    },
+    {
+      "id": "winch-loop",
+      "category": "winch",
+      "event": "winch.pull",
+      "description": "Tời cuốn cáp thường",
+      "path": "public/assets/audio/sfx/winch-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 115200,
+      "duration": 2.4,
+      "loop": true,
+      "peakDb": -10.03,
+      "rmsDb": -23.0,
+      "truePeakDbtp": -10.0,
+      "loopStartSample": 0,
+      "loopEndSample": 115200,
+      "wrapStep": 0.0118408,
+      "localStepP999": 0.0496291,
+      "stepP9999": 0.0483985
+    },
+    {
+      "id": "winch-heavy-loop",
+      "category": "winch",
+      "event": "winch.heavy",
+      "description": "Kéo vật nặng, tời chạy chậm",
+      "path": "public/assets/audio/sfx/winch-heavy-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 115200,
+      "duration": 2.4,
+      "loop": true,
+      "peakDb": -9.57,
+      "rmsDb": -23.0,
+      "truePeakDbtp": -9.6,
+      "loopStartSample": 0,
+      "loopEndSample": 115200,
+      "wrapStep": 0.0172119,
+      "localStepP999": 0.0281435,
+      "stepP9999": 0.0342884
+    },
+    {
+      "id": "tension-loop",
+      "category": "winch",
+      "event": "winch.tension",
+      "description": "Dây căng kẽo kẹt, trộn thêm lúc quá tải",
+      "path": "public/assets/audio/sfx/tension-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 134400,
+      "duration": 2.8,
+      "loop": true,
+      "peakDb": -9.43,
+      "rmsDb": -23.0,
+      "truePeakDbtp": -9.4,
+      "loopStartSample": 0,
+      "loopEndSample": 134400,
+      "wrapStep": 0.0043335,
+      "localStepP999": 0.0149539,
+      "stepP9999": 0.0224988
+    },
+    {
+      "id": "rope-snap",
+      "category": "winch",
+      "event": "winch.snap",
+      "description": "Dây bật đứt",
+      "path": "public/assets/audio/sfx/rope-snap.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 25776,
+      "duration": 0.537,
+      "loop": false,
+      "peakDb": -3.43,
+      "rmsDb": -18.37,
+      "truePeakDbtp": -3.2
+    },
+    {
+      "id": "rock-hit-01",
+      "category": "object",
+      "event": "rock.hit",
+      "description": "Đập đá, biến thể 1",
+      "path": "public/assets/audio/sfx/rock-hit-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 20880,
+      "duration": 0.435,
+      "loop": false,
+      "peakDb": -3.44,
+      "rmsDb": -18.22,
+      "truePeakDbtp": -3.4
+    },
+    {
+      "id": "rock-hit-02",
+      "category": "object",
+      "event": "rock.hit",
+      "description": "Đập đá, biến thể 2",
+      "path": "public/assets/audio/sfx/rock-hit-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 20880,
+      "duration": 0.435,
+      "loop": false,
+      "peakDb": -3.43,
+      "rmsDb": -19.28,
+      "truePeakDbtp": -3.4
+    },
+    {
+      "id": "rock-hit-03",
+      "category": "object",
+      "event": "rock.hit",
+      "description": "Đập đá, biến thể 3",
+      "path": "public/assets/audio/sfx/rock-hit-03.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 20880,
+      "duration": 0.435,
+      "loop": false,
+      "peakDb": -3.43,
+      "rmsDb": -18.83,
+      "truePeakDbtp": -3.4
+    },
+    {
+      "id": "rock-break",
+      "category": "object",
+      "event": "rock.break",
+      "description": "Đá tảng vỡ vụn",
+      "path": "public/assets/audio/sfx/rock-break.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 46656,
+      "duration": 0.972,
+      "loop": false,
+      "peakDb": -3.56,
+      "rmsDb": -17.98,
+      "truePeakDbtp": -3.6
+    },
+    {
+      "id": "gold-small",
+      "category": "object",
+      "event": "gold.small",
+      "description": "Thu vàng nhỏ",
+      "path": "public/assets/audio/sfx/gold-small.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 33360,
+      "duration": 0.695,
+      "loop": false,
+      "peakDb": -5.33,
+      "rmsDb": -18.5,
+      "truePeakDbtp": -5.3
+    },
+    {
+      "id": "gold-large",
+      "category": "object",
+      "event": "gold.large",
+      "description": "Thu vàng lớn",
+      "path": "public/assets/audio/sfx/gold-large.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 50688,
+      "duration": 1.056,
+      "loop": false,
+      "peakDb": -7.46,
+      "rmsDb": -18.5,
+      "truePeakDbtp": -7.4
+    },
+    {
+      "id": "diamond",
+      "category": "object",
+      "event": "diamond.collect",
+      "description": "Thu kim cương, tia pha lê lấp lánh",
+      "path": "public/assets/audio/sfx/diamond.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 56448,
+      "duration": 1.176,
+      "loop": false,
+      "peakDb": -5.45,
+      "rmsDb": -20.0,
+      "truePeakDbtp": -5.4
+    },
+    {
+      "id": "bag-open",
+      "category": "object",
+      "event": "bag.open",
+      "description": "Mở túi bí ẩn",
+      "path": "public/assets/audio/sfx/bag-open.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 46752,
+      "duration": 0.974,
+      "loop": false,
+      "peakDb": -3.88,
+      "rmsDb": -17.81,
+      "truePeakDbtp": -3.9
+    },
+    {
+      "id": "ice-break",
+      "category": "object",
+      "event": "ice.break",
+      "description": "Phá băng, mảnh vụn rơi",
+      "path": "public/assets/audio/sfx/ice-break.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 50688,
+      "duration": 1.056,
+      "loop": false,
+      "peakDb": -4.63,
+      "rmsDb": -20.75,
+      "truePeakDbtp": -3.6
+    },
+    {
+      "id": "mouse-01",
+      "category": "object",
+      "event": "mouse.squeak",
+      "description": "Chuột kêu, biến thể 1",
+      "path": "public/assets/audio/sfx/mouse-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 18672,
+      "duration": 0.389,
+      "loop": false,
+      "peakDb": -9.77,
+      "rmsDb": -22.0,
+      "truePeakDbtp": -9.8
+    },
+    {
+      "id": "mouse-02",
+      "category": "object",
+      "event": "mouse.squeak",
+      "description": "Chuột kêu, biến thể 2",
+      "path": "public/assets/audio/sfx/mouse-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 26880,
+      "duration": 0.56,
+      "loop": false,
+      "peakDb": -10.47,
+      "rmsDb": -22.0,
+      "truePeakDbtp": -10.4
+    },
+    {
+      "id": "bone-rattle",
+      "category": "object",
+      "event": "bone.collect",
+      "description": "Xương khô va lách cách",
+      "path": "public/assets/audio/sfx/bone-rattle.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 24672,
+      "duration": 0.514,
+      "loop": false,
+      "peakDb": -3.58,
+      "rmsDb": -19.04,
+      "truePeakDbtp": -3.6
+    },
+    {
+      "id": "chest-open",
+      "category": "object",
+      "event": "chest.open",
+      "description": "Chốt rương bật, mở kho báu",
+      "path": "public/assets/audio/sfx/chest-open.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 72960,
+      "duration": 1.52,
+      "loop": false,
+      "peakDb": -3.88,
+      "rmsDb": -17.81,
+      "truePeakDbtp": -3.9
+    },
+    {
+      "id": "power-up",
+      "category": "object",
+      "event": "item.activate",
+      "description": "Dùng vật phẩm tăng lực",
+      "path": "public/assets/audio/sfx/power-up.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 38208,
+      "duration": 0.796,
+      "loop": false,
+      "peakDb": -4.38,
+      "rmsDb": -17.8,
+      "truePeakDbtp": -4.4
+    },
+    {
+      "id": "magnet-loop",
+      "category": "object",
+      "event": "magnet.active",
+      "description": "Nam châm đang hút vật",
+      "path": "public/assets/audio/sfx/magnet-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 96000,
+      "duration": 2.0,
+      "loop": true,
+      "peakDb": -14.32,
+      "rmsDb": -24.0,
+      "truePeakDbtp": -14.3,
+      "loopStartSample": 0,
+      "loopEndSample": 96000,
+      "wrapStep": 0.003479,
+      "localStepP999": 0.006482,
+      "stepP9999": 0.0086609
+    },
+    {
+      "id": "tnt-ignite",
+      "category": "tnt",
+      "event": "tnt.ignite",
+      "description": "Quẹt lửa châm ngòi",
+      "path": "public/assets/audio/sfx/tnt-ignite.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 23904,
+      "duration": 0.498,
+      "loop": false,
+      "peakDb": -3.79,
+      "rmsDb": -19.01,
+      "truePeakDbtp": -3.6
+    },
+    {
+      "id": "tnt-fuse-loop",
+      "category": "tnt",
+      "event": "tnt.fuse",
+      "description": "Tiếng dây cháy chậm",
+      "path": "public/assets/audio/sfx/tnt-fuse-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 111360,
+      "duration": 2.32,
+      "loop": true,
+      "peakDb": -8.36,
+      "rmsDb": -25.0,
+      "truePeakDbtp": -7.9,
+      "loopStartSample": 0,
+      "loopEndSample": 111360,
+      "wrapStep": 0.0127258,
+      "localStepP999": 0.2069161,
+      "stepP9999": 0.2584786
+    },
+    {
+      "id": "tnt-blast-01",
+      "category": "tnt",
+      "event": "tnt.explode",
+      "description": "TNT phát nổ, biến thể 1",
+      "path": "public/assets/audio/sfx/tnt-blast-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 81984,
+      "duration": 1.708,
+      "loop": false,
+      "peakDb": -2.14,
+      "rmsDb": -16.4,
+      "truePeakDbtp": -2.1
+    },
+    {
+      "id": "tnt-blast-02",
+      "category": "tnt",
+      "event": "tnt.explode",
+      "description": "TNT phát nổ, biến thể 2",
+      "path": "public/assets/audio/sfx/tnt-blast-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 90624,
+      "duration": 1.888,
+      "loop": false,
+      "peakDb": -2.13,
+      "rmsDb": -17.35,
+      "truePeakDbtp": -2.1
+    },
+    {
+      "id": "tnt-chain",
+      "category": "tnt",
+      "event": "tnt.chain",
+      "description": "Nổ dây chuyền",
+      "path": "public/assets/audio/sfx/tnt-chain.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 119520,
+      "duration": 2.49,
+      "loop": false,
+      "peakDb": -2.13,
+      "rmsDb": -16.33,
+      "truePeakDbtp": -2.1
+    },
+    {
+      "id": "cave-drip",
+      "category": "environment",
+      "event": "cave.drip",
+      "description": "Giọt nước vọng trong hang",
+      "path": "public/assets/audio/sfx/cave-drip.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 54240,
+      "duration": 1.13,
+      "loop": false,
+      "peakDb": -10.08,
+      "rmsDb": -27.07,
+      "truePeakDbtp": -10.1
+    },
+    {
+      "id": "wind-loop",
+      "category": "environment",
+      "event": "weather.wind",
+      "description": "Gió lùa sườn núi",
+      "path": "public/assets/audio/sfx/wind-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 288000,
+      "duration": 6.0,
+      "loop": true,
+      "peakDb": -15.23,
+      "rmsDb": -29.0,
+      "truePeakDbtp": -15.2,
+      "loopStartSample": 0,
+      "loopEndSample": 288000,
+      "wrapStep": 0.0014648,
+      "localStepP999": 0.0102418,
+      "stepP9999": 0.0111206
+    },
+    {
+      "id": "bubbles-loop",
+      "category": "environment",
+      "event": "ocean.bubbles",
+      "description": "Bọt khí dưới nước",
+      "path": "public/assets/audio/sfx/bubbles-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 220800,
+      "duration": 4.6,
+      "loop": true,
+      "peakDb": -11.02,
+      "rmsDb": -26.0,
+      "truePeakDbtp": -11.0,
+      "loopStartSample": 0,
+      "loopEndSample": 220800,
+      "wrapStep": 0.0036621,
+      "localStepP999": 0.0100892,
+      "stepP9999": 0.0212915
+    },
+    {
+      "id": "lava-loop",
+      "category": "environment",
+      "event": "volcano.lava",
+      "description": "Nham thạch sôi ùng ục",
+      "path": "public/assets/audio/sfx/lava-loop.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 204000,
+      "duration": 4.25,
+      "loop": true,
+      "peakDb": -11.7,
+      "rmsDb": -25.0,
+      "truePeakDbtp": -11.7,
+      "loopStartSample": 0,
+      "loopEndSample": 204000,
+      "wrapStep": 0.0020447,
+      "localStepP999": 0.0088322,
+      "stepP9999": 0.0134888
+    },
+    {
+      "id": "jungle-birds",
+      "category": "environment",
+      "event": "jungle.birds",
+      "description": "Chim gọi nhau trên tán lá",
+      "path": "public/assets/audio/sfx/jungle-birds.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 90048,
+      "duration": 1.876,
+      "loop": false,
+      "peakDb": -12.78,
+      "rmsDb": -27.0,
+      "truePeakDbtp": -12.8
+    },
+    {
+      "id": "snow-crunch",
+      "category": "environment",
+      "event": "ice.crunch",
+      "description": "Tuyết lạo xạo",
+      "path": "public/assets/audio/sfx/snow-crunch.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 32016,
+      "duration": 0.667,
+      "loop": false,
+      "peakDb": -7.16,
+      "rmsDb": -22.04,
+      "truePeakDbtp": -7.1
+    },
+    {
+      "id": "star-1",
+      "category": "result",
+      "event": "result.star1",
+      "description": "Hiện sao thứ 1",
+      "path": "public/assets/audio/sfx/star-1.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 42144,
+      "duration": 0.878,
+      "loop": false,
+      "peakDb": -8.33,
+      "rmsDb": -19.5,
+      "truePeakDbtp": -8.2
+    },
+    {
+      "id": "star-2",
+      "category": "result",
+      "event": "result.star2",
+      "description": "Hiện sao thứ 2",
+      "path": "public/assets/audio/sfx/star-2.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 48864,
+      "duration": 1.018,
+      "loop": false,
+      "peakDb": -5.21,
+      "rmsDb": -19.51,
+      "truePeakDbtp": -5.2
+    },
+    {
+      "id": "star-3",
+      "category": "result",
+      "event": "result.star3",
+      "description": "Hiện sao thứ 3",
+      "path": "public/assets/audio/sfx/star-3.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 55584,
+      "duration": 1.158,
+      "loop": false,
+      "peakDb": -4.63,
+      "rmsDb": -19.51,
+      "truePeakDbtp": -4.6
+    },
+    {
+      "id": "combo-2",
+      "category": "reward",
+      "event": "combo.2",
+      "description": "Chuỗi liên tiếp x2",
+      "path": "public/assets/audio/sfx/combo-2.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 31392,
+      "duration": 0.654,
+      "loop": false,
+      "peakDb": -4.84,
+      "rmsDb": -18.51,
+      "truePeakDbtp": -4.8
+    },
+    {
+      "id": "combo-3",
+      "category": "reward",
+      "event": "combo.3",
+      "description": "Chuỗi liên tiếp x3",
+      "path": "public/assets/audio/sfx/combo-3.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 31392,
+      "duration": 0.654,
+      "loop": false,
+      "peakDb": -4.89,
+      "rmsDb": -18.5,
+      "truePeakDbtp": -4.9
+    },
+    {
+      "id": "combo-max",
+      "category": "reward",
+      "event": "combo.max",
+      "description": "Chuỗi liên tiếp tối đa",
+      "path": "public/assets/audio/sfx/combo-max.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 46848,
+      "duration": 0.976,
+      "loop": false,
+      "peakDb": -4.43,
+      "rmsDb": -18.51,
+      "truePeakDbtp": -4.4
+    },
+    {
+      "id": "warning-10s",
+      "category": "timer",
+      "event": "timer.tenSeconds",
+      "description": "Phát một lần khi còn 10 giây",
+      "path": "public/assets/audio/sfx/warning-10s.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 54432,
+      "duration": 1.134,
+      "loop": false,
+      "peakDb": -5.1,
+      "rmsDb": -19.06,
+      "truePeakDbtp": -5.1
+    },
+    {
+      "id": "timer-tick-01",
+      "category": "timer",
+      "event": "timer.tick",
+      "description": "Đếm ngược, tích tắc xen kẽ 1",
+      "path": "public/assets/audio/sfx/timer-tick-01.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 9216,
+      "duration": 0.192,
+      "loop": false,
+      "peakDb": -6.09,
+      "rmsDb": -21.2,
+      "truePeakDbtp": -6.1
+    },
+    {
+      "id": "timer-tick-02",
+      "category": "timer",
+      "event": "timer.tick",
+      "description": "Đếm ngược, tích tắc xen kẽ 2",
+      "path": "public/assets/audio/sfx/timer-tick-02.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 9216,
+      "duration": 0.192,
+      "loop": false,
+      "peakDb": -6.07,
+      "rmsDb": -21.22,
+      "truePeakDbtp": -6.0
+    },
+    {
+      "id": "time-up",
+      "category": "timer",
+      "event": "timer.end",
+      "description": "Hết giờ",
+      "path": "public/assets/audio/sfx/time-up.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 49248,
+      "duration": 1.026,
+      "loop": false,
+      "peakDb": -6.11,
+      "rmsDb": -17.8,
+      "truePeakDbtp": -6.1
+    },
+    {
+      "id": "round-start",
+      "category": "result",
+      "event": "round.start",
+      "description": "Bắt đầu lượt đào",
+      "path": "public/assets/audio/sfx/round-start.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 50928,
+      "duration": 1.061,
+      "loop": false,
+      "peakDb": -4.06,
+      "rmsDb": -17.81,
+      "truePeakDbtp": -4.0
+    },
+    {
+      "id": "level-clear",
+      "category": "result",
+      "event": "round.clear",
+      "description": "Hoàn thành mục tiêu",
+      "path": "public/assets/audio/sfx/level-clear.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 108480,
+      "duration": 2.26,
+      "loop": false,
+      "peakDb": -4.31,
+      "rmsDb": -17.5,
+      "truePeakDbtp": -4.3
+    },
+    {
+      "id": "round-fail",
+      "category": "result",
+      "event": "round.fail",
+      "description": "Không đạt mục tiêu / thua lượt",
+      "path": "public/assets/audio/sfx/round-fail.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 104160,
+      "duration": 2.17,
+      "loop": false,
+      "peakDb": -4.2,
+      "rmsDb": -18.01,
+      "truePeakDbtp": -4.1
+    },
+    {
+      "id": "victory",
+      "category": "result",
+      "event": "game.victory",
+      "description": "Thắng chung cuộc",
+      "path": "public/assets/audio/sfx/victory.wav",
+      "sampleRate": 48000,
+      "channels": 2,
+      "samples": 156864,
+      "duration": 3.268,
+      "loop": false,
+      "peakDb": -3.97,
+      "rmsDb": -17.41,
+      "truePeakDbtp": -3.9
+    }
+  ],
+  "events": {
+    "ui.hover": [
+      "ui-hover"
+    ],
+    "ui.confirm": [
+      "ui-select"
+    ],
+    "ui.back": [
+      "ui-back"
+    ],
+    "ui.open": [
+      "ui-open"
+    ],
+    "ui.tab": [
+      "ui-tab"
+    ],
+    "ui.pause": [
+      "ui-pause"
+    ],
+    "ui.resume": [
+      "ui-resume"
+    ],
+    "economy.coin": [
+      "coin-01",
+      "coin-02",
+      "coin-03"
+    ],
+    "economy.payout": [
+      "coin-shower"
+    ],
+    "shop.buy": [
+      "purchase"
+    ],
+    "shop.insufficient": [
+      "insufficient-funds"
+    ],
+    "shop.upgrade": [
+      "upgrade"
+    ],
+    "claw.launch": [
+      "claw-launch-01",
+      "claw-launch-02"
+    ],
+    "claw.close": [
+      "claw-close-01",
+      "claw-close-02"
+    ],
+    "claw.miss": [
+      "claw-miss"
+    ],
+    "claw.release": [
+      "claw-release"
+    ],
+    "winch.stop": [
+      "winch-brake"
+    ],
+    "winch.pull": [
+      "winch-loop"
+    ],
+    "winch.heavy": [
+      "winch-heavy-loop"
+    ],
+    "winch.tension": [
+      "tension-loop"
+    ],
+    "winch.snap": [
+      "rope-snap"
+    ],
+    "rock.hit": [
+      "rock-hit-01",
+      "rock-hit-02",
+      "rock-hit-03"
+    ],
+    "rock.break": [
+      "rock-break"
+    ],
+    "gold.small": [
+      "gold-small"
+    ],
+    "gold.large": [
+      "gold-large"
+    ],
+    "diamond.collect": [
+      "diamond"
+    ],
+    "bag.open": [
+      "bag-open"
+    ],
+    "ice.break": [
+      "ice-break"
+    ],
+    "mouse.squeak": [
+      "mouse-01",
+      "mouse-02"
+    ],
+    "bone.collect": [
+      "bone-rattle"
+    ],
+    "chest.open": [
+      "chest-open"
+    ],
+    "item.activate": [
+      "power-up"
+    ],
+    "magnet.active": [
+      "magnet-loop"
+    ],
+    "tnt.ignite": [
+      "tnt-ignite"
+    ],
+    "tnt.fuse": [
+      "tnt-fuse-loop"
+    ],
+    "tnt.explode": [
+      "tnt-blast-01",
+      "tnt-blast-02"
+    ],
+    "tnt.chain": [
+      "tnt-chain"
+    ],
+    "cave.drip": [
+      "cave-drip"
+    ],
+    "weather.wind": [
+      "wind-loop"
+    ],
+    "ocean.bubbles": [
+      "bubbles-loop"
+    ],
+    "volcano.lava": [
+      "lava-loop"
+    ],
+    "jungle.birds": [
+      "jungle-birds"
+    ],
+    "ice.crunch": [
+      "snow-crunch"
+    ],
+    "result.star1": [
+      "star-1"
+    ],
+    "result.star2": [
+      "star-2"
+    ],
+    "result.star3": [
+      "star-3"
+    ],
+    "combo.2": [
+      "combo-2"
+    ],
+    "combo.3": [
+      "combo-3"
+    ],
+    "combo.max": [
+      "combo-max"
+    ],
+    "timer.tenSeconds": [
+      "warning-10s"
+    ],
+    "timer.tick": [
+      "timer-tick-01",
+      "timer-tick-02"
+    ],
+    "timer.end": [
+      "time-up"
+    ],
+    "round.start": [
+      "round-start"
+    ],
+    "round.clear": [
+      "level-clear"
+    ],
+    "round.fail": [
+      "round-fail"
+    ],
+    "game.victory": [
+      "victory"
+    ]
+  },
+  "sampler": {
+    "path": "previews/audio-sampler.mp3",
+    "sampleRate": 48000,
+    "channels": 2,
+    "samples": 2616341,
+    "duration": 54.5071042,
+    "loop": false,
+    "peakDb": -2.05,
+    "rmsDb": -18.37,
+    "truePeakDbtp": -2.1,
+    "integratedLufs": -15.8,
+    "gapless": true,
+    "bitrateKbps": 192,
+    "timeline": [
+      {
+        "track": "menu",
+        "start": 0.0,
+        "bar": 1
+      },
+      {
+        "track": "shop",
+        "start": 4.528,
+        "bar": 5
+      },
+      {
+        "track": "meadow",
+        "start": 9.746,
+        "bar": 5
+      },
+      {
+        "track": "desert",
+        "start": 13.837,
+        "bar": 9
+      },
+      {
+        "track": "ice",
+        "start": 18.943,
+        "bar": 5
+      },
+      {
+        "track": "jungle",
+        "start": 23.943,
+        "bar": 5
+      },
+      {
+        "track": "ocean",
+        "start": 28.191,
+        "bar": 1
+      },
+      {
+        "track": "volcano",
+        "start": 32.476,
+        "bar": 13
+      },
+      {
+        "track": "temple",
+        "start": 36.544,
+        "bar": 1
+      },
+      {
+        "track": "space",
+        "start": 42.47,
+        "bar": 5
+      },
+      {
+        "track": "versus",
+        "start": 47.368,
+        "bar": 1
+      }
+    ],
+    "effects": [
+      {
+        "id": "ui-hover",
+        "start": 0.6
+      },
+      {
+        "id": "ui-select",
+        "start": 1.12
+      },
+      {
+        "id": "claw-launch-01",
+        "start": 2.58
+      },
+      {
+        "id": "claw-close-02",
+        "start": 3.18
+      },
+      {
+        "id": "coin-01",
+        "start": 5.768
+      },
+      {
+        "id": "coin-02",
+        "start": 5.988
+      },
+      {
+        "id": "purchase",
+        "start": 7.698
+      },
+      {
+        "id": "winch-loop",
+        "start": 10.466
+      },
+      {
+        "id": "winch-brake",
+        "start": 12.186
+      },
+      {
+        "id": "gold-large",
+        "start": 12.476
+      },
+      {
+        "id": "rock-hit-03",
+        "start": 14.907
+      },
+      {
+        "id": "rock-break",
+        "start": 15.367
+      },
+      {
+        "id": "bag-open",
+        "start": 17.297
+      },
+      {
+        "id": "ice-break",
+        "start": 20.133
+      },
+      {
+        "id": "diamond",
+        "start": 22.033
+      },
+      {
+        "id": "mouse-02",
+        "start": 24.853
+      },
+      {
+        "id": "claw-launch-02",
+        "start": 26.133
+      },
+      {
+        "id": "claw-miss",
+        "start": 26.863
+      },
+      {
+        "id": "bubbles-loop",
+        "start": 28.561
+      },
+      {
+        "id": "coin-shower",
+        "start": 30.991
+      },
+      {
+        "id": "tnt-ignite",
+        "start": 32.736
+      },
+      {
+        "id": "tnt-fuse-loop",
+        "start": 32.906
+      },
+      {
+        "id": "tnt-blast-01",
+        "start": 34.336
+      },
+      {
+        "id": "winch-heavy-loop",
+        "start": 37.084
+      },
+      {
+        "id": "tension-loop",
+        "start": 37.774
+      },
+      {
+        "id": "chest-open",
+        "start": 39.944
+      },
+      {
+        "id": "power-up",
+        "start": 43.31
+      },
+      {
+        "id": "combo-2",
+        "start": 45.04
+      },
+      {
+        "id": "combo-max",
+        "start": 45.85
+      },
+      {
+        "id": "warning-10s",
+        "start": 48.108
+      },
+      {
+        "id": "star-1",
+        "start": 49.548
+      },
+      {
+        "id": "star-2",
+        "start": 50.008
+      },
+      {
+        "id": "star-3",
+        "start": 50.468
+      },
+      {
+        "id": "victory",
+        "start": 51.239
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="temple01-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="temple01-sky" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0.0000" stop-color="#5f7bc6" stop-opacity="1"/>
+<stop offset="0.5000" stop-color="#f9baa1" stop-opacity="1"/>
+<stop offset="1.0000" stop-color="#ffe99e" stop-opacity="1"/>
+</linearGradient>
+<radialGradient id="temple01-sun" >
+<stop offset="0.0000" stop-color="#fff6a2" stop-opacity="1"/>
+<stop offset="0.5000" stop-color="#fff6a2" stop-opacity="0.4"/>
+<stop offset="1.0000" stop-color="#fff6a2" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="temple01-cloud" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0.0000" stop-color="#fff4bc" stop-opacity="1"/>
+<stop offset="0.5000" stop-color="#ffc485" stop-opacity="1"/>
+<stop offset="1.0000" stop-color="#f48966" stop-opacity="1"/>
+</linearGradient>
+</defs>
+<g clip-path="url(#temple01-crop)">
+<rect x="0" y="0" width="1920" height="270" rx="0" fill="url(#temple01-sky)"/>
+<ellipse cx="1235" cy="88" rx="500" ry="390" fill="url(#temple01-sun)" opacity="0.670"/>
+<ellipse cx="1235" cy="88" rx="48" ry="48" fill="#fff5c1" opacity="0.920"/>
+<ellipse cx="1235" cy="88" rx="42" ry="42" fill="#fffef3"/>
+<g transform="translate(103.7 124.8) rotate(0) scale(1.240 1.240)" opacity="0.861">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(276.3 48.8) rotate(0) scale(0.570 0.570)" opacity="0.734">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(643.8 146.1) rotate(0) scale(0.840 0.840)" opacity="0.802">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(937.4 94.5) rotate(0) scale(0.530 0.530)" opacity="0.879">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(1254 140.2) rotate(0) scale(1.170 1.170)" opacity="0.744">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(1477.7 84.3) rotate(0) scale(0.810 0.810)" opacity="0.846">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+<g transform="translate(1804.9 127) rotate(0) scale(1.430 1.430)" opacity="0.726">
+<path d="M-154 2Q-142 -5 -115 -5Q-114 -19 -82 -15Q-66 -50 -32 -37C-19 -85 61 -86 66 -31Q91 -44 108 -13Q145 -13 162 1Q85 12 -154 2Z" fill="url(#temple01-cloud)"/>
+<path d="M-82 -15Q-69 -49 -32 -37C-21 -82 54 -90 66 -31Q43 -64 27 -47Q-11 -51 -18 -20Q-58 -35 -82 -15" fill="#fffef2" opacity="0.860"/>
+<path d="M-184 9Q-144 3 -93 9Q-145 12 -184 9M69 16Q90 10 145 14Q129 18 69 16" fill="#fffbe2" opacity="0.760"/>
+</g>
+</g>
+</svg>

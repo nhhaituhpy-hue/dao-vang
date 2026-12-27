@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" data-anchor="0.5,0" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="claw-cap-brass" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffc13a"/><stop offset="0.5" stop-color="#da6515"/><stop offset="1.0" stop-color="#9d3522"/></linearGradient>
+<linearGradient id="claw-cap-gold" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#fff378"/><stop offset="0.5" stop-color="#ffbc1d"/><stop offset="1.0" stop-color="#ef7410"/></linearGradient>
+<linearGradient id="claw-cap-iron" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#71819e"/><stop offset="0.5" stop-color="#434764"/><stop offset="1.0" stop-color="#30273e"/></linearGradient>
+<linearGradient id="claw-cap-rope" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffe594"/><stop offset="0.5" stop-color="#d9933a"/><stop offset="1.0" stop-color="#a6542d"/></linearGradient>
+<linearGradient id="claw-cap-steel" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#c9f1f2"/><stop offset="0.5" stop-color="#7899b1"/><stop offset="1.0" stop-color="#48506d"/></linearGradient>
+</defs>
+<rect x="72" y="-2" width="16" height="28" rx="3" fill="url(#claw-cap-rope)" stroke="#382033" stroke-width="4"/>
+<rect x="62" y="6" width="36" height="28" rx="6" fill="url(#claw-cap-steel)" stroke="#382033" stroke-width="5"/>
+<path d="M69 12 H90" fill="none" stroke="#edffff" stroke-width="4"/>
+<path d="M69 24 H92" fill="none" stroke="#525570" stroke-width="3"/>
+<path d="M37 46 L61 25 Q80 17 99 25 L123 46 L112 66 L48 66Z" fill="url(#claw-cap-iron)" stroke="#382033" stroke-width="6"/>
+<path d="M43 43 L61 23 Q80 18 99 23 L116 43 L101 57 L59 57Z" fill="url(#claw-cap-gold)" stroke="#382033" stroke-width="5"/>
+<path d="M58 34 L65 28 L88 27" fill="none" stroke="#fff9cd" stroke-width="4"/>
+<path d="M66 48 L80 33 L95 48 L80 64Z" fill="url(#claw-cap-brass)" stroke="#382033" stroke-width="4"/>
+<path d="M72 47 L80 39 L88 47 L80 55Z" fill="url(#claw-cap-gold)"/>
+<circle cx="52" cy="51" r="17" fill="url(#claw-cap-steel)" stroke="#382033" stroke-width="5"/>
+<circle cx="52" cy="51" r="9" fill="url(#claw-cap-steel)" stroke="#382033" stroke-width="3"/>
+<path d="M47.86 48.12 l6.39 -0.9" fill="none" stroke="#e5ffff" stroke-width="2.3"/>
+<path d="M49.3 53.16 l6.3 -1.98" fill="none" stroke="#382033" stroke-width="2.5"/>
+<circle cx="108" cy="51" r="17" fill="url(#claw-cap-steel)" stroke="#382033" stroke-width="5"/>
+<circle cx="108" cy="51" r="9" fill="url(#claw-cap-steel)" stroke="#382033" stroke-width="3"/>
+<path d="M103.86 48.12 l6.39 -0.9" fill="none" stroke="#e5ffff" stroke-width="2.3"/>
+<path d="M105.3 53.16 l6.3 -1.98" fill="none" stroke="#382033" stroke-width="2.5"/>
+</svg>

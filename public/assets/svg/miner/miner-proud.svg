@@ -1,0 +1,164 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="384" viewBox="0 0 320 384" data-anchor="0.5,1" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="miner-proud-boot" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#c06a3e"/><stop offset="0.5" stop-color="#8b3929"/><stop offset="1.0" stop-color="#582431"/></linearGradient>
+<linearGradient id="miner-proud-brass" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffc13a"/><stop offset="0.5" stop-color="#da6515"/><stop offset="1.0" stop-color="#9d3522"/></linearGradient>
+<linearGradient id="miner-proud-cheek" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ff6f51"/><stop offset="1.0" stop-color="#ff9461"/></linearGradient>
+<linearGradient id="miner-proud-denim" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#51d9ff"/><stop offset="0.5" stop-color="#1686db"/><stop offset="1.0" stop-color="#3144a5"/></linearGradient>
+<linearGradient id="miner-proud-ear" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#cb5443"/><stop offset="1.0" stop-color="#f98b5c"/></linearGradient>
+<linearGradient id="miner-proud-glove" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffe179"/><stop offset="0.5" stop-color="#ffad35"/><stop offset="1.0" stop-color="#c7581e"/></linearGradient>
+<linearGradient id="miner-proud-gold" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#fff378"/><stop offset="0.5" stop-color="#ffbc1d"/><stop offset="1.0" stop-color="#ef7410"/></linearGradient>
+<linearGradient id="miner-proud-hair" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ac5335"/><stop offset="0.5" stop-color="#783028"/><stop offset="1.0" stop-color="#421f2a"/></linearGradient>
+<linearGradient id="miner-proud-iron" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#71819e"/><stop offset="0.5" stop-color="#434764"/><stop offset="1.0" stop-color="#30273e"/></linearGradient>
+<linearGradient id="miner-proud-knot" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ff5341"/><stop offset="0.5" stop-color="#ce1a31"/><stop offset="1.0" stop-color="#81182c"/></linearGradient>
+<linearGradient id="miner-proud-leather" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#93472f"/><stop offset="0.5" stop-color="#622839"/><stop offset="1.0" stop-color="#3c2032"/></linearGradient>
+<linearGradient id="miner-proud-light" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffffff"/><stop offset="0.5" stop-color="#fffbb0"/><stop offset="1.0" stop-color="#ffca30"/></linearGradient>
+<linearGradient id="miner-proud-nose" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffbf80"/><stop offset="0.5" stop-color="#ff905f"/><stop offset="1.0" stop-color="#df5746"/></linearGradient>
+<linearGradient id="miner-proud-scarf" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ff7d4f"/><stop offset="0.5" stop-color="#f63632"/><stop offset="1.0" stop-color="#b61b36"/></linearGradient>
+<linearGradient id="miner-proud-seam" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#158ce4"/><stop offset="0.5" stop-color="#3053b6"/><stop offset="1.0" stop-color="#2d316f"/></linearGradient>
+<linearGradient id="miner-proud-shirt" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#fffbd6"/><stop offset="0.5" stop-color="#ffe5a8"/><stop offset="1.0" stop-color="#efa362"/></linearGradient>
+<linearGradient id="miner-proud-skin" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffdf9d"/><stop offset="0.5" stop-color="#ffb674"/><stop offset="1.0" stop-color="#eb7955"/></linearGradient>
+<linearGradient id="miner-proud-steel" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#c9f1f2"/><stop offset="0.5" stop-color="#7899b1"/><stop offset="1.0" stop-color="#48506d"/></linearGradient>
+<linearGradient id="miner-proud-whisker" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#b75c35"/><stop offset="0.5" stop-color="#742d26"/><stop offset="1.0" stop-color="#481e29"/></linearGradient>
+</defs>
+<ellipse cx="162" cy="373" rx="118" ry="10" fill="#382033" opacity=".22"/>
+<g transform="translate(328 0) scale(-1 1)">
+<path d="M95 323 L153 325 L150 371 Q144 378 117 378 L68 378 Q53 373 59 358 Q63 345 87 344Z" fill="url(#miner-proud-boot)" stroke="#382033" stroke-width="7"/>
+<path d="M59 360 Q79 369 150 358 L150 371 Q148 379 134 379 H71 Q54 377 59 360Z" fill="url(#miner-proud-leather)" stroke="#382033" stroke-width="5"/>
+<path d="M72 354 Q78 349 90 350" fill="none" stroke="#ffbc67" stroke-width="4"/>
+<path d="M107 341 L115 348 M118 340 L126 346" fill="none" stroke="#e08c50" stroke-width="3"/>
+<path d="M86 306 L151 305 L151 342 Q130 347 86 337Z" fill="url(#miner-proud-seam)" stroke="#382033" stroke-width="6"/>
+<path d="M85 324 Q111 331 151 329 L151 341 Q129 346 85 337Z" fill="url(#miner-proud-denim)" stroke="#382033" stroke-width="4"/>
+</g>
+<path d="M95 323 L153 325 L150 371 Q144 378 117 378 L68 378 Q53 373 59 358 Q63 345 87 344Z" fill="url(#miner-proud-boot)" stroke="#382033" stroke-width="7"/>
+<path d="M59 360 Q79 369 150 358 L150 371 Q148 379 134 379 H71 Q54 377 59 360Z" fill="url(#miner-proud-leather)" stroke="#382033" stroke-width="5"/>
+<path d="M72 354 Q78 349 90 350" fill="none" stroke="#ffbc67" stroke-width="4"/>
+<path d="M107 341 L115 348 M118 340 L126 346" fill="none" stroke="#e08c50" stroke-width="3"/>
+<path d="M86 306 L151 305 L151 342 Q130 347 86 337Z" fill="url(#miner-proud-seam)" stroke="#382033" stroke-width="6"/>
+<path d="M85 324 Q111 331 151 329 L151 341 Q129 346 85 337Z" fill="url(#miner-proud-denim)" stroke="#382033" stroke-width="4"/>
+<path d="M112 207 Q67 226 77 299 L85 317 Q112 335 162 323 Q195 330 232 320 Q263 246 216 213 Q162 195 112 207Z" fill="url(#miner-proud-shirt)" stroke="#382033" stroke-width="7"/>
+<path d="M83 259 Q107 269 119 250 L207 249 Q229 266 243 254 L249 292 Q235 312 164 314 Q94 313 77 299Z" fill="url(#miner-proud-denim)" stroke="#382033" stroke-width="6"/>
+<path d="M75 290 Q155 306 246 285 Q255 293 245 311 Q186 331 76 312 Q69 300 75 290Z" fill="url(#miner-proud-leather)" stroke="#382033" stroke-width="6"/>
+<path d="M87 298 L132 304 M218 299 L233 296" fill="none" stroke="#d8793d" stroke-width="3"/>
+<rect x="151" y="295" width="48" height="28" rx="7" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="5"/>
+<rect x="162" y="303" width="26" height="12" rx="3" fill="url(#miner-proud-leather)" stroke="#382033" stroke-width="3"/>
+<path d="M186 308 H195" fill="none" stroke="#ffda56" stroke-width="4"/>
+<path d="M109 213 Q124 208 130 212 L145 258 Q134 267 119 263Z M216 210 Q225 209 233 220 L220 264 L199 264Z" fill="url(#miner-proud-denim)" stroke="#382033" stroke-width="5"/>
+<path d="M117 223 L125 248 M223 224 L216 247" fill="none" stroke="#8aeaf7" stroke-width="3"/>
+<path d="M119 253 Q168 258 218 250 L220 286 Q175 306 116 287Z" fill="url(#miner-proud-denim)" stroke="#382033" stroke-width="5"/>
+<path d="M144 264 Q169 267 193 263 L192 278 L171 286 L146 279Z" fill="url(#miner-proud-seam)" stroke="#382033" stroke-width="3"/>
+<path d="M149 269 Q171 272 187 268" fill="none" stroke="#77c9f6" stroke-width="2.5"/>
+<circle cx="130" cy="258" r="7" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="128.25" cy="255.76" r="2.3800000000000003" fill="#fff9cd"/>
+<circle cx="208" cy="256" r="7" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="206.25" cy="253.76" r="2.3800000000000003" fill="#fff9cd"/>
+<path d="M118 216 Q84 189 35 220 L55 225 L34 244 Q88 247 118 216Z" fill="url(#miner-proud-scarf)" stroke="#382033" stroke-width="6"/>
+<path d="M113 219 Q83 220 62 263 L84 254 L86 270 Q107 256 113 219Z" fill="url(#miner-proud-knot)" stroke="#382033" stroke-width="5"/>
+<path d="M54 232 Q80 217 106 220" fill="none" stroke="#b9262c" stroke-width="4"/>
+<path d="M52 216 Q78 206 91 212" fill="none" stroke="#ffba61" stroke-width="4"/>
+<path d="M104 202 Q153 196 224 205 Q241 222 213 235 L172 254 Q162 254 138 236 Q93 233 104 202Z" fill="url(#miner-proud-scarf)" stroke="#382033" stroke-width="6"/>
+<path d="M114 217 Q159 234 220 213 Q201 238 155 233Z" fill="#b81836"/>
+<path d="M126 228 Q161 248 197 231" fill="none" stroke="#ff8961" stroke-width="4"/>
+<path d="M101 208 Q78 219 96 234 Q122 242 124 223 Q116 208 101 208Z" fill="url(#miner-proud-scarf)" stroke="#382033" stroke-width="5"/>
+<g transform="translate(0 -5) rotate(-5 165 187)">
+<path d="M69 99 Q46 128 61 153 Q45 170 71 185 L62 194 Q81 213 119 200 L243 170 L258 111 Q191 46 69 99Z" fill="url(#miner-proud-hair)" stroke="#382033" stroke-width="7"/>
+<ellipse cx="246" cy="151" rx="22" ry="27" fill="url(#miner-proud-skin)" stroke="#382033" stroke-width="6"/>
+<path d="M82 117 Q99 74 192 78 Q248 80 251 132 Q253 149 259 163 Q270 189 236 205 Q216 226 175 225 Q123 225 94 197 Q70 176 82 117Z" fill="url(#miner-proud-skin)" stroke="#382033" stroke-width="6.5"/>
+<path d="M92 120 Q114 129 251 107 L249 125 Q164 123 102 144Z" fill="#d06742" opacity=".52"/>
+<path d="M69 121 Q96 115 110 124 Q96 137 105 159 L97 178 L85 163 Q64 160 69 121Z" fill="url(#miner-proud-hair)" stroke="#382033" stroke-width="5"/>
+<path d="M92 154 C59 125 40 156 59 180 Q71 195 94 186" fill="url(#miner-proud-skin)" stroke="#382033" stroke-width="6"/>
+<path d="M67 170 Q65 148 87 166 Q82 181 77 174Z" fill="url(#miner-proud-ear)"/>
+<path d="M67 169 Q67 154 83 165" fill="none" stroke="#92322f" stroke-width="4"/>
+<path d="M61 158 Q62 152 71 152" fill="none" stroke="#fff9cd" stroke-width="3"/>
+<ellipse cx="121" cy="170" rx="20" ry="13" fill="url(#miner-proud-cheek)" opacity=".82"/>
+<ellipse cx="240" cy="164" rx="15" ry="11" fill="url(#miner-proud-cheek)" opacity=".8"/>
+<circle cx="112" cy="166" r="2" fill="#bd533a"/>
+<circle cx="119" cy="171" r="2" fill="#bd533a"/>
+<circle cx="127" cy="165" r="2" fill="#bd533a"/>
+<circle cx="239" cy="161" r="2" fill="#bd533a"/>
+<circle cx="246" cy="164" r="2" fill="#bd533a"/>
+<g transform="translate(0 1.5) scale(1 .93)">
+<path d="M55 108 C49 59 89 20 144 20 Q241 13 258 98 L239 119 L68 125Z" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="7"/>
+<path d="M62 101 Q88 66 101 52 Q94 75 101 95 Q75 100 62 101Z" fill="url(#miner-proud-brass)"/>
+<path d="M78 69 Q91 45 119 37" fill="none" stroke="#fffcac" stroke-width="7"/>
+<path d="M131 34 L142 32" fill="none" stroke="#fff9cd" stroke-width="5"/>
+<path d="M119 97 Q114 44 151 18 Q165 13 182 19 Q156 38 153 92Z" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="5"/>
+<path d="M128 72 Q132 39 155 25" fill="none" stroke="#fff9cd" stroke-width="5"/>
+<path d="M55 84 Q130 91 255 69 L261 96 Q156 123 54 109Z" fill="url(#miner-proud-leather)" stroke="#382033" stroke-width="6"/>
+<path d="M62 92 Q107 96 169 87" fill="none" stroke="#d57739" stroke-width="4"/>
+<rect x="93" y="85" width="26" height="24" rx="5" fill="url(#miner-proud-brass)" stroke="#382033" stroke-width="4"/>
+<rect x="100" y="92" width="12" height="10" rx="2" fill="url(#miner-proud-leather)" stroke="#382033" stroke-width="2"/>
+<path d="M49 100 Q144 110 251 86 Q276 82 282 93 Q291 109 217 113 L85 130 Q37 126 42 109 Q42 104 49 100Z" fill="url(#miner-proud-brass)" stroke="#382033" stroke-width="6"/>
+<path d="M47 99 Q123 106 244 85 Q277 78 282 93 Q246 102 187 110 Q71 124 43 113 Q40 102 47 99Z" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="5"/>
+<path d="M56 106 Q109 112 156 104" fill="none" stroke="#fffca8" stroke-width="4.5"/>
+<path d="M245 91 L263 89" fill="none" stroke="#fff9cd" stroke-width="4"/>
+<ellipse cx="201" cy="61" rx="38" ry="40" fill="url(#miner-proud-iron)" stroke="#382033" stroke-width="5"/>
+<ellipse cx="210" cy="59" rx="36" ry="38" fill="url(#miner-proud-steel)" stroke="#382033" stroke-width="6"/>
+<ellipse cx="212" cy="59" rx="27" ry="29" fill="url(#miner-proud-brass)" stroke="#382033" stroke-width="4"/>
+<ellipse cx="214" cy="58" rx="23" ry="25" fill="url(#miner-proud-light)" stroke="#a05924" stroke-width="3"/>
+<path d="M196 56 Q201 34 222 39 L207 62Z" fill="#ffffff"/>
+<circle cx="202" cy="66" r="4" fill="#ffffff"/>
+<path d="M188 36 Q195 27 209 27" fill="none" stroke="#eaffff" stroke-width="4"/>
+</g>
+<g transform="translate(149 144) rotate(0) scale(1)">
+<path d="M-16 -2 Q-2 10 15 -3" fill="none" stroke="#382033" stroke-width="6"/>
+</g>
+<g transform="translate(218 141) rotate(0) scale(0.91)">
+<path d="M-16 -2 Q-2 10 15 -3" fill="none" stroke="#382033" stroke-width="6"/>
+</g>
+<g transform="translate(146 120) rotate(11) scale(1)">
+<path d="M-22 3 Q-5 -15 19 -8 Q26 -4 20 4 Q-1 1 -18 9Z" fill="url(#miner-proud-hair)" stroke="#382033" stroke-width="3.5"/>
+</g>
+<g transform="translate(219 116) rotate(-11) scale(0.89)">
+<g transform="translate(0 0) scale(-1 1)">
+<path d="M-22 3 Q-5 -15 19 -8 Q26 -4 20 4 Q-1 1 -18 9Z" fill="url(#miner-proud-hair)" stroke="#382033" stroke-width="3.5"/>
+</g>
+</g>
+<g transform="translate(186 199) rotate(-4) scale(1)">
+<path d="M-23 -4 Q-3 17 22 -6" fill="none" stroke="#382033" stroke-width="5.5"/>
+<path d="M-7 10 L3 10" fill="none" stroke="#f38a5c" stroke-width="3"/>
+</g>
+<path d="M183 170 C154 142 140 192 102 169 Q94 165 97 178 Q102 202 126 206 L120 211 Q144 220 159 205 Q175 197 188 183 C200 201 224 212 242 200 L236 196 Q262 199 273 173 Q274 163 266 168 C233 184 218 142 183 170Z" fill="url(#miner-proud-whisker)" stroke="#382033" stroke-width="6"/>
+<path d="M105 181 Q133 202 168 181 Q138 207 120 196Z M213 180 Q238 194 264 176 Q250 195 226 191Z" fill="#62212b"/>
+<path d="M122 181 Q133 185 151 174 M225 172 L239 178" fill="none" stroke="#d8783f" stroke-width="4"/>
+<ellipse cx="188" cy="165" rx="27" ry="19" fill="url(#miner-proud-nose)" stroke="#382033" stroke-width="5"/>
+<ellipse cx="180" cy="158" rx="9" ry="4.5" fill="#ffe7a5"/>
+<circle cx="193" cy="158" r="2.5" fill="#fff6cc"/>
+</g>
+<g transform="translate(92 241) rotate(26) scale(1)">
+<path d="M-23 4 C-27 -19 14 -26 23 -4 L22 46 L-22 46Z" fill="url(#miner-proud-shirt)" stroke="#382033" stroke-width="6"/>
+<path d="M-12 5 L-12 15" fill="none" stroke="#fffce7" stroke-width="5"/>
+<g transform="translate(0 34) rotate(0) scale(1)">
+<rect x="-26" y="-10" width="52" height="20" rx="6" fill="url(#miner-proud-boot)" stroke="#382033" stroke-width="5"/>
+<path d="M-17 -3 L3 -3" fill="none" stroke="#ffb253" stroke-width="3"/>
+<circle cx="15" cy="0" r="4.5" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="13.875" cy="-1.44" r="1.53" fill="#fff9cd"/>
+</g>
+<g transform="translate(0 57) rotate(0) scale(1)">
+<path d="M-23 -13 L-17 -24 Q1 -30 20 -22 L24 -10 L22 11 Q23 26 8 29 L-13 26 Q-25 23 -26 10Z" fill="url(#miner-proud-glove)" stroke="#382033" stroke-width="6"/>
+<path d="M-25 -2 Q-14 -15 8 -9 Q31 -4 20 18 Q17 29 6 26 Q-5 31 -12 24 Q-23 27 -26 16Z" fill="url(#miner-proud-glove)" stroke="#382033" stroke-width="4"/>
+<path d="M-13 22 L-13 11 M5 26 L5 13" fill="none" stroke="#8c4224" stroke-width="3.7"/>
+<path d="M17 -14 Q36 -8 28 9 Q24 16 17 10 L10 4 Q0 0 3 -8 Q5 -15 17 -14Z" fill="url(#miner-proud-glove)" stroke="#382033" stroke-width="4.5"/>
+<path d="M-19 3 Q-17 -2 -10 -2" fill="none" stroke="#fff9cd" stroke-width="4"/>
+</g>
+</g>
+<g transform="translate(230 240) rotate(-126) scale(1)">
+<g transform="translate(0 0) scale(-1 1)">
+<path d="M-23 4 C-27 -19 14 -26 23 -4 L22 45 L-22 45Z" fill="url(#miner-proud-shirt)" stroke="#382033" stroke-width="6"/>
+<path d="M-12 5 L-12 15" fill="none" stroke="#fffce7" stroke-width="5"/>
+<g transform="translate(0 33) rotate(0) scale(1)">
+<rect x="-26" y="-10" width="52" height="20" rx="6" fill="url(#miner-proud-boot)" stroke="#382033" stroke-width="5"/>
+<path d="M-17 -3 L3 -3" fill="none" stroke="#ffb253" stroke-width="3"/>
+<circle cx="15" cy="0" r="4.5" fill="url(#miner-proud-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="13.875" cy="-1.44" r="1.53" fill="#fff9cd"/>
+</g>
+<g transform="translate(0 56) rotate(-126) scale(1)">
+<path d="M-23 -13 L-17 -24 Q1 -30 20 -22 L24 -10 L22 11 Q23 26 8 29 L-13 26 Q-25 23 -26 10Z" fill="url(#miner-proud-glove)" stroke="#382033" stroke-width="6"/>
+<path d="M-25 -2 Q-14 -15 8 -9 Q31 -4 20 18 Q17 29 6 26 Q-5 31 -12 24 Q-23 27 -26 16Z" fill="url(#miner-proud-glove)" stroke="#382033" stroke-width="4"/>
+<path d="M-13 22 L-13 11 M5 26 L5 13" fill="none" stroke="#8c4224" stroke-width="3.7"/>
+<path d="M16 12 Q32 6 26 -9 Q21 -16 28 -30 Q35 -43 22 -44 Q8 -42 4 -16 L-1 -7 Q-6 6 16 12Z" fill="url(#miner-proud-glove)" stroke="#382033" stroke-width="5"/>
+<path d="M14 -24 Q18 -36 22 -36" fill="none" stroke="#fff9cd" stroke-width="4"/>
+<path d="M-19 3 Q-17 -2 -10 -2" fill="none" stroke="#fff9cd" stroke-width="4"/>
+</g>
+</g>
+</g>
+</svg>

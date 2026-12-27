@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160" data-anchor="0.5,0.5" stroke-linecap="round" stroke-linejoin="round">
+<defs>
+<linearGradient id="wheel-brass" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#ffc13a"/><stop offset="0.5" stop-color="#da6515"/><stop offset="1.0" stop-color="#9d3522"/></linearGradient>
+<linearGradient id="wheel-gold" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#fff378"/><stop offset="0.5" stop-color="#ffbc1d"/><stop offset="1.0" stop-color="#ef7410"/></linearGradient>
+<linearGradient id="wheel-iron" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#71819e"/><stop offset="0.5" stop-color="#434764"/><stop offset="1.0" stop-color="#30273e"/></linearGradient>
+<linearGradient id="wheel-leather" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#93472f"/><stop offset="0.5" stop-color="#622839"/><stop offset="1.0" stop-color="#3c2032"/></linearGradient>
+<linearGradient id="wheel-steel" x1="35%" y1="0%" x2="57%" y2="100%"><stop offset="0.0" stop-color="#c9f1f2"/><stop offset="0.5" stop-color="#7899b1"/><stop offset="1.0" stop-color="#48506d"/></linearGradient>
+</defs>
+<circle cx="80" cy="80" r="74" fill="url(#wheel-steel)" stroke="#382033" stroke-width="6"/>
+<circle cx="80" cy="80" r="63" fill="url(#wheel-iron)" stroke="#382033" stroke-width="5"/>
+<circle cx="80" cy="80" r="57" fill="url(#wheel-leather)" stroke="#382033" stroke-width="4"/>
+<circle cx="80" cy="80" r="51" fill="url(#wheel-iron)" stroke="#382033" stroke-width="4"/>
+<g transform="rotate(0 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(60 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(120 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(180 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(240 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<g transform="rotate(300 80 80)">
+<path d="M72 14 L88 14 L92 63 L68 63Z" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M77 23 L76 51" fill="none" stroke="#fff9cd" stroke-width="3.5"/>
+</g>
+<circle cx="80" cy="80" r="69" fill="none" stroke="url(#wheel-brass)" stroke-width="12"/>
+<circle cx="80" cy="80" r="74" fill="none" stroke="#382033" stroke-width="4"/>
+<circle cx="80" cy="80" r="61" fill="none" stroke="#382033" stroke-width="4"/>
+<path d="M15 71 A65 65 0 0 1 88 15" fill="none" stroke="#ffda4f" stroke-width="6"/>
+<path d="M25 45 Q38 25 58 19" fill="none" stroke="#fff9cd" stroke-width="4"/>
+<g transform="rotate(0 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#wheel-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(60 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#wheel-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(120 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#wheel-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(180 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#wheel-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(240 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#wheel-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<g transform="rotate(300 80 80)">
+<circle cx="80" cy="12" r="5.3" fill="url(#wheel-gold)" stroke="#382033" stroke-width="2.5"/>
+<circle cx="78.675" cy="10.304" r="1.802" fill="#fff9cd"/>
+</g>
+<circle cx="80" cy="80" r="29" fill="url(#wheel-steel)" stroke="#382033" stroke-width="5"/>
+<circle cx="80" cy="80" r="20" fill="url(#wheel-gold)" stroke="#382033" stroke-width="4"/>
+<path d="M66 79 L73 68 L87 68 L94 79 L87 92 L73 92Z" fill="url(#wheel-iron)" stroke="#382033" stroke-width="3"/>
+<path d="M73 77 L85 75" fill="none" stroke="#b6e8f7" stroke-width="3"/>
+</svg>
