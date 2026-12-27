@@ -436,7 +436,7 @@ export class GameScene extends Scene {
     });
   }
 
-  private onExplode(x: number, y: number, destroyed: readonly PlacedItem[], cause: 'tnt' | 'dynamite'): void {
+  private onExplode(x: number, y: number, destroyed: readonly PlacedItem[], cause: 'tnt' | 'dynamite' | 'bomb'): void {
     const game = this.game;
     if (cause === 'dynamite') game.audio.sfx('tnt.ignite', { volume: 0.7 });
     game.audio.sfx('tnt.explode');

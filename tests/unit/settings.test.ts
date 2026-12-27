@@ -63,13 +63,14 @@ describe('sanitizeSave', () => {
       } as Record<string, unknown>,
     });
     expect(Object.keys(save.levels)).toEqual(['meadow-1', 'broken']);
-    expect(save.levels['meadow-1']).toEqual({ bestMoney: 720, bestStars: 3, plays: 2, wins: 1 });
-    expect(save.levels['broken']).toEqual({ bestMoney: 0, bestStars: 0, plays: 0, wins: 0 });
+    // A cleared level without the field counts as already paid, so it is never rewarded twice.
+    expect(save.levels['meadow-1']).toEqual({ bestMoney: 720, bestStars: 3, plays: 2, wins: 1, rewarded: 720 });
+    expect(save.levels['broken']).toEqual({ bestMoney: 0, bestStars: 0, plays: 0, wins: 0, rewarded: 0 });
   });
 
   it('does not share state with the defaults', () => {
     const a = sanitizeSave(null);
-    a.levels['a'] = { bestMoney: 1, bestStars: 1, plays: 1, wins: 1 };
+    a.levels['a'] = { bestMoney: 1, bestStars: 1, plays: 1, wins: 1, rewarded: 0 };
     a.settings.lang = 'en';
     const b = sanitizeSave(null);
     expect(b.levels).toEqual({});
@@ -83,7 +84,7 @@ describe('SaveStore', () => {
     const store = new SaveStore(storage);
     store.update((data) => {
       data.settings.lang = 'en';
-      data.levels['meadow-1'] = { bestMoney: 720, bestStars: 1, plays: 1, wins: 1 };
+      data.levels['meadow-1'] = { bestMoney: 720, bestStars: 1, plays: 1, wins: 1, rewarded: 720 };
       data.stats.gold = 12;
     });
     const again = new SaveStore(storage);
@@ -95,7 +96,7 @@ describe('SaveStore', () => {
   it('creates a record on first read and keeps it on later saves', () => {
     const storage = new MemoryStorage();
     const store = new SaveStore(storage);
-    expect(store.levelRecord('meadow-1')).toEqual({ bestMoney: 0, bestStars: 0, plays: 0, wins: 0 });
+    expect(store.levelRecord('meadow-1')).toEqual({ bestMoney: 0, bestStars: 0, plays: 0, wins: 0, rewarded: 0 });
     store.levelRecord('meadow-1').plays = 1;
     store.save();
     expect(new SaveStore(storage).levelRecord('meadow-1').plays).toBe(1);
@@ -196,7 +197,7 @@ describe('SaveStore', () => {
     Object.assign(b.data.stats, { gold: 130, grabs: 1, maxCombo: 4, playSeconds: 1.25 });
     b.settings.music = 0;
     b.save();
-    expect(level).toEqual({ plays: 6, wins: 2, bestMoney: 750, bestStars: 3 });
+    expect(level).toEqual({ plays: 6, wins: 2, bestMoney: 750, bestStars: 3, rewarded: 0 });
     expect(b.settings.lang).toBe('en');
     a.update((data) => { data.stats.grabs++; });
     b.save();

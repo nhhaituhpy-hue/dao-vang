@@ -48,6 +48,23 @@ export const TUNING = {
   combo: { valuableMin: 100 },
 
   tnt: { radius: 190 },
+
+  /* Shop items. Design numbers for phase 2: each is covered by unit tests and the balance report. */
+  /** Mining bomb: dropped from the claw. Cracks rock, junk and TNT crates inside the circle;
+   * gold and gems are untouched. TNT caught in it detonates by its own chain rule. */
+  bomb: { radius: 240, fuse: 0.6 },
+  /** Magnet: armed for the next drop. Gold and gems inside the circle slide to the claw. */
+  magnet: { radius: 150, pull: 520 },
+  /** Hourglass: seconds added per use, once. */
+  hourglass: { seconds: 10 },
+  /** Slowdown: the pendulum swings slower for this long; the level clock keeps its pace. */
+  slowdown: { seconds: 8, max: 12, swingScale: 2 },
+  /** Oil: the winch pays out and rewinds an empty claw faster. Pulling power is unchanged. */
+  oil: { speed: 1.35 },
+  /** Double hook: after the first bite the claw may travel this far for a second item. */
+  doubleHook: { reach: 130 },
+  /** Blast shield: TNT blasts blocked per level. */
+  blastShield: { charges: 1 },
 } as const;
 
 /** Spawn region for generated items, inside the reachable cone. */

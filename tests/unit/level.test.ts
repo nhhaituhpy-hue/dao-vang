@@ -559,7 +559,8 @@ describe('level generation', () => {
   });
 
   it('keeps a TNT crate in the open in the demo level, so the trap can be tried', () => {
-    const demo = LEVELS[1] as LevelPreset;
+    // The demo level sits after the seven official levels now; look it up by id.
+    const demo = LEVELS.find((level) => level.id === 'meadow-demo') as LevelPreset;
     const { items } = generateLevel(demo);
     expect(items.filter((item) => item.kind === 'tnt').some((item) => isInTheOpen(items, item))).toBe(true);
   });
