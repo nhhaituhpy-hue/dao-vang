@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, type LevelPreset } from '../../src/config/levels';
 import { PIVOT, TUNING } from '../../src/config/tuning';
+import { Rng } from '../../src/gameplay/rng';
 import { LevelSim, pullSpeedFor } from '../../src/gameplay/level';
 import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, type PlacedItem } from '../../src/gameplay/generate';
 
@@ -75,6 +76,35 @@ describe('sample levels against a competent player', () => {
       expect(sim.stars).toBeGreaterThanOrEqual(1);
       expect(sim.grabs).toBeGreaterThan(5);
     }
+  });
+
+  it('reserves three stars for aiming without making the tutorial hard to clear', () => {
+    const level = LEVELS[0];
+    const { items, seed } = generateLevel(level);
+    const stars = [0, 0, 0, 0];
+    for (const [min, max] of [[0.3, 2], [1, 4]]) {
+      for (let i = 1; i <= 500; i++) {
+        const rng = new Rng(i);
+        const sim = new LevelSim(level, items.map((item) => ({ ...item })), { seed: seed + 101 });
+        sim.clockRunning = false;
+        for (let k = 0; k < 132; k++) sim.step(STEP); // 2.2 s intro
+        sim.clockRunning = true;
+        let wait = rng.range(min, max);
+        for (let k = 0; k < 5000 && !sim.result; k++) {
+          if (sim.state === 'swing' && (wait -= STEP) <= 0) {
+            sim.press();
+            wait = rng.range(min, max);
+          }
+          sim.step(STEP);
+        }
+        expect(sim.result).not.toBeNull();
+        stars[sim.stars]++;
+      }
+    }
+    console.info('1,000 untargeted runs, counts for 0/1/2/3 stars:', stars.join('/'));
+    expect(stars[0]).toBeLessThan(100);
+    expect(stars[3]).toBeLessThan(250);
+    expect(play(level).sim.stars).toBe(3);
   });
 
   it('an idle player always loses, so the timer is a real constraint', () => {

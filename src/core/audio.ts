@@ -62,7 +62,7 @@ export class AudioEngine {
       master.connect(compressor);
       compressor.connect(ctx.destination);
       this.ctx = ctx;
-      this.applyVolumes();
+      this.applyVolumes(true);
       return ctx;
     } catch {
       return null;
@@ -100,10 +100,16 @@ export class AudioEngine {
     this.applyVolumes();
   }
 
-  private applyVolumes(): void {
+  private applyVolumes(initial = false): void {
     if (!this.ctx || !this.musicBus || !this.sfxBus) return;
-    const now = this.ctx.currentTime;
     const music = this.ducked ? this.volumes.music * 0.35 : this.volumes.music;
+    if (initial) {
+      // A new GainNode starts at 1; fading from there would briefly leak muted audio.
+      this.musicBus.gain.value = music;
+      this.sfxBus.gain.value = this.volumes.sfx;
+      return;
+    }
+    const now = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(music, now, 0.08);
     this.sfxBus.gain.setTargetAtTime(this.volumes.sfx, now, 0.03);
   }

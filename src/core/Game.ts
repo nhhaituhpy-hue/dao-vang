@@ -45,7 +45,11 @@ export class Game {
   scenes!: SceneRouter;
 
   scene: Scene | null = null;
-  overlay: Overlay | null = null;
+  private dialog: Overlay | null = null;
+  /** Rotation temporarily covers a dialog; it must not destroy its buttons or timers. */
+  get overlay(): Overlay | null {
+    return this.rotateHint ?? this.dialog;
+  }
   tier: Tier;
   effects: TierEffects;
   /** Stage scale and offset inside the window, in CSS pixels. */
@@ -57,6 +61,7 @@ export class Game {
   readonly debug: boolean;
 
   private sceneFactory: SceneFactory | null = null;
+  private refreshArtOnExit = false;
   private readonly curtain = new Container();
   private readonly curtainLabel: Text;
   private readonly curtainBar = new Graphics();
@@ -71,7 +76,7 @@ export class Game {
   private readonly frameErrors = new Set<string>();
 
   private constructor() {
-    this.debug = new URLSearchParams(window.location.search).has('debug');
+    this.debug = new URLSearchParams(window.location.search).get('debug') === '1';
     this.tier = resolveTier(this.save.settings.quality);
     this.effects = TIER_EFFECTS[this.tier];
     this.curtainLabel = new Text({ text: '', style: new TextStyle({ fontFamily: CURTAIN_FONT, fontSize: 40, fontWeight: '700', fill: '#ffe7c4', letterSpacing: 1 }), resolution: 2 });
@@ -136,6 +141,8 @@ export class Game {
   async go(factory: SceneFactory, purgeTextures = false): Promise<void> {
     this.sceneFactory = factory;
     await this.fadeTo(1, 0.22);
+    this.rotateHint?.destroy({ children: true });
+    this.rotateHint = null;
     this.setOverlay(null);
     const old = this.scene;
     this.scene = null;
@@ -148,7 +155,8 @@ export class Game {
     this.acc = 0;
     this.hitstopLeft = 0;
     this.slowLeft = 0;
-    if (purgeTextures) this.assets.dispose();
+    if (purgeTextures || this.refreshArtOnExit) this.assets.dispose();
+    this.refreshArtOnExit = false;
 
     const next = factory();
     this.drawCurtainBar(0);
@@ -165,6 +173,7 @@ export class Game {
     this.sceneLayer.addChild(next);
     this.scene = next;
     next.start?.();
+    this.syncOrientation();
     await this.fadeTo(0, 0.3);
   }
 
@@ -176,21 +185,25 @@ export class Game {
   }
 
   setOverlay(overlay: Overlay | null): void {
-    if (overlay === this.overlay) return;
-    const old = this.overlay;
-    this.overlay = null;
+    if (overlay === this.dialog) return;
+    const old = this.dialog;
+    this.dialog = null;
     if (old) {
       old.removeFromParent();
       old.destroy({ children: true });
     }
     if (overlay) {
       overlay.build();
-      this.overlayLayer.addChild(overlay);
+      this.overlayLayer.addChildAt(overlay, 0);
       overlay.show();
-      this.overlay = overlay;
+      this.dialog = overlay;
     }
-    this.audio.setDucked(overlay?.pausesScene ?? false);
-    if (overlay?.pausesScene) this.audio.setLoop(null);
+    this.syncDialogAudio();
+  }
+
+  private syncDialogAudio(): void {
+    this.audio.setDucked(this.blocked);
+    if (this.blocked) this.audio.setLoop(null);
   }
 
   get blocked(): boolean {
@@ -231,9 +244,9 @@ export class Game {
     setLang(lang);
   }
 
-  /** Change graphics quality: applies at runtime and reloads artwork at the new pixel ratio. */
+  /** Apply resolution and effects immediately without replacing a live simulation. */
   async setQuality(quality: Quality): Promise<void> {
-    if (quality === this.save.settings.quality) return;
+    if (this.loading || (quality === this.settings.quality && resolveTier(quality) === this.tier)) return;
     this.save.update((data) => {
       data.settings.quality = quality;
     });
@@ -248,7 +261,13 @@ export class Game {
       console.warn('Could not change the render resolution', error);
     }
     this.onResize();
-    await this.reloadScene(true);
+    if (this.scene?.id === 'game') {
+      // Keep the current claw, items, timers and pause dialog intact. Free their textures
+      // only once the scene has detached, then rasterize the next scene at the new DPR.
+      this.refreshArtOnExit = true;
+    } else {
+      await this.reloadScene(true);
+    }
   }
 
   fadeTo(alpha: number, seconds: number): Promise<void> {
@@ -320,28 +339,39 @@ export class Game {
     this.view.y = (h - DESIGN.height * scale) / 2;
     this.stageRoot.scale.set(scale);
     this.stageRoot.position.set(this.view.x, this.view.y);
-    this.pixelRatio = Math.min(this.app.renderer.resolution * scale, TIER_CAP[this.tier]);
+    // Portrait is a transient cover. Prepare the art for the actual landscape frame.
+    const artScale = Math.min(Math.max(w, h) / DESIGN.width, Math.min(w, h) / DESIGN.height);
+    this.pixelRatio = Math.min(this.app.renderer.resolution * artScale, TIER_CAP[this.tier]);
     this.assets.setPixelRatio(this.pixelRatio);
     this.resized.emit('resize', undefined);
-    // Landscape-only: portrait viewports pause behind a rotate hint.
-    const portrait = this.input.portrait;
-    if (portrait && this.scene && !this.rotateHint) {
-      this.rotateHint = new RotateHint(this);
-      this.setOverlay(this.rotateHint);
-    } else if (!portrait && this.rotateHint) {
-      this.rotateHint = null;
-      this.setOverlay(null);
-      // Coming back from a rotation is like returning to the tab: never resume blind.
-      this.scene?.onInterrupt();
-    }
+    this.syncOrientation();
   };
 
+  private syncOrientation(): void {
+    const portrait = this.input.portrait;
+    this.sceneLayer.visible = !portrait;
+    if (this.dialog) this.dialog.visible = !portrait;
+    if (portrait && this.scene && !this.rotateHint) {
+      this.rotateHint = new RotateHint(this);
+      this.rotateHint.build();
+      this.overlayLayer.addChild(this.rotateHint);
+      this.rotateHint.show();
+      this.syncDialogAudio();
+    } else if (!portrait && this.rotateHint) {
+      this.rotateHint.destroy({ children: true });
+      this.rotateHint = null;
+      if (!this.dialog) this.scene?.onInterrupt();
+      this.syncDialogAudio();
+    }
+  }
+
   private onVisibility = (): void => {
-    if (document.hidden) this.scene?.onInterrupt?.();
+    if (document.hidden && !this.overlay) this.scene?.onInterrupt();
   };
 
   private onAction = (action: ActionKind): void => {
     this.audio.unlock();
+    if (this.loading) return;
     if (this.overlay) {
       if (this.overlay.action?.(action) === true) return;
       if (action === 'pause' || action === 'back') this.overlay.close();
@@ -359,6 +389,7 @@ export class Game {
 
   private buildCurtain(): void {
     const cover = new Graphics().rect(-2400, -2400, DESIGN.width + 4800, DESIGN.height + 4800).fill(CURTAIN_COLOR);
+    cover.eventMode = 'static';
     // Text-only title: the curtain exists before any texture is loaded.
     const title = new Text({
       text: t('app.name'),

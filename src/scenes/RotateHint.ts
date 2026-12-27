@@ -16,6 +16,7 @@ export const ROTATE_TARGETS: (string | readonly [string, number])[] = [sized('ui
 export class RotateHint extends Overlay {
   readonly id = 'rotate';
   private readonly arrow: Sprite;
+  private readonly cover = new Graphics();
   private time = 0;
   /** Natural size of the content at scale 1. */
   private contentWidth = 1;
@@ -29,10 +30,10 @@ export class RotateHint extends Overlay {
 
   build(): void {
     // The base backdrop only covers the 1920x1080 stage; this one covers the whole window.
-    const cover = new Graphics().rect(-6000, -6000, 16000, 16000).fill({ color: 0x140a18, alpha: 0.92 });
-    cover.eventMode = 'static';
-    cover.hitArea = new Rectangle(-6000, -6000, 16000, 16000);
-    this.addChildAt(cover, 1);
+    this.cover.rect(0, 0, 1, 1).fill({ color: 0x140a18, alpha: 0.92 });
+    this.cover.eventMode = 'static';
+    this.cover.hitArea = new Rectangle(0, 0, 1, 1);
+    this.addChildAt(this.cover, 1);
 
     const title = makeLabel(this.game, 'rotate.title', { size: 80, color: COLORS.gold, stroke: COLORS.ink, strokeWidth: 14 });
     title.anchor.set(0.5);
@@ -66,15 +67,15 @@ export class RotateHint extends Overlay {
     const { scale, x, y } = this.game.view;
     this.scale.set(1 / scale);
     this.position.set(-x / scale, -y / scale);
+    this.cover.scale.set(window.innerWidth, window.innerHeight);
     this.content.pivot.set(0, 0);
     this.content.position.set(window.innerWidth / 2, window.innerHeight / 2);
     const fit = Math.min(1, (window.innerWidth - 48) / this.contentWidth, (window.innerHeight - 120) / this.contentHeight);
     this.content.scale.set(fit * this.pop);
   }
 
-  close(): void {
-    this.game.setOverlay(null);
-  }
+  /** Only Game.syncOrientation dismisses this layer, never the dialog underneath. */
+  close(): void {}
 
   /** Swallow every action while the screen is portrait. */
   override action(): boolean {

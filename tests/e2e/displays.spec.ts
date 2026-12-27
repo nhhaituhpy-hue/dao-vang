@@ -39,7 +39,10 @@ test.describe('a 4K display', () => {
 
     // Low tier: backing store drops to 1x and the art is re-rasterised for it.
     await tagScene();
-    await page.evaluate(() => window.__game!.setQuality('low'));
+    await page.mouse.click(1456, 92);
+    await waitOverlay(page, 'settings');
+    await page.waitForTimeout(400);
+    await page.mouse.click(1366, 670);
     await expect.poll(sceneReplaced, { timeout: 120_000 }).toBe(true);
     await waitScene(page, 'menu', 120_000);
     await expect.poll(async () => (await canvasSize(page)).width, { timeout: 60_000 }).toBe(1920);
@@ -48,7 +51,10 @@ test.describe('a 4K display', () => {
 
     // Back to high: 2x again.
     await tagScene();
-    await page.evaluate(() => window.__game!.setQuality('high'));
+    await page.mouse.click(1456, 92);
+    await waitOverlay(page, 'settings');
+    await page.waitForTimeout(400);
+    await page.mouse.click(1092, 670);
     await expect.poll(sceneReplaced, { timeout: 120_000 }).toBe(true);
     await waitScene(page, 'menu', 120_000);
     await expect.poll(async () => (await canvasSize(page)).width, { timeout: 60_000 }).toBe(3840);

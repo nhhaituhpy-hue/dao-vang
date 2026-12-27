@@ -118,6 +118,7 @@ export class ItemLayer extends Container {
     for (const view of this.views.values()) {
       const { item, sprite } = view;
       const base = item.def.size / sprite.texture.width;
+      if (view.glow && (view.mode === 'idle' || view.mode === 'grabbed')) view.glow.visible = this.game.effects.glow;
       switch (view.mode) {
         case 'idle': {
           sprite.position.set(lerp(item.px, item.x, alpha), lerp(item.py, item.y, alpha));

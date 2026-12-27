@@ -82,7 +82,10 @@ export class ResultOverlay extends Overlay {
     const moneyText = makeText(game, `${t('result.money')}  ${formatMoney(money)}$`, { size: 48, color: COLORS.gold, stroke: COLORS.ink, strokeWidth: 9 });
     moneyText.anchor.set(0.5);
     moneyText.position.set(960, 556);
-    const detail = makeText(game, win ? `${t('result.target')} ${formatMoney(target)}$` : t('result.loseBody'), { size: 28, color: win ? COLORS.cream : COLORS.red, stroke: COLORS.ink, strokeWidth: 5 });
+    const nextGoal = this.scene.level.starTargets?.[this.stars];
+    const goal = `${t('result.target')} ${formatMoney(target)}$`;
+    const nextStar = nextGoal ? `  ·  ${t('result.nextStar', { money: formatMoney(nextGoal) })}` : '';
+    const detail = makeText(game, win ? goal + nextStar : t('result.loseBody'), { size: 28, color: win ? COLORS.cream : COLORS.red, stroke: COLORS.ink, strokeWidth: 5 });
     detail.anchor.set(0.5);
     detail.position.set(960, 602);
 

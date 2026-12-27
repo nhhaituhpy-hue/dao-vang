@@ -170,7 +170,10 @@ test.describe('mouse in a letter-boxed window', () => {
     await page.mouse.move(left.x, left.y);
     await page.mouse.down();
     expect(await page.evaluate(() => window.__game!.game.save.settings.music)).toBe(0);
+    await page.mouse.move((left.x + right.x) / 2, left.y, { steps: 4 });
+    expect(await page.evaluate(() => window.__game!.game.save.settings.music)).toBeCloseTo(0.5, 1);
     await page.mouse.move(right.x, right.y, { steps: 6 });
+    await page.mouse.move(right.x, 970);
     await page.mouse.up();
     expect(await page.evaluate(() => window.__game!.game.save.settings.music)).toBe(1);
     // Released: moving the mouse around does not drag any more.

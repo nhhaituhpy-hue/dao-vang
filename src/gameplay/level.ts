@@ -176,12 +176,12 @@ export class LevelSim {
 
   /** Spend a dynamite on the item being pulled; the claw snaps back empty. */
   useDynamite(): SimEvent[] {
-    const events: SimEvent[] = [];
-    if (this.result || !this.grabbed || this.dynamites <= 0 || (this.state !== 'pull' && this.state !== 'grab')) return events;
+    const item = this.grabbed;
+    if (this.result || !item || this.dynamites <= 0 || (this.state !== 'pull' && this.state !== 'grab')) return [];
     this.dynamites--;
-    const b = this.bite();
-    this.explodeAt(b.x, b.y, 'dynamite', events);
-    return events;
+    this.gone.add(item.uid);
+    this.retractEmpty();
+    return [{ type: 'explode', ...this.bite(), items: [item], cause: 'dynamite' }];
   }
 
   valueOf(item: PlacedItem): number {
@@ -194,10 +194,10 @@ export class LevelSim {
   }
 
   starsFor(money = this.money): number {
-    const [one, two, three] = TUNING.stars;
-    if (money < this.preset.target * one) return 0;
-    if (money >= this.preset.target * three) return 3;
-    if (money >= this.preset.target * two) return 2;
+    const [one, two, three] = this.preset.starTargets ?? TUNING.stars.map((factor) => this.preset.target * factor);
+    if (money < one) return 0;
+    if (money >= three) return 3;
+    if (money >= two) return 2;
     return 1;
   }
 
@@ -242,7 +242,7 @@ export class LevelSim {
           this.onHit(best, events);
         } else if (b1.x < TUNING.bounds.left || b1.x > TUNING.bounds.right || b1.y > TUNING.bounds.bottom) {
           events.push({ type: 'miss', x: b1.x, y: b1.y });
-          this.state = 'retract';
+          this.retractEmpty();
         }
         break;
       }
@@ -315,13 +315,19 @@ export class LevelSim {
       this.finish(events);
     } else if (this.state === 'drop') {
       // Too late to bite anything new; a pull that already started may finish.
-      this.state = 'retract';
+      this.retractEmpty();
     }
+  }
+
+  private retractEmpty(): void {
+    this.grabbed = null;
+    this.combo = 0;
+    this.state = 'retract';
   }
 
   private onHit(item: PlacedItem, events: SimEvent[]): void {
     if (item.def.tag === 'tnt') {
-      this.explodeAt(item.x, item.y, 'tnt', events);
+      this.explodeTnt(item, events);
       return;
     }
     this.grabbed = item;
@@ -349,15 +355,24 @@ export class LevelSim {
 
     if (item.def.tag === 'mystery') {
       const reward = rollMystery(this.rng, this.buffs.clover);
-      if (reward.kind === 'money' || reward.kind === 'treasure') this.money += reward.amount;
-      else if (reward.kind === 'dynamite') this.dynamites++;
+      this.bank(reward.kind === 'money' || reward.kind === 'treasure' ? reward.amount : 0, events);
+      if (reward.kind === 'dynamite') this.dynamites++;
       else if (reward.kind === 'strength') this.buffs.strength = true;
-      else this.timeLeft += reward.seconds;
+      else if (reward.kind === 'time') {
+        this.timeLeft += reward.seconds;
+        this.overtime = false;
+      }
       events.push({ type: 'mystery', item, reward, x: item.x, y: item.y });
       return;
     }
 
     const value = this.valueOf(item);
+    this.bank(value, events);
+    events.push({ type: 'collect', item, value, combo: this.combo });
+  }
+
+  /** Only consecutive pulls paying at least valuableMin count, including bag payouts. */
+  private bank(value: number, events: SimEvent[]): void {
     this.money += value;
     if (value >= TUNING.combo.valuableMin) {
       this.combo++;
@@ -366,30 +381,24 @@ export class LevelSim {
     } else {
       this.combo = 0;
     }
-    events.push({ type: 'collect', item, value, combo: this.combo });
   }
 
-  private explodeAt(x: number, y: number, cause: 'tnt' | 'dynamite', events: SimEvent[]): void {
-    const destroyed: PlacedItem[] = [];
-    const centers = [{ x, y }];
-    const detonated = new Set<number>();
-    while (centers.length) {
-      const c = centers.pop() as { x: number; y: number };
+  private explodeTnt(crate: PlacedItem, events: SimEvent[]): void {
+    const { x, y } = crate;
+    const destroyed = [crate];
+    this.gone.add(crate.uid);
+    const centers = [crate];
+    for (const c of centers) {
       for (const item of this.items) {
         if (this.gone.has(item.uid)) continue;
         if (Math.hypot(item.x - c.x, item.y - c.y) > TUNING.tnt.radius + item.r * 0.6) continue;
         this.gone.add(item.uid);
         destroyed.push(item);
-        if (item.def.tag === 'tnt' && !detonated.has(item.uid)) {
-          detonated.add(item.uid);
-          centers.push({ x: item.x, y: item.y });
-        }
+        if (item.def.tag === 'tnt') centers.push(item);
       }
     }
-    if (this.grabbed && this.gone.has(this.grabbed.uid)) this.grabbed = null;
-    this.combo = 0;
-    this.state = 'retract';
-    events.push({ type: 'explode', x, y, items: destroyed, cause });
+    this.retractEmpty();
+    events.push({ type: 'explode', x, y, items: destroyed, cause: 'tnt' });
   }
 
   private moveAnimals(dt: number): void {

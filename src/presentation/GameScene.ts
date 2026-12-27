@@ -17,6 +17,7 @@ import { ItemLayer } from './ItemLayer';
 import { HUD_TARGETS, Hud } from './Hud';
 import { OVERLAY_TARGETS } from '../scenes/ResultOverlay';
 import { SETTINGS_TARGETS } from '../scenes/SettingsOverlay';
+import { ROTATE_TARGETS } from '../scenes/RotateHint';
 import { sized, sprite } from '../ui/sprites';
 import { COLORS, makeLabel, makeText } from '../ui/text';
 import { PAUSE_TARGETS, PauseOverlay } from '../scenes/PauseOverlay';
@@ -31,7 +32,7 @@ const CORE_EVENTS = [
   'timer.tenSeconds', 'timer.tick', 'timer.end', 'round.start', 'round.clear', 'round.fail', 'game.victory',
   'result.star1', 'result.star2', 'result.star3',
 ];
-const CORE_LOOPS = ['winch-loop', 'winch-heavy-loop'];
+const CORE_LOOPS = ['sfx/winch-loop', 'sfx/winch-heavy-loop'] as const;
 const LATER_EVENTS = [
   'ice.break', 'chest.open', 'magnet.active', 'tnt.fuse', 'cave.drip', 'weather.wind', 'ocean.bubbles',
   'volcano.lava', 'jungle.birds', 'ice.crunch', 'winch.tension', 'winch.snap', 'shop.buy', 'shop.insufficient', 'shop.upgrade',
@@ -100,7 +101,7 @@ export class GameScene extends Scene {
     this.sim = new LevelSim(this.level, generated.items, { seed: generated.seed + 101 });
 
     const targets: LoadTarget[] = [
-      ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS,
+      ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS, ...ROTATE_TARGETS,
       sized('items/coin', 58), sized('ui/speech', 420), sized('fx/glow', 300),
       ...ItemLayer.targets(generated.items),
     ];
@@ -121,7 +122,7 @@ export class GameScene extends Scene {
     tap.hitArea = new Rectangle(0, 0, 1920, 1080);
     tap.on('pointerdown', () => this.launch());
     tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
-    this.bg = new WorldBackground(game, this.layers, game.effects.parallax);
+    this.bg = new WorldBackground(game, this.layers);
     this.fx = new Effects(game);
     this.items = new ItemLayer(game, this.fx, sim.items);
     this.rig = new RigView(game);
@@ -212,7 +213,7 @@ export class GameScene extends Scene {
     this.world.position.set(960 + cam.x, 540 + cam.y);
     this.world.rotation = cam.rot;
 
-    this.game.audio.setLoop(this.phase === 'play' && sim.state === 'pull' && sim.grabbed ? (heavy ? 'winch-heavy-loop' : 'winch-loop') : null);
+    this.game.audio.setLoop(this.phase === 'play' && sim.state === 'pull' && sim.grabbed ? CORE_LOOPS[heavy ? 1 : 0] : null);
 
     if (this.tapHint.visible) this.tapHint.scale.set(1 + 0.04 * Math.sin(this.elapsed * 6));
     const junk = sim.state === 'pull' && sim.grabbed !== null && (sim.grabbed.def.tag === 'rock' || sim.grabbed.def.tag === 'junk');
@@ -457,6 +458,11 @@ export class GameScene extends Scene {
   private onMystery(item: PlacedItem, reward: MysteryReward): void {
     const game = this.game;
     this.items.onVanish(item);
+    game.save.update((data) => {
+      data.tutorialDone = true;
+      data.stats.grabs++;
+      data.stats.maxCombo = Math.max(data.stats.maxCombo, this.sim.maxCombo);
+    });
     game.audio.sfx('bag.open');
     this.tasks.after(0.15, () => game.audio.sfx('item.activate'));
     this.fx.burst({ texture: 'fx/sparkle', x: 960, y: 300, count: 12, additive: true, tint: 0xffe9a8, speed: [120, 360], life: [0.4, 0.8], size: [20, 46], spin: 3 });

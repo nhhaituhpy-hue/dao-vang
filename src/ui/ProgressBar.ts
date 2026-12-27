@@ -139,7 +139,10 @@ export class Slider extends Container {
   };
 
   private onMove = (event: PointerEvent): void => {
-    if (this.dragging) this.move(this.game.toDesign(event.clientX, event.clientY));
+    if (!this.dragging) return;
+    // toLocal converts from Pixi screen coordinates, not design coordinates.
+    const canvas = this.game.app.canvas.getBoundingClientRect();
+    this.move({ x: event.clientX - canvas.left, y: event.clientY - canvas.top });
   };
 
   private onUp = (): void => {

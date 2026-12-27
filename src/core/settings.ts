@@ -98,15 +98,57 @@ export function sanitizeSave(raw: unknown): SaveData {
   };
 }
 
-/**
- * Versioned localStorage save with a backup copy. Corrupt data never wipes progress:
- * the backup is tried first, then defaults, and nothing is deleted automatically.
- */
+function decode(text: string | null, fallback?: SaveData | null): { data: SaveData; complete: boolean } | null {
+  if (!text) return null;
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (!raw || typeof raw !== 'object' || !('version' in raw) || raw.version !== SAVE_VERSION) return null;
+    // Partial v1 saves (e.g. a quality preset) are supported, but not a bare version or broken containers.
+    const save = raw as Partial<SaveData>;
+    const sections = [save.settings, save.stats, save.levels].filter((section) => section !== undefined);
+    if (!sections.length && typeof save.tutorialDone !== 'boolean') return null;
+    if (sections.some((section) => !section || typeof section !== 'object' || Array.isArray(section))) return null;
+    const data = sanitizeSave({
+      ...fallback, ...save,
+      settings: { ...fallback?.settings, ...save.settings },
+      stats: { ...fallback?.stats, ...save.stats },
+    });
+    const complete = !!save.settings && !!save.levels && !!save.stats && typeof save.tutorialDone === 'boolean';
+    return { data, complete };
+  } catch {
+    return null;
+  }
+}
+
+/** Keep uncommitted increments separate from progress already seen in storage. */
+function mergeProgress<K extends string>(
+  local: Record<K, number>, base: Record<K, number>, latest: Record<K, number>, records: readonly K[],
+): void {
+  for (const key of Object.keys(latest) as K[]) {
+    const pending = Math.max(0, local[key] - base[key]);
+    base[key] = Math.max(base[key], latest[key]);
+    local[key] = records.includes(key) ? Math.max(local[key], base[key]) : base[key] + pending;
+  }
+}
+
+/** Versioned localStorage save. The baseline never includes a pending or failed local write. */
 export class SaveStore {
   data: SaveData;
+  private base: SaveData;
+  private pending = false;
 
   constructor(private readonly storage: Storage | null = SaveStore.safeStorage()) {
     this.data = this.read() ?? sanitizeSave(null);
+    this.base = structuredClone(this.data);
+    if (storage && typeof window !== 'undefined' && storage === SaveStore.safeStorage()) {
+      window.addEventListener('storage', (event) => {
+        if (event.storageArea !== storage || event.key !== KEY) return;
+        // A queued event may be older than our own last write. Read the current value, never echo it.
+        const latest = this.read();
+        if (latest) this.merge(latest);
+      });
+      window.addEventListener('pagehide', this.flush);
+    }
   }
 
   static safeStorage(): Storage | null {
@@ -122,15 +164,40 @@ export class SaveStore {
   }
 
   save(): void {
-    if (!this.storage) return;
+    if (!this.storage || this.pending) return;
+    this.pending = true;
+    try {
+      // Only browser localStorage is shared across tabs. Keep the synchronous path for other stores.
+      const locks = typeof window !== 'undefined' && this.storage === SaveStore.safeStorage() && window.navigator?.locks;
+      if (locks) {
+        void locks.request(KEY, this.flush).catch(this.flush);
+        return;
+      }
+    } catch {
+      // Some browser contexts expose Web Locks but deny access.
+    }
+    this.flush();
+  }
+
+  // Coalesce edits while waiting for the lock. pagehide also flushes if the tab is closing first.
+  private readonly flush = (): void => {
+    if (!this.pending || !this.storage) return;
+    this.pending = false;
     try {
       const previous = this.storage.getItem(KEY);
-      if (previous && previous !== 'null') this.storage.setItem(BACKUP_KEY, previous);
-      this.storage.setItem(KEY, JSON.stringify(this.data));
+      const backup = decode(this.storage.getItem(BACKUP_KEY))?.data;
+      const primary = decode(previous, backup);
+      this.merge(primary?.data ?? backup ?? this.base);
+      const text = JSON.stringify(this.data);
+      this.storage.setItem(KEY, text);
+      this.base = structuredClone(this.data);
+      // Never rotate bad text over a known-good backup. Backup failure must not block the main write.
+      if (primary?.complete && previous) this.storage.setItem(BACKUP_KEY, previous);
+      else if (!backup) this.storage.setItem(BACKUP_KEY, text);
     } catch {
-      // Quota exceeded or private mode: keep playing with in-memory state.
+      // Storage unavailable or quota exceeded: retain unsaved deltas for the next attempt.
     }
-  }
+  };
 
   update(fn: (data: SaveData) => void): void {
     fn(this.data);
@@ -138,27 +205,36 @@ export class SaveStore {
   }
 
   levelRecord(id: string): LevelRecord {
-    const existing = this.data.levels[id];
-    if (existing) return existing;
-    const fresh = record(null);
-    this.data.levels[id] = fresh;
-    return fresh;
+    if (!Object.hasOwn(this.data.levels, id)) this.data.levels[id] = record(null);
+    return this.data.levels[id];
+  }
+
+  private merge(latest: SaveData): void {
+    const { data, base } = this;
+    // Preserve references held by the UI and adopt only settings not edited in this tab.
+    const mergeSetting = <K extends keyof Settings>(key: K): void => {
+      if (data.settings[key] === base.settings[key]) data.settings[key] = latest.settings[key];
+      base.settings[key] = latest.settings[key];
+    };
+    (Object.keys(latest.settings) as (keyof Settings)[]).forEach(mergeSetting);
+    base.tutorialDone ||= latest.tutorialDone;
+    data.tutorialDone ||= base.tutorialDone;
+    mergeProgress(data.stats, base.stats, latest.stats, ['maxCombo']);
+    for (const [id, level] of Object.entries(latest.levels)) {
+      if (!Object.hasOwn(base.levels, id)) base.levels[id] = record(null);
+      mergeProgress(this.levelRecord(id), base.levels[id], level, ['bestMoney', 'bestStars']);
+    }
   }
 
   private read(): SaveData | null {
-    if (!this.storage) return null;
-    for (const key of [KEY, BACKUP_KEY]) {
+    const get = (key: string): string | null => {
       try {
-        const text = this.storage.getItem(key);
-        if (!text) continue;
-        const parsed: unknown = JSON.parse(text);
-        // A save written by another version is not ours to reinterpret: let the backup answer.
-        if ((parsed as { version?: unknown } | null)?.version !== SAVE_VERSION) continue;
-        return sanitizeSave(parsed);
+        return this.storage?.getItem(key) ?? null;
       } catch {
-        // Try the backup next.
+        return null;
       }
-    }
-    return null;
+    };
+    const backup = decode(get(BACKUP_KEY))?.data;
+    return decode(get(KEY), backup)?.data ?? backup ?? null;
   }
 }

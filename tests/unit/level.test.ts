@@ -10,7 +10,7 @@ const STEP = 1 / 60;
 
 /** A preset with a short target/time and no generated items. */
 function preset(overrides: Partial<LevelPreset> = {}): LevelPreset {
-  return { ...SAMPLE_LEVEL, target: 100, time: 30, tutorial: false, counts: {}, ...overrides };
+  return { ...SAMPLE_LEVEL, target: 100, starTargets: undefined, time: 30, tutorial: false, counts: {}, ...overrides };
 }
 
 function placed(kind: string, x: number, y: number, uid: number): PlacedItem {
@@ -233,6 +233,21 @@ describe('scoring', () => {
     expect(sim.money).toBe(450);
   });
 
+  it('breaks the streak on a miss without losing the best combo', () => {
+    const sim = aimedSim([placed('gold-medium', 960, 620, 1), placed('diamond', 1180, 800, 2)]);
+    sim.press();
+    run(sim, () => sim.state === 'swing');
+    expect(sim.combo).toBe(1);
+    sim.press();
+    const miss = run(sim, () => sim.state === 'swing');
+    expect(miss.some((e) => e.type === 'miss')).toBe(true);
+    expect(sim.combo).toBe(0);
+    aimAndDrop(sim, 1180, 800);
+    const events = run(sim, collected);
+    expect(events).toContainEqual(expect.objectContaining({ type: 'collect', combo: 1 }));
+    expect(sim.maxCombo).toBe(1);
+  });
+
   it('applies the shop buffs to values', () => {
     const sim = aimedSim([], { buffs: { polish: true, goldBook: true, stoneBook: true } });
     expect(sim.valueOf(placed('diamond', 0, 0, 1))).toBe(900);
@@ -241,6 +256,14 @@ describe('scoring', () => {
     const plain = aimedSim([]);
     expect(plain.valueOf(placed('diamond', 0, 0, 1))).toBe(600);
     expect(NO_BUFFS.strength).toBe(false);
+  });
+
+  it('uses all three absolute star thresholds when supplied', () => {
+    const sim = new LevelSim(preset({ target: 500, starTargets: [650, 2200, 3500] }), []);
+    expect([649, 650, 2199, 2200, 3499, 3500].map((money) => sim.starsFor(money))).toEqual([0, 1, 1, 2, 2, 3]);
+    sim.money = 2200;
+    run(sim, () => !!sim.result);
+    expect(sim.stars).toBe(2);
   });
 
   it('awards 1, 2 or 3 stars by the goal multiples', () => {
@@ -259,17 +282,23 @@ describe('scoring', () => {
 });
 
 describe('dynamite and TNT', () => {
-  it('dynamite destroys the item being pulled and is consumed', () => {
-    const sim = aimedSim([placed('rock-big', 960, 620, 1)], { dynamites: 1 });
+  it.each(['grab', 'pull'])('dynamite in %s destroys only the held item, even next to TNT', (state) => {
+    const sim = aimedSim([
+      placed('rock-big', 960, 620, 1),
+      placed('tnt', 1090, 530, 2),
+      placed('diamond', 800, 530, 3),
+    ], { dynamites: 1 });
+    sim.combo = 2;
     sim.press();
-    run(sim, () => sim.state === 'pull');
+    run(sim, () => sim.state === state);
     const events = sim.useDynamite();
     expect(events).toHaveLength(1);
     expect(events[0]).toMatchObject({ type: 'explode', cause: 'dynamite', items: [expect.objectContaining({ uid: 1 })] });
     expect(sim.grabbed).toBeNull();
     expect(sim.dynamites).toBe(0);
     expect(sim.state).toBe('retract');
-    expect(sim.gone.has(1)).toBe(true);
+    expect(sim.gone).toEqual(new Set([1]));
+    expect(sim.combo).toBe(0);
     expect(sim.money).toBe(0);
     // Nothing left to spend, nothing to blow up.
     expect(sim.useDynamite()).toEqual([]);
@@ -282,14 +311,21 @@ describe('dynamite and TNT', () => {
   });
 
   it('TNT explodes on contact, wipes its neighbours and chains', () => {
-    const far = placed('diamond', 1700, 980, 4);
-    const sim = aimedSim([placed('tnt', 960, 600, 1), placed('gold-small', 1010, 640, 2), placed('tnt', 1140, 620, 3), far]);
+    const sim = aimedSim([
+      placed('tnt', 960, 600, 1),
+      placed('gold-small', 1010, 740, 2),
+      placed('tnt', 1140, 620, 3),
+      placed('diamond', 1310, 620, 4), // Outside the first blast; only the second crate reaches it.
+      placed('diamond', 1700, 980, 5),
+    ]);
+    sim.combo = 2;
     sim.press();
     const events = run(sim, (batch) => batch.some((e) => e.type === 'explode'));
     const blast = events.find((e) => e.type === 'explode') as { items: PlacedItem[]; cause: string };
     expect(blast.cause).toBe('tnt');
-    expect(blast.items.map((item) => item.uid).sort()).toEqual([1, 2, 3]);
-    expect(sim.gone.has(4)).toBe(false);
+    expect(blast.items.map((item) => item.uid).sort()).toEqual([1, 2, 3, 4]);
+    expect(sim.gone).toEqual(new Set([1, 2, 3, 4]));
+    expect(sim.combo).toBe(0);
     expect(sim.money).toBe(0);
     expect(sim.grabbed).toBeNull();
     expect(sim.hits).toBe(0);
@@ -333,6 +369,26 @@ describe('mystery bag', () => {
     }
   });
 
+  it.each([
+    { seed: 98, kind: 'money', combo: 2 }, // Exactly $100.
+    { seed: 43, kind: 'treasure', combo: 2 },
+    { seed: 7, kind: 'money', combo: 0 }, // Below $100.
+    { seed: 20, kind: 'dynamite', combo: 0 },
+    { seed: 4, kind: 'strength', combo: 0 },
+    { seed: 36, kind: 'time', combo: 0 },
+  ])('counts the actual payout of a $kind bag in a streak (seed $seed)', ({ seed, kind, combo }) => {
+    const sim = aimedSim([placed('gold-medium', 960, 620, 1), placed('mystery-bag', 960, 820, 2)], { seed });
+    sim.press();
+    run(sim, () => sim.state === 'swing');
+    expect(sim.combo).toBe(1);
+    sim.press();
+    const events = run(sim, () => sim.state === 'swing');
+    expect(events.find((e) => e.type === 'mystery')?.reward.kind).toBe(kind);
+    expect(events.filter((e) => e.type === 'combo')).toEqual(combo ? [{ type: 'combo', n: 2 }] : []);
+    expect(sim.combo).toBe(combo);
+    expect(sim.maxCombo).toBe(Math.max(1, combo));
+  });
+
   it('applies the reward and reports it', () => {
     const seen = new Set<string>();
     // 600 seeds: the rarest row (2% treasure) is practically guaranteed to show up.
@@ -351,7 +407,7 @@ describe('mystery bag', () => {
       else if (reward.kind === 'strength') expect(sim.buffs.strength).toBe(true);
       else expect(sim.timeLeft).toBeGreaterThan(32);
       expect(sim.gone.has(1)).toBe(true);
-      expect(sim.combo).toBe(0);
+      expect(sim.combo).toBe(sim.money >= TUNING.combo.valuableMin ? 1 : 0);
     }
     expect(seen).toEqual(new Set(['money', 'dynamite', 'strength', 'time', 'treasure']));
   });
@@ -392,6 +448,25 @@ describe('clock', () => {
     expect(sim.stars).toBe(1);
     expect(sim.timeLeft).toBe(0);
     expect(sim.step(STEP)).toEqual([]);
+  });
+
+  it('resumes the clock and allows another drop after a +4s bag in overtime', () => {
+    const sim = aimedSim([placed('mystery-bag', 960, 620, 1), placed('diamond', 960, 820, 2)], { seed: 36 }, { time: 0.4 });
+    sim.press();
+    run(sim, () => sim.overtime);
+    expect(sim.state).toBe('pull');
+    expect(sim.timeLeft).toBe(0);
+    const events = run(sim, (batch) => batch.some((e) => e.type === 'mystery'));
+    expect(events).toContainEqual(expect.objectContaining({ type: 'mystery', reward: { kind: 'time', seconds: 4 } }));
+    expect(sim.overtime).toBe(false);
+    expect(sim.timeLeft).toBe(4);
+    run(sim, () => sim.state === 'swing');
+    expect(sim.result).toBeNull();
+    expect(sim.timeLeft).toBeLessThan(4);
+    expect(sim.press()).toEqual([{ type: 'launch' }]);
+    run(sim, () => !!sim.result);
+    expect(sim.result).toBe('win');
+    expect(sim.money).toBe(600);
   });
 
   it('ends with a loss when time runs out swinging', () => {
@@ -461,7 +536,19 @@ describe('level generation', () => {
     expect(isInTheOpen(items, front)).toBe(true);
     expect(aimSpan(items, behind)).toBe(0);
     expect(isInTheOpen(items, behind)).toBe(false);
-    expect(exposedValue(items)).toBe(80);
+    expect(exposedValue(items)).toBe(50);
+  });
+
+  it('counts only guaranteed gold and gems, not visible bags, junk or animals', () => {
+    const items = [
+      placed('mystery-bag', 460, 700, 1),
+      placed('bone', 750, 700, 2),
+      placed('mole-gem', 960, 700, 3),
+      placed('diamond', 1170, 700, 4),
+      placed('gold-small', 1460, 700, 5),
+    ];
+    expect(items.every((item) => isInTheOpen(items, item))).toBe(true);
+    expect(exposedValue(items)).toBe(650);
   });
 
   it('requires enough treasure in the open to win without clearing anything', () => {

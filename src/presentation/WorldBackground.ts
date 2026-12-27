@@ -33,9 +33,8 @@ export class WorldBackground extends Container {
   private ty = 0;
 
   constructor(
-    game: Game,
+    private readonly game: Game,
     readonly worldLayers: readonly LayerTexture[],
-    parallax: boolean,
   ) {
     super();
     worldLayers.forEach((layer, index) => {
@@ -45,11 +44,10 @@ export class WorldBackground extends Container {
       sprite.anchor.set(0.5, 0);
       sprite.scale.set(over / layer.scale, over / layer.scale);
       sprite.position.set(layer.x + layer.w / 2, sky ? layer.y - layer.h * (over - 1) : layer.y);
-      const depth = sky && parallax ? (SKY_DEPTH[index] as number) : 0;
+      const depth = sky ? (SKY_DEPTH[index] as number) : 0;
       this.layers.push({ sprite, depth, baseX: sprite.x, baseY: sprite.y });
       this.addChild(sprite);
     });
-    void game;
   }
 
   /** Pointer in design units; the landscape leans away from it. */
@@ -64,6 +62,10 @@ export class WorldBackground extends Container {
     this.py = damp(this.py, this.ty, 3, dt);
     for (const layer of this.layers) {
       if (!layer.depth) continue;
+      if (!this.game.effects.parallax) {
+        layer.sprite.position.set(layer.baseX, layer.baseY);
+        continue;
+      }
       const drift = layer.depth === 1 ? Math.sin(this.time * 0.07) * 12 : Math.sin(this.time * 0.05 + 2) * 5;
       layer.sprite.x = layer.baseX + drift - this.px * 9 * layer.depth;
       layer.sprite.y = layer.baseY - this.py * 4 * layer.depth;

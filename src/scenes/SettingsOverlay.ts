@@ -75,11 +75,8 @@ class QualityControl extends Container {
         labelKey: key,
         textSize: 30,
         onPress: () => {
-          game.save.update((data) => {
-            data.settings.quality = option;
-          });
-          this.refresh();
           void game.setQuality(option);
+          this.refresh();
         },
       });
       button.position.set(-205 + i * 137, 0);

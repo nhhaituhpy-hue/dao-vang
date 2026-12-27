@@ -29,8 +29,10 @@ export class Input {
   constructor() {
     this.coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
     window.addEventListener('keydown', this.onKeyDown);
-    window.addEventListener('pointerdown', this.onGesture, { capture: true, passive: true });
-    window.addEventListener('touchstart', this.onGesture, { capture: true, passive: true });
+    // Some mobile browsers grant audio activation only on release.
+    for (const event of ['pointerdown', 'pointerup', 'touchstart', 'touchend']) {
+      window.addEventListener(event, this.onGesture, { capture: true, passive: true });
+    }
   }
 
   /** Portrait viewports get the "rotate your device" hint (the game is landscape-only). */

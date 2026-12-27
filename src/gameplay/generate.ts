@@ -139,7 +139,8 @@ export const isInTheOpen = (items: readonly PlacedItem[], item: PlacedItem): boo
 export function exposedValue(items: readonly PlacedItem[]): number {
   let total = 0;
   for (const item of items) {
-    if (isInTheOpen(items, item)) total += item.def.tag === 'mystery' ? MYSTERY_EXPECTED_VALUE : item.def.value;
+    // A random bag, junk or a moving animal cannot guarantee the level goal.
+    if ((item.def.tag === 'gold' || item.def.tag === 'gem') && isInTheOpen(items, item)) total += item.def.value;
   }
   return total;
 }

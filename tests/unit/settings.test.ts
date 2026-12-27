@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SaveStore, SAVE_VERSION, sanitizeSave, type SaveData } from '../../src/core/settings';
 
 class MemoryStorage implements Storage {
@@ -27,6 +27,9 @@ class MemoryStorage implements Storage {
 }
 
 const KEY = 'dao-vang.save.v1';
+const BACKUP = `${KEY}.backup`;
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe('sanitizeSave', () => {
   it('returns defaults for anything that is not an object', () => {
@@ -123,10 +126,11 @@ describe('SaveStore', () => {
     storage.setItem(KEY, '{"settings":');
     const recovered = new SaveStore(storage);
     expect(recovered.data.stats.gold).toBe(7);
-    // Saving the recovered state does not destroy the evidence: the broken text becomes the backup...
+    const good = storage.raw(BACKUP);
     recovered.save();
-    expect(storage.raw(`${KEY}.backup`)).toBe('{"settings":');
-    // ...but the next read still prefers the valid main copy.
+    expect(storage.raw(BACKUP)).toBe(good);
+    expect(new SaveStore(storage).data.stats.gold).toBe(7);
+    storage.setItem(KEY, 'null');
     expect(new SaveStore(storage).data.stats.gold).toBe(7);
   });
 
@@ -143,6 +147,111 @@ describe('SaveStore', () => {
     const loaded = new SaveStore(storage);
     expect(loaded.data.version).toBe(SAVE_VERSION);
     expect(loaded.data.stats.gold).toBe(5);
+    const good = storage.raw(BACKUP);
+    loaded.save();
+    expect(storage.raw(BACKUP)).toBe(good);
+  });
+
+  it('repairs a corrupt backup from the valid primary, never from a broken versioned save', () => {
+    const storage = new MemoryStorage();
+    const full = JSON.stringify(sanitizeSave({ levels: { mine: { bestMoney: 900 } } }));
+    storage.setItem(KEY, full);
+    storage.setItem(BACKUP, '{');
+    new SaveStore(storage).save();
+    expect(storage.raw(BACKUP)).toBe(full);
+    storage.setItem(KEY, JSON.stringify({ version: SAVE_VERSION, settings: {}, levels: [], stats: {} }));
+    const recovered = new SaveStore(storage);
+    expect(recovered.data.levels.mine.bestMoney).toBe(900);
+    recovered.save();
+    expect(storage.raw(BACKUP)).toBe(full);
+  });
+
+  it('recovers progress when the primary contains only settings and keeps the good backup', () => {
+    const storage = new MemoryStorage();
+    const full = sanitizeSave({ settings: { lang: 'en' }, stats: { grabs: 3 }, tutorialDone: true, levels: { mine: { bestMoney: 900 } } });
+    storage.setItem(BACKUP, JSON.stringify(full));
+    storage.setItem(KEY, JSON.stringify({ version: SAVE_VERSION, settings: { music: 0 } }));
+    const store = new SaveStore(storage);
+    expect(store.data).toEqual({ ...full, settings: { ...full.settings, music: 0 } });
+    store.save();
+    expect(storage.raw(BACKUP)).toBe(JSON.stringify(full));
+    expect(new SaveStore(storage).data).toEqual(store.data);
+  });
+
+  it('merges stale tabs by delta, peak and setting without counting the shared baseline twice', () => {
+    const storage = new MemoryStorage();
+    const a = new SaveStore(storage);
+    a.levelRecord('mine').plays = 4;
+    a.update((data) => { data.stats.gold = 100; });
+    const b = new SaveStore(storage);
+    const level = b.levelRecord('mine');
+    a.update((data) => {
+      data.settings.lang = 'en';
+      data.tutorialDone = true;
+      Object.assign(data.stats, { gold: 140, grabs: 1, maxCombo: 8, playSeconds: 2.5 });
+      Object.assign(a.levelRecord('mine'), { plays: 5, wins: 1, bestMoney: 750, bestStars: 1 });
+      a.levelRecord('cave').plays++;
+    });
+    Object.assign(level, { plays: 5, wins: 1, bestMoney: 650, bestStars: 3 });
+    Object.assign(b.data.stats, { gold: 130, grabs: 1, maxCombo: 4, playSeconds: 1.25 });
+    b.settings.music = 0;
+    b.save();
+    expect(level).toEqual({ plays: 6, wins: 2, bestMoney: 750, bestStars: 3 });
+    expect(b.settings.lang).toBe('en');
+    a.update((data) => { data.stats.grabs++; });
+    b.save();
+    const loaded = new SaveStore(storage);
+    expect(loaded.data.tutorialDone).toBe(true);
+    expect(loaded.settings).toMatchObject({ lang: 'en', music: 0 });
+    expect(loaded.data.stats).toMatchObject({ gold: 170, grabs: 3, maxCombo: 8, playSeconds: 3.75 });
+    expect(loaded.data.levels.mine).toEqual(level);
+    expect(loaded.data.levels.cave.plays).toBe(1);
+  });
+
+  it('retains failed edits for retry and commits the primary even if the backup write fails', () => {
+    const storage = new MemoryStorage();
+    const a = new SaveStore(storage);
+    const b = new SaveStore(storage);
+    a.update((data) => { data.stats.gold += 5; });
+    const write = vi.spyOn(storage, 'setItem');
+    write.mockImplementationOnce(() => { throw new Error('quota'); });
+    b.update((data) => { data.stats.gold += 3; });
+    a.update((data) => { data.stats.gold += 2; });
+    write.mockImplementation((key, value) => {
+      if (key === BACKUP) throw new Error('quota');
+      MemoryStorage.prototype.setItem.call(storage, key, value);
+    });
+    b.save();
+    expect(new SaveStore(storage).data.stats.gold).toBe(10);
+    b.save();
+    expect(new SaveStore(storage).data.stats.gold).toBe(10);
+  });
+
+  it('serializes browser saves and rebases pending edits on storage events without echo writes', () => {
+    const storage = new MemoryStorage();
+    const queue: Array<() => void> = [];
+    const locks = { request: async (name: string, run: () => void) => { expect(name).toBe(KEY); queue.push(run); } };
+    const tab = Object.assign(new EventTarget(), { navigator: { locks } });
+    vi.stubGlobal('window', tab);
+    vi.stubGlobal('localStorage', storage);
+    const a = new SaveStore();
+    const b = new SaveStore();
+    a.update((data) => { data.stats.grabs++; data.settings.lang = 'en'; });
+    b.update((data) => { data.stats.grabs++; data.settings.music = 0; });
+    b.update((data) => { data.stats.grabs++; });
+    expect(queue).toHaveLength(2);
+    queue.shift()!();
+    const notify = () => tab.dispatchEvent(Object.assign(new Event('storage'), { key: KEY, storageArea: storage }));
+    notify();
+    notify();
+    expect(b.data.stats.grabs).toBe(3);
+    expect(b.settings).toMatchObject({ music: 0, lang: 'en' });
+    expect(new SaveStore(storage).data.stats.grabs).toBe(1);
+    queue.shift()!();
+    notify();
+    expect(a.data.stats.grabs).toBe(3);
+    expect(a.settings.music).toBe(0);
+    expect(queue).toHaveLength(0);
   });
 
   it('works without storage at all (private mode, tests)', () => {

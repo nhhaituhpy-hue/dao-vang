@@ -24,7 +24,7 @@ interface DebugApi {
     blocked: boolean;
     paused: boolean;
     loading: boolean;
-    audio: { unlocked: boolean; available: boolean };
+    audio: { unlocked: boolean; available: boolean; winch: { id: string; source: AudioBufferSourceNode } | null };
     scene: { sim?: SimLike } | null;
     save: { settings: { music: number; haptics: boolean } };
     assets: { textureCount: number };

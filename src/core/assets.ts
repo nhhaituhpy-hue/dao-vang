@@ -186,7 +186,9 @@ export class AssetStore {
   /** A world layer at stage resolution, cropped to its ink to save memory. */
   async getLayer(id: string): Promise<LayerTexture> {
     const image = this.image(id);
-    const scale = Math.max(0.5, Math.ceil(this.pixelRatio * 4 - 1e-6) / 4);
+    // Chrome's software WebGL backend can lose the context when preparing 0.5x
+    // world layers on small viewports. Keep this floor local to the six backgrounds.
+    const scale = Math.max(0.75, Math.ceil(this.pixelRatio * 4 - 1e-6) / 4);
     const hit = this.layers.get(id);
     if (hit) return hit;
     return this.lane(async () => {

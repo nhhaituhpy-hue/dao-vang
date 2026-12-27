@@ -98,7 +98,7 @@ export class MenuScene extends Scene {
     tap.eventMode = 'static';
     tap.hitArea = new Rectangle(0, 0, 1920, 1080);
     tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
-    this.bg = new WorldBackground(game, this.layers, game.effects.parallax);
+    this.bg = new WorldBackground(game, this.layers);
     this.fx = new Effects(game);
     this.items = new ItemLayer(game, this.fx, this.sim.items, { x: 520, y: 290, w: 880, h: 640 });
     this.rig = new RigView(game);

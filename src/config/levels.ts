@@ -26,6 +26,8 @@ export interface LevelPreset {
   readonly nameKey: TextKey;
   readonly time: number;
   readonly target: number;
+  /** Optional absolute money goals for one, two and three stars. */
+  readonly starTargets?: readonly [number, number, number];
   readonly seed: number;
   /** Item kind -> how many to spawn. */
   readonly counts: Readonly<Record<string, number>>;
@@ -50,6 +52,7 @@ export const LEVELS: readonly LevelPreset[] = [
     nameKey: 'level.meadow.1',
     time: 60,
     target: 650,
+    starTargets: [650, 2200, 3500],
     seed: 27019945,
     counts: {
       'gold-small': 6,
