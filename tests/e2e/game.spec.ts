@@ -77,7 +77,7 @@ test.describe('keyboard play-through of the sample level', () => {
     await page.evaluate(() => window.__game!.setTime(0.4));
     await waitOverlay(page, 'result', 30_000);
     const save = await saveData(page);
-    expect(save.version).toBe(1);
+    expect(save.version).toBe(2);
     expect(save.levels['meadow-1'].plays).toBe(1);
     expect(save.levels['meadow-1'].bestMoney).toBe(num((await readState(page))!.money));
     expect(save.stats.launches).toBe(1);

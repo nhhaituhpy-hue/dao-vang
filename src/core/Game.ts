@@ -1,4 +1,6 @@
 import { Application, Container, Graphics, Text, TextStyle, type Ticker } from 'pixi.js';
+import { sprite } from '../ui/sprites';
+import { COLORS, makeText } from '../ui/text';
 import { DESIGN, TUNING } from '../config/tuning';
 import { AssetStore } from './assets';
 import { AudioEngine } from './audio';
@@ -9,7 +11,8 @@ import { Scene } from './Scene';
 import { Overlay } from './Overlay';
 import { TIER_CAP, TIER_EFFECTS, resolveTier, type Tier, type TierEffects } from './quality';
 import { setLang, t, langChanged } from './i18n';
-import { Tasks } from './tasks';
+import { Campaign } from '../campaign/Campaign';
+import { Tasks, ease } from './tasks';
 import { installDebug } from './debug';
 import type { SceneRouter } from './router';
 import { RotateHint } from '../scenes/RotateHint';
@@ -31,6 +34,8 @@ export class Game {
   readonly app = new Application();
   readonly assets = new AssetStore();
   readonly save = new SaveStore();
+  /** Wallet, lives, bag and the open run, committed through the save's transactions. */
+  readonly campaign = new Campaign(this.save);
   readonly input = new Input();
   audio!: AudioEngine;
   /** Timers that keep running while the game is paused (curtain, overlays). */
@@ -126,6 +131,8 @@ export class Game {
     await this.assets.init();
     this.audio = new AudioEngine(this.assets);
 
+    // A run this tab left open (reload, crash) is abandoned before anything else happens.
+    await this.campaign.recover();
     this.applySettings();
     this.input.hapticsEnabled = () => this.save.settings.haptics;
     this.input.actions.on('action', (kind) => this.onAction(kind));
@@ -133,6 +140,9 @@ export class Game {
     this.app.ticker.add(this.frame);
     window.addEventListener('resize', this.onResize);
     document.addEventListener('visibilitychange', this.onVisibility);
+    window.addEventListener('blur', () => {
+      if (!this.overlay) this.scene?.onInterrupt();
+    });
     if (this.debug) this.debugTick = installDebug(this);
     this.onResize();
   }
@@ -155,7 +165,10 @@ export class Game {
     this.acc = 0;
     this.hitstopLeft = 0;
     this.slowLeft = 0;
-    if (purgeTextures || this.refreshArtOnExit) this.assets.dispose();
+    if (purgeTextures || this.refreshArtOnExit) {
+      this.dismissToast();
+      this.assets.dispose();
+    }
     this.refreshArtOnExit = false;
 
     const next = factory();
@@ -177,6 +190,38 @@ export class Game {
     await this.fadeTo(0, 0.3);
   }
 
+  private notice: Container | null = null;
+
+  private dismissToast(): void {
+    this.notice?.destroy({ children: true });
+    this.notice = null;
+  }
+
+  /** Show a line for a moment, above whatever is on screen; it outlives scene changes and rotation. */
+  toast(text: string, seconds = 2.4): void {
+    const plate = sprite(this, 'ui/ribbon', 760);
+    plate.anchor.set(0.5);
+    const label = makeText(this, text, { size: 34, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 7 });
+    label.anchor.set(0.5);
+    label.position.set(0, -10);
+    this.dismissToast();
+    const toast = this.notice = new Container();
+    toast.addChild(plate, label);
+    toast.position.set(960, -120);
+    this.overlayLayer.addChild(toast);
+    this.ui.tween(0.3, (p) => {
+      if (this.notice === toast) toast.y = -120 + 300 * ease.outBack(p);
+    });
+    if (label.width > 570) label.scale.set(570 / label.width);
+    this.ui.after(seconds + 0.3, () => {
+      this.ui.tween(0.25, (p) => {
+        if (this.notice !== toast) return;
+        toast.y = 180 - 300 * p;
+        toast.alpha = 1 - p;
+      }, () => { if (this.notice === toast) this.dismissToast(); });
+    });
+  }
+
   /** Re-run the current scene from its factory (used after a graphics change). */
   reloadScene(purgeTextures = true): Promise<void> {
     const factory = this.sceneFactory;
@@ -194,6 +239,7 @@ export class Game {
     }
     if (overlay) {
       overlay.build();
+      overlay.visible = !this.rotateHint;
       this.overlayLayer.addChildAt(overlay, 0);
       overlay.show();
       this.dialog = overlay;

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SHOP_ITEMS } from '../../src/config/shop';
 import { ITEMS } from '../../src/config/items';
 import { LEVELS, WORLDS } from '../../src/config/levels';
 
@@ -72,4 +73,12 @@ describe('worlds against the asset manifest', () => {
       }
     }
   });
+});
+
+it('matches all shop artwork, cards, keeper and music to the original asset manifest', () => {
+  expect(manifest.sets.shop).toEqual(SHOP_ITEMS.map(({ id }) => `shop/${id}`));
+  for (const id of [...manifest.sets.shop, 'interiors/shop', 'miner/shopkeeper', ...manifest.worlds.map((w) => w.card)]) {
+    expect(manifest.images[id], id).toBeDefined();
+  }
+  expect(manifest.audio['music/shop']).toBeDefined();
 });

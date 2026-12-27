@@ -49,6 +49,12 @@ export class PauseOverlay extends Overlay {
     home.position.set(1160, 630);
 
     this.content.addChild(panel, title, resume, restart, settings, home);
+    if (this.scene.launched && !this.scene.level.hidden) {
+      const note = makeLabel(game, 'pause.quitNote', { size: 25, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 4 });
+      note.anchor.set(0.5);
+      note.position.set(960, 740);
+      this.content.addChild(note);
+    }
     this.game.audio.sfx('ui.pause');
   }
 
@@ -58,7 +64,6 @@ export class PauseOverlay extends Overlay {
   }
 
   private restart(): void {
-    this.scene.markLeaving();
     void this.game.scenes.game(this.scene.level.id);
   }
 

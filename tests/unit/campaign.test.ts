@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CAMPAIGN_LEVELS, findLevel, nextLevel } from '../../src/config/levels';
 import { ECONOMY, SHOP_ITEMS, shopItem } from '../../src/config/shop';
 import type { Carried, RunOutcome } from '../../src/campaign/rules';
-import { beginRun, buyItem, canPlay, cleared, levelUnlocked, revive, settleRun, startNewJourney, upcomingLevel, worldComplete, worldStars, type RunTicket } from '../../src/campaign/rules';
+import { beginRun, buyItem, canPlay, cleared, levelUnlocked, purchaseBlock, revive, settleRun, startNewJourney, transactionId, upcomingLevel, worldComplete, worldStars, type RunTicket } from '../../src/campaign/rules';
 import { sanitizeSave, type SaveData } from '../../src/core/settings';
 
 const fresh = (): SaveData => sanitizeSave(null);
@@ -187,6 +187,42 @@ describe('settling exactly once', () => {
     expect(new Set(data.campaign.journal).size).toBe(ECONOMY.journal);
   });
 
+  it('rejects all old transaction tokens and closed runs after rollover, but accepts another live run', () => {
+    const data = fresh();
+    data.campaign.wallet = 5000;
+    const buy = transactionId(data, 'buy');
+    expect(buyItem(data, 'dynamite', false, buy)).toMatchObject({ ok: true });
+    const begin = transactionId(data, 'begin');
+    const old = beginRun(data, 'meadow-1', begin);
+    if (!old.ok) throw new Error('Expected a new run');
+    settleRun(data, old.ticket, win(800));
+    const other = ticketFor(data);
+    for (let i = 0; i < ECONOMY.journal; i++) settleRun(data, ticketFor(data), win(100));
+    const reloaded = sanitizeSave(JSON.parse(JSON.stringify(data)));
+    expect(reloaded.campaign.journal).not.toContain(old.ticket.runId);
+    expect(reloaded.campaign.journal).not.toContain(buy);
+    expect(buyItem(reloaded, 'dynamite', false, buy)).toMatchObject({ ok: false, reason: 'invalid' });
+    expect(beginRun(reloaded, 'meadow-1', begin).ok).toBe(false);
+    expect(settleRun(reloaded, old.ticket, lose(200))).toEqual({ kind: 'duplicate' });
+    expect(reloaded).toEqual(data);
+    expect(settleRun(reloaded, other, win(850))).toMatchObject({ kind: 'win', reward: 50 });
+  });
+
+  it('identifies each revive and reset even when the player next runs out of lives', () => {
+    const data = stocked();
+    data.campaign.lives = 0;
+    const revival = transactionId(data, 'revive');
+    expect(revive(data, revival)).toMatchObject({ ok: true });
+    data.campaign.lives = 0;
+    expect(revive(data, revival).ok).toBe(false);
+    expect(data.campaign.inventory.revival).toBe(1);
+    const reset = transactionId(data, 'reset');
+    startNewJourney(data, reset);
+    data.campaign.lives = 0;
+    startNewJourney(data, reset);
+    expect(data.campaign).toMatchObject({ lives: 0, journeys: 2, revision: 2, journal: [revival, reset] });
+  });
+
   it('ignores a ticket without a run id (the hidden practice level)', () => {
     const data = fresh();
     expect(settleRun(data, { runId: '', levelId: 'meadow-demo', launched: true, carried: left() }, win(5000))).toEqual({ kind: 'ignored' });
@@ -274,6 +310,17 @@ describe('buying', () => {
     expect(buyItem(data, 'revival', true)).toMatchObject({ ok: true, held: 1 });
     expect(data.campaign.wallet).toBe(1000 - shopItem('revival').price);
     expect(buyItem(data, 'strength', false)).toMatchObject({ ok: true });
+  });
+
+  it('reserves room for returns from another tab and shares the reason with the shop', () => {
+    const data = stocked();
+    const run = ticketFor(data);
+    expect(purchaseBlock(data, 'unknown')).toBe('invalid');
+    expect(purchaseBlock(data, 'dynamite')).toBe('limit');
+    expect(buyItem(data, 'dynamite')).toMatchObject({ ok: false, reason: 'limit' });
+    settleRun(data, run, { abandon: true, left: left({ dynamite: 4 }) });
+    expect(purchaseBlock(data, 'dynamite')).toBeNull();
+    expect(buyItem(data, 'dynamite')).toMatchObject({ ok: true, held: 5 });
   });
 
   it('rejects unknown items', () => {

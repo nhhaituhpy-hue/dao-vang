@@ -1,10 +1,11 @@
-import { Container, Sprite, type Texture } from 'pixi.js';
+import { Container, Sprite, type Text, type Texture } from 'pixi.js';
 import type { Game } from '../core/Game';
 import type { PlacedItem } from '../gameplay/generate';
 import type { ItemDef } from '../config/items';
 import { lerp } from '../gameplay/geometry';
 import { ease } from '../core/tasks';
 import { sized, sprite } from '../ui/sprites';
+import { COLORS, makeText } from '../ui/text';
 import type { Effects } from './Effects';
 
 const GLOW_TINT: Record<string, number> = { gold: 0xffb62e, gem: 0x6fe6ff, mystery: 0xffe38a };
@@ -25,7 +26,12 @@ interface ItemView {
   fromY: number;
   vanishT: number;
   phase: number;
+  /** X-ray caption (bag payout or true value); null when the glasses are off. */
+  label: Text | null;
 }
+
+/** Text shown above an item by the x-ray glasses: the true value, or what a bag will pay. */
+export type Reveal = (item: PlacedItem) => string | null;
 
 const hasGlow = (def: ItemDef): boolean => (def.tag === 'gold' && def.size >= 150) || def.tag === 'gem' || def.tag === 'mystery';
 const glowSize = (def: ItemDef): number => def.size * 1.7;
@@ -64,6 +70,8 @@ export class ItemLayer extends Container {
     items: readonly PlacedItem[],
     /** Design-space rectangle kept clear (the menu hides the items under its logo and button). */
     exclude: { x: number; y: number; w: number; h: number } | null = null,
+    /** Caption for every item (x-ray glasses); omit to show nothing. */
+    private readonly reveal: Reveal | null = null,
   ) {
     super();
     // Lower items draw over higher ones for a little depth.
@@ -105,6 +113,7 @@ export class ItemLayer extends Container {
     const view = this.views.get(item.uid);
     if (!view) return;
     view.mode = 'gone';
+    if (view.label) view.label.visible = false;
     view.sprite.visible = false;
     if (view.glow) view.glow.visible = false;
   }
@@ -122,6 +131,7 @@ export class ItemLayer extends Container {
       switch (view.mode) {
         case 'idle': {
           sprite.position.set(lerp(item.px, item.x, alpha), lerp(item.py, item.y, alpha));
+          if (view.label) view.label.position.set(sprite.x, sprite.y - item.def.size / 2 - 6);
           if (view.frames) {
             const frame = Math.floor(item.t * view.fps) % view.frames.length;
             sprite.texture = view.frames[frame] as Texture;
@@ -129,11 +139,13 @@ export class ItemLayer extends Container {
           }
           if (view.glow) {
             view.phase += dt;
+            view.glow.position.copyFrom(sprite.position);
             view.glow.alpha = 0.2 + 0.07 * Math.sin(view.phase * 3);
           }
           break;
         }
         case 'grabbed': {
+          if (view.label) view.label.visible = false;
           view.blend = Math.min(1, view.blend + dt / 0.09);
           const k = ease.outCubic(view.blend);
           sprite.position.set(lerp(view.fromX, item.x, k), lerp(view.fromY, item.y, k));
@@ -183,8 +195,18 @@ export class ItemLayer extends Container {
     }
     // Animation frames live under items/ too (see itemTargets), unlike the rig or fx clips.
     const frames = def.frames ? def.frames.map((frame) => this.game.assets.texture(`items/${frame}`, def.size)) : null;
+    let label: Text | null = null;
+    if (this.reveal) {
+      const text = this.reveal(item);
+      if (text) {
+        label = makeText(this.game, text, { size: 24, color: COLORS.paper, font: 'body', weight: '700', stroke: COLORS.ink, strokeWidth: 5 });
+        label.anchor.set(0.5, 1);
+        label.position.set(item.x, item.y - def.size / 2 - 6);
+        this.addChild(label);
+      }
+    }
     this.addChild(s);
-    this.views.set(item.uid, { item, sprite: s, glow, frames, fps: def.clip ? this.game.assets.clip(def.clip).fps : 9, mode: 'idle', blend: 0, fromX: item.x, fromY: item.y, vanishT: 0, phase: Math.random() * 6 });
+    this.views.set(item.uid, { item, sprite: s, glow, frames, fps: def.clip ? this.game.assets.clip(def.clip).fps : 9, mode: 'idle', blend: 0, fromX: item.x, fromY: item.y, vanishT: 0, phase: Math.random() * 6, label });
   }
 
   private twinkle(): void {

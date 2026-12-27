@@ -1,11 +1,14 @@
-import { Container, Rectangle, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import { Scene } from '../core/Scene';
 import type { Game } from '../core/Game';
 import type { ActionKind } from '../core/input';
 import type { LayerTexture, LoadTarget, ManifestWorld } from '../core/assets';
 import { findLevel, SAMPLE_LEVEL, WORLDS, type LevelPreset } from '../config/levels';
+import { TUNING } from '../config/tuning';
+import type { BeginResult, Carried } from '../campaign/rules';
+import { EMPTY_CARRIED } from '../campaign/rules';
 import { generateLevel, type PlacedItem } from '../gameplay/generate';
-import { LevelSim, type MysteryReward, type SimEvent } from '../gameplay/level';
+import { LevelSim, optionsFromLoadout, type ActiveUse, type MysteryReward, type SimEvent } from '../gameplay/level';
 import { lerp } from '../gameplay/geometry';
 import { formatMoney, t } from '../core/i18n';
 import { ease } from '../core/tasks';
@@ -13,15 +16,17 @@ import { WorldBackground } from './WorldBackground';
 import { RIG_TARGETS, RigView } from './RigView';
 import { MINER_TARGETS, MinerView, type Pose } from './MinerView';
 import { FX_TEXTURES, Effects } from './Effects';
-import { ItemLayer } from './ItemLayer';
+import { ItemLayer, type Reveal } from './ItemLayer';
 import { HUD_TARGETS, Hud } from './Hud';
+import { AimGuide } from './AimGuide';
 import { OVERLAY_TARGETS } from '../scenes/ResultOverlay';
 import { SETTINGS_TARGETS } from '../scenes/SettingsOverlay';
 import { ROTATE_TARGETS } from '../scenes/RotateHint';
 import { sized, sprite } from '../ui/sprites';
 import { COLORS, makeLabel, makeText } from '../ui/text';
 import { PAUSE_TARGETS, PauseOverlay } from '../scenes/PauseOverlay';
-import { ResultOverlay } from '../scenes/ResultOverlay';
+import { ResultOverlay, type LevelSummary } from '../scenes/ResultOverlay';
+import { GAMEOVER_TARGETS, GameOverOverlay } from '../scenes/GameOverOverlay';
 
 /** Cues needed before the first swing. Everything else loads in the background. */
 const CORE_EVENTS = [
@@ -30,12 +35,12 @@ const CORE_EVENTS = [
   'rock.hit', 'rock.break', 'gold.small', 'gold.large', 'diamond.collect', 'bag.open', 'mouse.squeak', 'bone.collect',
   'item.activate', 'tnt.ignite', 'tnt.explode', 'tnt.chain', 'combo.2', 'combo.3', 'combo.max',
   'timer.tenSeconds', 'timer.tick', 'timer.end', 'round.start', 'round.clear', 'round.fail', 'game.victory',
-  'result.star1', 'result.star2', 'result.star3',
+  'result.star1', 'result.star2', 'result.star3', 'tnt.fuse', 'magnet.active', 'shop.upgrade',
 ];
 const CORE_LOOPS = ['sfx/winch-loop', 'sfx/winch-heavy-loop'] as const;
 const LATER_EVENTS = [
-  'ice.break', 'chest.open', 'magnet.active', 'tnt.fuse', 'cave.drip', 'weather.wind', 'ocean.bubbles',
-  'volcano.lava', 'jungle.birds', 'ice.crunch', 'winch.tension', 'winch.snap', 'shop.buy', 'shop.insufficient', 'shop.upgrade',
+  'ice.break', 'chest.open', 'cave.drip', 'weather.wind', 'ocean.bubbles',
+  'volcano.lava', 'jungle.birds', 'ice.crunch', 'winch.tension', 'winch.snap', 'shop.buy', 'shop.insufficient',
 ];
 
 const SHARD_TINT: Record<string, number> = {
@@ -48,6 +53,20 @@ type Phase = 'intro' | 'play' | 'over';
 const valueLook = (size: number): { size: number; color: string; stroke: string; strokeWidth: number } => ({ size, color: COLORS.gold, stroke: COLORS.ink, strokeWidth: size * 0.18 });
 const junkLook = { size: 34, color: COLORS.steel, stroke: COLORS.ink, strokeWidth: 6 };
 
+/** Short label for what a bag will pay, for the x-ray glasses. */
+function rewardText(reward: MysteryReward): string {
+  switch (reward.kind) {
+    case 'money':
+      return t('mystery.money', { n: formatMoney(reward.amount) });
+    case 'treasure':
+      return t('mystery.treasure', { n: formatMoney(reward.amount) });
+    case 'time':
+      return t('mystery.time', { n: reward.seconds });
+    default:
+      return t(`mystery.${reward.kind}`);
+  }
+}
+
 /**
  * One playable level: world layers, rig, miner, items, effects and HUD around a LevelSim.
  * The simulation never touches PixiJS; this scene only reacts to its events.
@@ -55,6 +74,8 @@ const junkLook = { size: 34, color: COLORS.steel, stroke: COLORS.ink, strokeWidt
 export class GameScene extends Scene {
   readonly id = 'game';
   readonly level: LevelPreset;
+  /** True while the claw has been released at least once in this level. */
+  launched = false;
 
   private worldDef!: ManifestWorld;
   private sim!: LevelSim;
@@ -66,26 +87,30 @@ export class GameScene extends Scene {
   private items!: ItemLayer;
   private fx!: Effects;
   private hud!: Hud;
+  private guide!: AimGuide;
   private banner!: Container;
   private goLabel!: Container;
   private tapHint!: Container;
   private dynamiteHint!: Container;
+  /** The bomb on its fuse, if one is out. */
+  private bomb: Sprite | null = null;
   private phase: Phase = 'intro';
   private elapsed = 0;
+  private time = 0;
   private coinIndex = 0;
   private dynamiteHintShown = false;
   private dynamiteHintUntil = -1;
   private pointer = { x: 960, y: 540 };
   private leaving = false;
-
-  constructor(game: Game, levelId = SAMPLE_LEVEL.id) {
+  constructor(game: Game, levelId = SAMPLE_LEVEL.id, private readonly run?: Extract<BeginResult, { ok: true }>) {
     super(game);
     this.level = findLevel(levelId) ?? SAMPLE_LEVEL;
   }
 
   /** Read-only state for tests and the debug overlay. */
   snapshot(): Record<string, unknown> {
-    return { scene: 'game', level: this.level.id, phase: this.phase, ...this.sim.snapshot() };
+    if (!this.sim) return { scene: 'game', level: this.level.id, phase: this.phase, loading: true };
+    return { scene: 'game', level: this.level.id, phase: this.phase, launched: this.launched, campaign: !!this.run, ...this.sim.snapshot() };
   }
 
   setTime(seconds: number): void {
@@ -98,11 +123,12 @@ export class GameScene extends Scene {
     if (!world) throw new Error(`World "${this.level.world}" is missing from the manifest`);
     this.worldDef = world;
     const generated = generateLevel(this.level);
-    this.sim = new LevelSim(this.level, generated.items, { seed: generated.seed + 101 });
+    const options = this.run ? optionsFromLoadout(this.run.loadout, this.level) : {};
+    this.sim = new LevelSim(this.level, generated.items, { ...options, seed: generated.seed + 101 });
 
     const targets: LoadTarget[] = [
-      ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS, ...ROTATE_TARGETS,
-      sized('items/coin', 58), sized('ui/speech', 420), sized('fx/glow', 300),
+      ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...GAMEOVER_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS, ...ROTATE_TARGETS,
+      sized('items/coin', 58), sized('ui/speech', 420), sized('fx/glow', 300), sized('shop/mining-bomb', 64),
       ...ItemLayer.targets(generated.items),
     ];
     await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
@@ -124,10 +150,14 @@ export class GameScene extends Scene {
     tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
     this.bg = new WorldBackground(game, this.layers);
     this.fx = new Effects(game);
-    this.items = new ItemLayer(game, this.fx, sim.items);
+    const reveal: Reveal | null = sim.gear.xray
+      ? (item) => (item.def.tag === 'mystery' ? rewardText(sim.peek(item) as MysteryReward) : item.def.tag === 'gold' || item.def.tag === 'gem' ? `${formatMoney(sim.valueOf(item))}$` : null)
+      : null;
+    this.items = new ItemLayer(game, this.fx, sim.items, null, reveal);
+    this.guide = new AimGuide();
     this.rig = new RigView(game);
     this.miner = new MinerView(game);
-    this.world.addChild(tap, this.bg, this.items, this.rig, this.miner, this.fx);
+    this.world.addChild(tap, this.bg, this.items, this.guide, this.rig, this.miner, this.fx);
     this.world.pivot.set(960, 540);
     this.world.position.set(960, 540);
 
@@ -136,15 +166,19 @@ export class GameScene extends Scene {
       onDynamite: () => {
         this.useDynamite();
       },
+      onItem: (item) => {
+        this.useItem(item);
+      },
       onTick: () => game.audio.sfx('timer.tick', { volume: 0.7 }),
-    });
+    }, { bomb: sim.bomb, magnet: sim.magnet, hourglass: sim.hourglass, slowdown: sim.slowdown });
     this.banner = this.buildBanner();
     this.goLabel = this.buildGoLabel();
     this.tapHint = this.buildTapHint();
     this.dynamiteHint = this.buildDynamiteHint();
     this.addChild(this.world, this.hud, this.banner, this.goLabel, this.tapHint, this.dynamiteHint);
 
-    game.audio.playMusic(`music/${this.worldDef.id}`);
+    game.audio.playMusic(this.worldDef.music);
+    if (sim.activeEffects.length) game.audio.sfx('item.activate');
     game.audio.sfx('round.start');
     this.tasks.tween(0.5, (p) => {
       this.banner.y = -200 + 600 * ease.outBack(p);
@@ -162,21 +196,26 @@ export class GameScene extends Scene {
   override action(kind: ActionKind): boolean {
     if (kind === 'drop' || kind === 'confirm') return this.launch();
     if (kind === 'dynamite') return this.useDynamite();
+    if (kind === 'bomb' || kind === 'magnet' || kind === 'hourglass' || kind === 'slowdown') return this.useItem(kind === 'bomb' ? 'mining-bomb' : kind);
     return false;
   }
 
   /** The whole screen is the button: drop the claw. */
   launch(): boolean {
-    if (this.phase !== 'play') return false;
+    if (this.game.blocked || this.leaving || this.phase !== 'play') return false;
     const events = this.sim.press();
     if (!events) return false;
+    if (!this.launched) {
+      this.launched = true;
+      if (this.run) this.game.campaign.markLaunched();
+    }
     this.tapHint.visible = false;
     this.handle(events);
     return true;
   }
 
   useDynamite(): boolean {
-    if (this.phase !== 'play') return false;
+    if (this.game.blocked || this.leaving || this.phase !== 'play') return false;
     const events = this.sim.useDynamite();
     if (events.length === 0) {
       this.game.audio.sfx('ui.back', { volume: 0.5 });
@@ -186,7 +225,21 @@ export class GameScene extends Scene {
     return true;
   }
 
+  /** Use a carried active item from the HUD button or its key. */
+  useItem(item: ActiveUse): boolean {
+    if (this.game.blocked || this.leaving || this.phase !== 'play' || !this.sim) return false;
+    const sim = this.sim;
+    const events = item === 'mining-bomb' ? sim.useBomb() : item === 'magnet' ? sim.armMagnet() : item === 'hourglass' ? sim.useHourglass() : sim.useSlowdown();
+    if (events.length === 0) {
+      this.game.audio.sfx('ui.back', { volume: 0.5 });
+      return false;
+    }
+    this.handle(events);
+    return true;
+  }
+
   override fixedUpdate(dt: number): void {
+    if (this.leaving) return;
     const events = this.sim.step(dt);
     if (this.phase === 'play') this.elapsed += dt;
     if (events.length) this.handle(events);
@@ -204,10 +257,17 @@ export class GameScene extends Scene {
     this.items.frame(alpha, dt);
     this.fx.update(dt);
     this.hud.update(sim, dt);
+    this.guide.update(sim, alpha, dt);
+    this.time += dt;
+    this.tickBomb();
 
     const heavy = sim.pullingHeavy && sim.state === 'pull';
     this.miner.setBase(this.basePose(heavy));
     this.miner.frame(dt, { timeLeft: sim.timeLeft, heavy });
+    // A magnet at work: sparks where the treasure slides.
+    for (const item of sim.pulled) {
+      if (Math.random() < 0.3) this.fx.burst({ texture: 'fx/sparkle', x: item.x, y: item.y, count: 1, additive: true, tint: 0xff7bd5, size: [12, 24], life: [0.2, 0.4], speed: [20, 80] });
+    }
 
     const cam = this.fx.camera();
     this.world.position.set(960 + cam.x, 540 + cam.y);
@@ -222,6 +282,21 @@ export class GameScene extends Scene {
       this.dynamiteHintUntil = this.elapsed + 4;
     }
     this.dynamiteHint.visible = this.dynamiteHintUntil > this.elapsed && junk;
+  }
+
+  /** Leave the level before the end: the run is abandoned (a life once the claw was released). */
+  async quit(): Promise<boolean> {
+    if (!this.run || this.phase === 'over') return true;
+    this.leaving = true;
+    const report = await this.game.campaign.settle({ abandon: true, left: this.leftover() });
+    return report.kind !== 'failed';
+  }
+
+  private leftover(): Carried {
+    const sim = this.sim;
+    const carried = this.run?.ticket.carried ?? EMPTY_CARRIED;
+    // Spend level grants first. Finding a free stick cannot refund one already used.
+    return { dynamite: Math.min(carried.dynamite, sim.dynamites), bomb: sim.bomb, magnet: sim.magnet, hourglass: sim.hourglass, slowdown: sim.slowdown };
   }
 
   private basePose(heavy: boolean): Pose {
@@ -307,10 +382,19 @@ export class GameScene extends Scene {
           this.game.audio.sfx(event.n === 2 ? 'combo.2' : event.n === 3 ? 'combo.3' : 'combo.max', { rate: 1 + Math.min(0.5, event.n * 0.04) });
           break;
         }
+        case 'item':
+          this.onItem(event.item, event.x, event.y);
+          break;
+        case 'shield':
+          this.onShield(event.x, event.y);
+          break;
         case 'end':
           this.onEnd(event.result, event.stars);
           break;
       }
+    }
+    if (this.run && events.some((event) => event.type === 'item' || (event.type === 'explode' && event.cause === 'dynamite'))) {
+      this.game.campaign.noteLeftover(this.leftover());
     }
   }
 
@@ -331,6 +415,10 @@ export class GameScene extends Scene {
     this.rig.bite();
     game.input.haptic(12);
     this.items.onGrab(item);
+    if (this.sim.grabbed2) {
+      this.fx.floatText(t('fx.double'), 1010, 336, valueLook(50), { pop: true, rise: 110, dur: 1.15 });
+      this.miner.react('surprised', 0.8, 30);
+    }
 
     if (tag === 'rock' || tag === 'junk') {
       this.fx.burst({ texture: 'fx/shard', x: b.x, y: b.y, count: 6, tint: SHARD_TINT[tag] ?? 0xffffff, speed: [80, 240], gravity: 800, life: [0.3, 0.6], size: [12, 22], spin: 6 });
@@ -406,7 +494,7 @@ export class GameScene extends Scene {
         break;
       case 'rock':
         game.audio.sfx('rock.break');
-        text(t('fx.rock'), junkLook, false);
+        text(`${t('fx.rock')} +${formatMoney(value)}$`, junkLook, false);
         game.input.haptic(10);
         this.miner.react('angry', 0.9);
         if (Math.random() < 0.4) this.miner.say('talk.rock');
@@ -427,7 +515,7 @@ export class GameScene extends Scene {
     }
     if (combo >= 2) this.miner.react(combo >= 5 ? 'proud' : 'wink', 0.6, 14);
 
-    game.save.update((data) => {
+    if (this.run) game.save.update((data) => {
       data.tutorialDone = true;
       data.stats.grabs++;
       if (tag === 'gold') data.stats.gold += value;
@@ -441,24 +529,81 @@ export class GameScene extends Scene {
     if (cause === 'dynamite') game.audio.sfx('tnt.ignite', { volume: 0.7 });
     game.audio.sfx('tnt.explode');
     if (destroyed.some((item) => item.def.tag === 'tnt')) game.audio.sfx('tnt.chain', { volume: 0.8 });
-    this.fx.blast(x, y, 340);
-    this.fx.flash(0.35, 0.3);
-    this.fx.shake(0.8);
+    this.fx.blast(x, y, cause === 'bomb' ? 300 : 340);
+    this.fx.flash(cause === 'dynamite' ? 0.2 : 0.35, 0.3);
+    this.fx.shake(cause === 'dynamite' ? 0.5 : 0.8);
     game.hitstop(0.08);
     game.input.haptic([40, 30, 110]);
     for (const item of destroyed) {
       this.items.onDestroyed(item);
       this.fx.burst({ texture: 'fx/shard', x: item.x, y: item.y, count: 5, tint: SHARD_TINT[item.def.tag] ?? 0xffffff, gravity: 900, speed: [150, 420], life: [0.4, 0.8], size: [12, 26], spin: 8 });
     }
+    if (cause === 'bomb') this.clearBomb();
     this.rig.kick(8);
     this.miner.react('scared', 0.6, 30);
     this.tasks.after(0.6, () => this.miner.react('dizzy', 0.8));
   }
 
+  private onItem(item: ActiveUse, x?: number, y?: number): void {
+    const game = this.game;
+    switch (item) {
+      case 'mining-bomb': {
+        // The bomb sits where the claw let go of it, sparking, until the fuse burns down.
+        this.clearBomb();
+        const bomb = sprite(game, 'shop/mining-bomb', 64);
+        bomb.anchor.set(0.5);
+        bomb.position.set(x ?? 960, y ?? 540);
+        this.world.addChild(bomb);
+        this.bomb = bomb;
+        this.fx.burst({ texture: 'fx/flame', x: bomb.x + 26, y: bomb.y - 30, count: 3, size: [18, 30], tint: 0xffb347, additive: true, life: [0.15, 0.3], speed: [10, 40] });
+        const fuse = game.audio.idsFor('tnt.fuse')[0];
+        if (fuse) game.audio.cue(fuse, { volume: 0.7 });
+        game.input.haptic(10);
+        break;
+      }
+      case 'magnet':
+        game.audio.sfx('magnet.active', { volume: 0.8 });
+        this.fx.floatText(t('shop.item.magnet'), 960, 470, { size: 34, color: COLORS.mint, stroke: COLORS.ink, strokeWidth: 7 }, { pop: true, rise: 60, dur: 1 });
+        game.input.haptic(10);
+        break;
+      case 'hourglass':
+        game.audio.sfx('item.activate');
+        this.fx.floatText(t('mystery.time', { n: TUNING.hourglass.seconds }), 1603, 190, { size: 44, color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 8 }, { pop: true, rise: 70, dur: 1.2 });
+        game.input.haptic([10, 20, 30]);
+        break;
+      case 'slowdown':
+        game.audio.sfx('item.activate', { rate: 0.8 });
+        this.fx.floatText(t('shop.item.slowdown'), 960, 470, { size: 34, color: COLORS.mint, stroke: COLORS.ink, strokeWidth: 7 }, { pop: true, rise: 60, dur: 1 });
+        game.input.haptic(10);
+        break;
+    }
+  }
+
+  private onShield(x: number, y: number): void {
+    const game = this.game;
+    game.audio.sfx('shop.upgrade', { volume: 0.8 });
+    this.fx.burst({ texture: 'fx/shockwave', x, y, count: 1, size: [360, 360], additive: true, tint: 0x7fe9ff, life: [0.5, 0.5], endScale: 1.6, speed: [0, 0] });
+    this.fx.floatText(t('fx.shield'), 960, 470, { size: 44, color: COLORS.mint, stroke: COLORS.ink, strokeWidth: 9 }, { pop: true, rise: 80, dur: 1.3 });
+    this.miner.react('surprised', 0.8, 30);
+    game.input.haptic([15, 20, 15, 20, 40]);
+  }
+
+  /** The bomb wobbles and sparks on its fuse; the blast clears it. */
+  private tickBomb(): void {
+    if (!this.bomb) return;
+    this.bomb.rotation = Math.sin(this.time * 30) * 0.12;
+    if (Math.random() < 0.4) this.fx.burst({ texture: 'fx/sparkle', x: this.bomb.x + 26, y: this.bomb.y - 30, count: 1, size: [8, 16], additive: true, tint: 0xffe27a, life: [0.1, 0.2], speed: [40, 120] });
+  }
+
+  private clearBomb(): void {
+    this.bomb?.destroy();
+    this.bomb = null;
+  }
+
   private onMystery(item: PlacedItem, reward: MysteryReward): void {
     const game = this.game;
     this.items.onVanish(item);
-    game.save.update((data) => {
+    if (this.run) game.save.update((data) => {
       data.tutorialDone = true;
       data.stats.grabs++;
       data.stats.maxCombo = Math.max(data.stats.maxCombo, this.sim.maxCombo);
@@ -489,34 +634,41 @@ export class GameScene extends Scene {
     this.sim.clockRunning = false;
     this.tapHint.visible = false;
     this.dynamiteHintUntil = -1;
-    const previous = game.save.data.levels[this.level.id];
-    const newBest = result === 'win' && (!previous || this.sim.money > previous.bestMoney);
-    game.save.update((data) => {
-      const record = game.save.levelRecord(this.level.id);
-      record.plays++;
-      if (result === 'win') record.wins++;
-      record.bestMoney = Math.max(record.bestMoney, this.sim.money);
-      record.bestStars = Math.max(record.bestStars, stars);
+    const record = game.save.data.levels[this.level.id];
+    const newBest = result === 'win' && (!record || this.sim.money > record.bestMoney);
+    if (this.run) game.save.update((data) => {
       data.stats.launches += this.sim.grabs;
-      data.stats.misses += Math.max(0, this.sim.grabs - this.sim.hits);
+      data.stats.misses += Math.max(0, this.sim.grabs - this.sim.successfulDrops);
       data.stats.playSeconds += this.elapsed;
     });
-    const summary = { money: this.sim.money, target: this.level.target, grabs: this.sim.grabs, hits: this.sim.hits, maxCombo: this.sim.maxCombo, elapsed: this.elapsed, newBest };
+    const summary = { money: this.sim.money, target: this.level.target, grabs: this.sim.grabs, hits: this.sim.successfulDrops, maxCombo: this.sim.maxCombo, elapsed: this.elapsed, newBest };
     if (result === 'win') {
       game.audio.sfx('round.clear');
       this.tasks.after(0.7, () => game.audio.sfx('game.victory'));
       this.fx.burst({ texture: 'fx/confetti', x: 960, y: -20, count: 70, angle: [55, 125], speed: [200, 520], gravity: 600, drag: 0.6, life: [1.6, 2.6], size: [16, 30], spin: 6, tints: CONFETTI, endScale: 1 });
-      this.tasks.after(1.9, () => game.setOverlay(new ResultOverlay(game, this, 'win', stars, summary)));
     } else {
       game.audio.sfx('timer.end');
       this.tasks.after(0.2, () => game.audio.sfx('round.fail'));
-      this.tasks.after(1.4, () => game.setOverlay(new ResultOverlay(game, this, 'lose', 0, summary)));
     }
+    void this.finish(result, stars, summary);
   }
 
-  /** Called by the result overlay right before the scene is replaced. */
-  markLeaving(): void {
-    this.leaving = true;
+  /** Settle the run once, then show the report (or Game Over when the last life is gone). */
+  private async finish(result: 'win' | 'lose', stars: number, summary: LevelSummary): Promise<void> {
+    const game = this.game;
+    const wait = new Promise<void>((resolve) => {
+      this.tasks.after(result === 'win' ? 1.9 : 1.4, resolve);
+    });
+    const settling = this.run ? game.campaign.settle({ result, money: this.sim.money, stars, left: this.leftover() }) : Promise.resolve(null);
+    const [report] = await Promise.all([settling, wait]);
+    if (this.leaving || game.scene !== this) return;
+    if (result === 'lose' && report && report.kind === 'lose' && report.livesAfter <= 0) {
+      game.setOverlay(new GameOverOverlay(game, { money: summary.money, target: summary.target }));
+      return;
+    }
+    if (report?.kind === 'win' || report?.kind === 'lose') summary.newBest = result === 'win' && report.newBest;
+    game.setOverlay(new ResultOverlay(game, this, result, stars, summary, report));
+    if (report && (report.kind === 'win' || report.kind === 'lose') && report.reward > 0) game.audio.sfx('economy.payout', { volume: 0.7 });
   }
 
   private buildBanner(): Container {
@@ -541,6 +693,13 @@ export class GameScene extends Scene {
     goal.addChild(goalLabel, goalAmount);
     goal.position.set(0, 118);
     banner.addChild(ribbon, worldName, title, goal);
+    // One line about the mechanic the level introduces, under the ribbon.
+    if (this.level.tipKey) {
+      const tip = makeLabel(game, this.level.tipKey, { size: 28, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 6, wrapWidth: 720, lineHeight: 34 });
+      tip.anchor.set(0.5);
+      tip.position.set(0, 176);
+      banner.addChild(tip);
+    }
     return banner;
   }
 

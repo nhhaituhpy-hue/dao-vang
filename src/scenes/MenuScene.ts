@@ -14,7 +14,7 @@ import { RIG_TARGETS, RigView } from '../presentation/RigView';
 import { MINER_WIDTH, MinerView, type Pose } from '../presentation/MinerView';
 import { FX_TEXTURES, Effects } from '../presentation/Effects';
 import { ItemLayer } from '../presentation/ItemLayer';
-import { GameScene } from '../presentation/GameScene';
+import { WALLET_TARGETS, WalletBadge } from '../ui/WalletBadge';
 import { SettingsOverlay, SETTINGS_TARGETS } from './SettingsOverlay';
 import { ROTATE_TARGETS } from './RotateHint';
 import { Button } from '../ui/Button';
@@ -30,6 +30,10 @@ const UI_EVENTS = ['ui.hover', 'ui.confirm', 'ui.back', 'ui.open', 'ui.pause', '
 
 export const MENU_TARGETS: (string | readonly [string, number])[] = [
   ...RIG_TARGETS,
+  ...WALLET_TARGETS,
+  sized('ui/button-mint', 530),
+  sized('ui/icon-map', 60),
+  sized('ui/ribbon', 760),
   ...MENU_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)),
   sized('ui/speech', 360),
   ...FX_TEXTURES,
@@ -65,11 +69,11 @@ export class MenuScene extends Scene {
   private logo!: Container;
   private record!: Text;
   private caption: Text | null = null;
+  private wallet!: WalletBadge;
   private soundButton!: Button;
   private musicButton!: Button;
   private idleIn = 3;
   private time = 0;
-  private leaving = false;
   private previousMusic = 0.7;
   private previousSfx = 0.85;
   private readonly unsub: (() => void)[] = [];
@@ -112,9 +116,12 @@ export class MenuScene extends Scene {
 
     const play = new Button(game, { skin: 'honey', width: 600, labelKey: 'menu.play', icon: 'ui/icon-play', iconSize: 64, onPress: () => this.play() });
     play.position.set(960, 706);
+    const campaign = new Button(game, { skin: 'mint', width: 530, labelKey: 'menu.campaign', textSize: 53, icon: 'ui/icon-map', iconSize: 60, onPress: () => void game.scenes.worlds() });
+    campaign.position.set(960, 880);
+    this.wallet = new WalletBadge(game);
     this.record = makeText(game, '', { size: 26, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 4 });
     this.record.anchor.set(0.5);
-    this.record.position.set(960, 874);
+    this.record.position.set(960, 971);
     this.buildCaption();
     this.refreshRecord();
 
@@ -135,7 +142,7 @@ export class MenuScene extends Scene {
     version.anchor.set(0, 1);
     version.position.set(16, 1064);
 
-    this.addChild(play, this.record, settingsButton, this.musicButton, this.soundButton, fullscreenButton, hint, version);
+    this.addChild(play, campaign, this.wallet, this.record, settingsButton, this.musicButton, this.soundButton, fullscreenButton, hint, version);
     this.unsub.push(
       langChanged.on('change', () => {
         this.buildLogo();
@@ -153,7 +160,9 @@ export class MenuScene extends Scene {
   }
 
   override frame(alpha: number, dt: number): void {
-    if (this.leaving) return;
+    const { wallet, lives } = this.game.save.campaign;
+    this.wallet.set(wallet, lives);
+    this.wallet.update(dt);
     this.time += dt;
     this.tasks.update(dt);
     this.bg.frame(dt);
@@ -182,6 +191,10 @@ export class MenuScene extends Scene {
       this.play();
       return true;
     }
+    if (kind === 'campaign') {
+      void this.game.scenes.worlds();
+      return true;
+    }
     if (kind === 'pause') {
       this.game.setOverlay(new SettingsOverlay(this.game, () => this.game.setOverlay(null)));
       return true;
@@ -195,10 +208,8 @@ export class MenuScene extends Scene {
   }
 
   private play(): void {
-    if (this.leaving) return;
-    this.leaving = true;
     this.game.audio.sfx('ui.open');
-    void this.game.go(() => new GameScene(this.game, SAMPLE_LEVEL.id));
+    void this.game.scenes.game(SAMPLE_LEVEL.id);
   }
 
   private onPointerMove(event: FederatedPointerEvent): void {
@@ -222,9 +233,9 @@ export class MenuScene extends Scene {
 
   private buildCaption(): void {
     this.caption?.destroy();
-    this.caption = makeLabel(this.game, 'menu.sample', { size: 30, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 5 }, { world: t(WORLD_KEY) });
+    this.caption = makeLabel(this.game, 'menu.quick', { size: 30, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 5 }, { world: t(WORLD_KEY) });
     this.caption.anchor.set(0.5);
-    this.caption.position.set(960, 828);
+    this.caption.position.set(960, 592);
     this.addChild(this.caption);
   }
 

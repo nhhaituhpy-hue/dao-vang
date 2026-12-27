@@ -41,7 +41,7 @@ describe('the sixteen shop items are configured in the manifest order', () => {
 });
 
 describe('dynamite', () => {
-  it('adds to the level allotment once and blows up both items of a double hook', () => {
+  it('adds to the level allotment once and removes just the first catch of a double hook', () => {
     const options = optionsFromLoadout({ dynamites: 2 }, { dynamites: 2 });
     expect(options.dynamites).toBe(4);
     expect(optionsFromLoadout({}, { dynamites: 2 }).dynamites).toBe(2);
@@ -52,11 +52,14 @@ describe('dynamite', () => {
     run(sim, () => sim.state === 'pull' && sim.grabbed2 !== null);
     const events = sim.useDynamite();
     expect(events).toHaveLength(1);
-    expect(events[0]).toMatchObject({ type: 'explode', cause: 'dynamite', items: [{ uid: 1 }, { uid: 2 }] });
-    expect(uids(sim)).toEqual([1, 2]);
+    expect(events[0]).toMatchObject({ type: 'explode', cause: 'dynamite', items: [{ uid: 1 }] });
+    expect(uids(sim)).toEqual([1]);
+    expect(sim.grabbed?.uid).toBe(2);
     expect(sim.dynamites).toBe(3);
     expect(sim.grabbed2).toBeNull();
     expect(sim.money).toBe(0);
+    run(sim, collected);
+    expect(sim.money).toBe(600);
   });
 });
 
@@ -302,6 +305,17 @@ describe('double hook', () => {
     // One pull, one step of the combo.
     expect(sim.combo).toBe(1);
     expect(sim.maxCombo).toBe(1);
+  });
+
+  it('counts one successful drop but resets a combo on a non-cash bag beside a gem', () => {
+    const sim = new LevelSim(preset(), [placed('mystery-bag', 960, 560, 1), placed('diamond', 960, 650, 2)], { seed: 36, gear: { doubleHook: true } });
+    sim.combo = 3;
+    sim.press();
+    const events = run(sim, collected);
+    expect(events.find((e) => e.type === 'mystery')).toMatchObject({ reward: { kind: 'time' } });
+    expect(sim.money).toBe(600);
+    expect(sim.combo).toBe(0);
+    expect(sim.successfulDrops).toBe(1);
   });
 
   it('settles for one item when nothing else is within reach', () => {

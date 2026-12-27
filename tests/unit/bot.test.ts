@@ -3,7 +3,8 @@ import { LEVELS, type LevelPreset } from '../../src/config/levels';
 import { PIVOT, TUNING } from '../../src/config/tuning';
 import { Rng } from '../../src/gameplay/rng';
 import { LevelSim, pullSpeedFor } from '../../src/gameplay/level';
-import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, type PlacedItem } from '../../src/gameplay/generate';
+import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, isInTheOpen, tntChain, validate, type PlacedItem } from '../../src/gameplay/generate';
+import { playBot } from '../bots';
 
 const STEP = 1 / 60;
 
@@ -50,6 +51,44 @@ function play(preset: LevelPreset, seedBase?: number): { sim: LevelSim; end: 'wi
   }
   return { sim, end: sim.result ?? 'lose' };
 }
+
+describe('published layouts', () => {
+  it.each(LEVELS)('$id: exact seed, valid layout and enough directly aimable gold and gems', (level) => {
+    const { items, seed } = generateLevel(level, level.seed, 1);
+    expect(seed).toBe(level.seed);
+    expect(generateLevel(level).items).toEqual(items);
+    expect(validate(items, level)).toEqual([]);
+    if (!level.hidden) {
+      const [one, two, three] = level.starTargets!;
+      expect(one).toBe(level.target);
+      expect(two).toBeGreaterThan(one);
+      expect(three).toBeGreaterThan(two);
+    }
+    if (level.id === 'meadow-5') {
+      const crates = items.filter((item) => item.kind === 'tnt');
+      expect(crates.some((crate) => isInTheOpen(items, crate) && crates.some((other) => tntChain([crate, other])))).toBe(true);
+    }
+    // Animals may move across a line of sight before the first input is accepted.
+    const sim = new LevelSim(level, items, { seed: seed + 101 });
+    sim.clockRunning = false;
+    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    const exposed = items.filter((item) => ['gold', 'gem'].includes(item.def.tag) && isInTheOpen(items, item));
+    expect(exposed.reduce((sum, item) => sum + item.def.value, 0)).toBeGreaterThanOrEqual(level.target);
+  });
+
+  it('varies only the aimed input stream, not the map or bag RNG, and replays it exactly', () => {
+    const level = LEVELS[0];
+    const a = playBot(level, 'aimed', false, 1);
+    const b = playBot(level, 'aimed', false, 2);
+    const replay = playBot(level, 'aimed', false, 1);
+    expect(a.presses).not.toEqual(b.presses);
+    expect(replay.presses).toEqual(a.presses);
+    expect(replay.sim.snapshot()).toEqual(a.sim.snapshot());
+    const game = new LevelSim(level, generateLevel(level).items, { seed: level.seed + 101 });
+    expect(a.sim.rolls).toEqual(game.rolls);
+    expect(b.sim.rolls).toEqual(game.rolls);
+  });
+});
 
 describe('sample levels against a competent player', () => {
   for (const level of LEVELS) {

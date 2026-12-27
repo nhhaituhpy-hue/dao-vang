@@ -62,7 +62,7 @@ export const TUNING = {
   /** Oil: the winch pays out and rewinds an empty claw faster. Pulling power is unchanged. */
   oil: { speed: 1.35 },
   /** Double hook: after the first bite the claw may travel this far for a second item. */
-  doubleHook: { reach: 130 },
+  doubleHook: { reach: 145 },
   /** Blast shield: TNT blasts blocked per level. */
   blastShield: { charges: 1 },
 } as const;

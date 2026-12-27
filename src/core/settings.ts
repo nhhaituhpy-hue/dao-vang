@@ -1,5 +1,6 @@
 import type { Quality, Tier } from './quality';
-import { ECONOMY } from '../config/shop';
+import { ECONOMY, SHOP_ITEMS } from '../config/shop';
+import { findLevel } from '../config/levels';
 import { Emitter } from './events';
 
 export type { Quality, Tier };
@@ -38,7 +39,7 @@ export interface Stats {
 /**
  * The campaign economy. It is never merged field by field between tabs: every change is a
  * transaction committed under the browser lock on the freshest stored data, so a tab adopts
- * the stored campaign wholesale unless it has an uncommitted change of its own.
+ * the stored campaign wholesale. A settings/statistics flush never writes a stale economy.
  */
 export interface CampaignData {
   wallet: number;
@@ -47,6 +48,10 @@ export interface CampaignData {
   inventory: Record<string, number>;
   /** Journeys started so far; 1 for the first one. */
   journeys: number;
+  /** Monotonic transaction sequence, including across journey resets. */
+  revision: number;
+  /** Only a committed, still-open run can return goods, earn money or cost a life. */
+  runs: Record<string, { levelId: string; inventory: Record<string, number> }>;
   /** Run and transaction ids already applied, oldest first, bounded. */
   journal: string[];
 }
@@ -66,7 +71,7 @@ const KEY = 'dao-vang.save.v1';
 const BACKUP_KEY = `${KEY}.backup`;
 
 export function defaultCampaign(): CampaignData {
-  return { wallet: ECONOMY.startingPurse, lives: ECONOMY.maxLives, inventory: {}, journeys: 1, journal: [] };
+  return { wallet: ECONOMY.startingPurse, lives: ECONOMY.maxLives, inventory: {}, journeys: 1, revision: 0, runs: {}, journal: [] };
 }
 
 const DEFAULT_SAVE: SaveData = {
@@ -100,19 +105,35 @@ function record(v: unknown): LevelRecord {
   };
 }
 
-function campaign(v: unknown, fallback: CampaignData = defaultCampaign()): CampaignData {
-  const c = (object(v) ? v : {}) as Partial<CampaignData>;
-  const inventory: Record<string, number> = {};
-  for (const [id, count] of Object.entries(object(c.inventory) ? c.inventory : {})) {
-    const n = whole(count, 0, 99);
-    if (/^[a-z-]{1,32}$/.test(id) && n > 0) inventory[id] = n;
+function inventory(raw: unknown, activeOnly = false): Record<string, number> {
+  const bag: Record<string, number> = {};
+  if (!object(raw)) return bag;
+  for (const { id, max, trigger } of SHOP_ITEMS) {
+    if (activeOnly && trigger !== 'use') continue;
+    const count = whole(raw[id], 0, max);
+    if (count > 0) bag[id] = count;
   }
+  return bag;
+}
+
+function campaign(v: unknown): CampaignData {
+  const c = object(v) ? v : {};
   const journal = Array.isArray(c.journal) ? c.journal.filter((id): id is string => typeof id === 'string' && id.length <= 64).slice(-ECONOMY.journal) : [];
+  const runs: CampaignData['runs'] = {};
+  if (object(c.runs)) {
+    for (const [id, run] of Object.entries(c.runs)) {
+      if (!/^run-[a-z0-9-]{1,56}$/.test(id) || journal.includes(id) || !object(run) || typeof run.levelId !== 'string') continue;
+      const level = findLevel(run.levelId);
+      if (level && !level.hidden) runs[id] = { levelId: level.id, inventory: inventory(run.inventory, true) };
+    }
+  }
   return {
-    wallet: whole(c.wallet, fallback.wallet, 99_999_999),
-    lives: whole(c.lives, fallback.lives, ECONOMY.maxLives),
-    inventory,
-    journeys: Math.max(1, whole(c.journeys, fallback.journeys, 99_999)),
+    wallet: whole(c.wallet, ECONOMY.startingPurse, 99_999_999),
+    lives: whole(c.lives, ECONOMY.maxLives, ECONOMY.maxLives),
+    inventory: inventory(c.inventory),
+    journeys: Math.max(1, whole(c.journeys, 1, Number.MAX_SAFE_INTEGER)),
+    revision: whole(c.revision, 0, Number.MAX_SAFE_INTEGER),
+    runs,
     journal,
   };
 }
@@ -179,15 +200,40 @@ function decode(text: string | null, fallback?: SaveData | null): Decoded | null
     if (!sections.length && typeof save.tutorialDone !== 'boolean' && save.campaign === undefined) return null;
     if (sections.some((section) => !object(section))) return null;
     if (save.campaign !== undefined && !object(save.campaign)) return null;
-    const baseCampaign = fallback?.campaign ?? defaultCampaign();
+    // Never mix a purse from one transaction with a bag, paid record or open run
+    // from another. A v1 writer cannot own a v2 campaign, even if it copied fields.
+    const c = version === SAVE_VERSION ? save.campaign : undefined;
+    const clean = campaign(c);
+    const valid = !!c && c.wallet === clean.wallet && c.lives === clean.lives && c.journeys === clean.journeys &&
+      object(c.inventory) && Object.entries(c.inventory).every(([id, count]) => count === clean.inventory[id]) &&
+      Array.isArray(c.journal) && c.journal.length === clean.journal.length &&
+      (c.revision === undefined && c.runs === undefined || c.revision === clean.revision && object(c.runs) &&
+        Object.keys(c.runs).length === Object.keys(clean.runs).length);
+    const useBackup = !!fallback && (!valid || (c?.revision ?? 0) < fallback.campaign.revision);
+    const levels = { ...fallback?.levels };
+    for (const [id, value] of Object.entries(save.levels ?? {})) {
+      if (!/^[a-z0-9-]{1,40}$/.test(id)) continue;
+      const old = Object.hasOwn(levels, id) ? levels[id] : undefined;
+      if (!object(value) && old) continue;
+      const next = record(version === 1 && object(value) ? { ...value, rewarded: undefined } : value);
+      if (old) {
+        for (const key of Object.keys(old) as (keyof LevelRecord)[]) next[key] = Math.max(old[key], next[key]);
+      }
+      levels[id] = next;
+    }
     const data = sanitizeSave({
       ...fallback, ...save,
       settings: { ...fallback?.settings, ...save.settings },
       stats: { ...fallback?.stats, ...save.stats },
-      levels: { ...fallback?.levels, ...save.levels },
-      campaign: campaign(save.campaign ?? baseCampaign, baseCampaign),
+      levels,
+      campaign: useBackup ? fallback.campaign : clean,
     });
-    const complete = !!save.settings && !!save.levels && !!save.stats && typeof save.tutorialDone === 'boolean' && (version === 1 || !!save.campaign);
+    if (fallback) {
+      data.tutorialDone ||= fallback.tutorialDone;
+      for (const key of Object.keys(data.stats) as (keyof Stats)[]) data.stats[key] = Math.max(data.stats[key], fallback.stats[key]);
+    }
+    const complete = !!save.settings && !!save.levels && !!save.stats && typeof save.tutorialDone === 'boolean' &&
+      (version === 1 ? !fallback : valid && !useBackup);
     return { data, complete };
   } catch {
     return null;
@@ -205,10 +251,8 @@ function mergeProgress<K extends string>(
   }
 }
 
-interface Job {
-  fn: (data: SaveData) => unknown;
-  resolve: (value: unknown) => void;
-}
+/** A stalled lock holder must not leave the UI waiting indefinitely. */
+const LOCK_TIMEOUT_MS = 3000;
 
 /**
  * Versioned localStorage save with a backup copy.
@@ -222,27 +266,30 @@ export class SaveStore {
   data: SaveData;
   /** Fires after the data changed through storage (another tab) or a committed transaction. */
   readonly changed = new Emitter<{ change: void }>();
-  /** Runs synchronously before the pagehide flush (the campaign abandons an open run there). */
+  /** A pagehide handler may checkpoint a ticket or request a lock, never bypass it. */
   beforeHide: (() => void) | null = null;
 
   private base: SaveData;
   private pending = false;
-  /** Campaign and reward changes that storage has not accepted yet. */
-  private campaignDirty = false;
-  private readonly queue: Job[] = [];
-  private waiting = false;
+  private readonly shared: boolean;
 
   constructor(private readonly storage: Storage | null = SaveStore.safeStorage()) {
-    this.data = this.read() ?? sanitizeSave(null);
+    this.shared = !!storage && typeof window !== 'undefined' && storage === SaveStore.safeStorage();
+    this.data = this.read()?.data ?? sanitizeSave(null);
     this.base = structuredClone(this.data);
-    if (storage && typeof window !== 'undefined' && storage === SaveStore.safeStorage()) {
+    if (this.shared) {
       window.addEventListener('storage', (event) => {
         if (event.storageArea !== storage || event.key !== KEY) return;
         // A queued event may be older than our own last write. Read the current value, never echo it.
-        const latest = this.read();
-        if (latest) this.merge(latest);
+        const latest = this.read()?.data;
+        if (latest) {
+          this.merge(latest);
+          this.notify();
+        }
       });
-      window.addEventListener('pagehide', this.onHide);
+      window.addEventListener('pagehide', (event) => {
+        if (!event.persisted) this.beforeHide?.();
+      });
     }
   }
 
@@ -265,107 +312,88 @@ export class SaveStore {
   save(): void {
     if (!this.storage || this.pending) return;
     this.pending = true;
+    this.exclusive(() => {
+      this.pending = false;
+      this.apply();
+    }, () => { this.pending = false; });
+  }
+
+  /** Fail closed on shared storage. An expired request is inert even if granted later. */
+  private exclusive(run: () => void, failed: () => void): void {
+    if (!this.storage) return failed();
+    if (!this.shared) return run();
+    let waiting = true;
+    const complete = (action: () => void): void => {
+      if (!waiting) return;
+      waiting = false;
+      clearTimeout(timer);
+      action();
+    };
+    const cancel = (): void => complete(failed);
+    const timer = setTimeout(cancel, LOCK_TIMEOUT_MS);
     try {
-      // Only browser localStorage is shared across tabs. Keep the synchronous path for other stores.
-      const locks = this.webLocks();
-      if (locks) {
-        void locks.request(KEY, this.flush).catch(this.flush);
-        return;
-      }
+      const locks = window.navigator.locks;
+      if (!locks?.request) return cancel();
+      void locks.request(KEY, () => complete(run)).then(cancel, cancel);
     } catch {
-      // Some browser contexts expose Web Locks but deny access.
+      cancel();
     }
-    this.flush();
   }
 
-  /** Browser Web Locks, when this store is the shared localStorage. */
-  private webLocks(): { request(name: string, run: () => void): Promise<unknown> } | null {
-    if (typeof window === 'undefined' || this.storage !== SaveStore.safeStorage()) return null;
-    const locks = (window.navigator as Navigator & { locks?: { request(name: string, run: () => void): Promise<unknown> } }).locks;
-    return locks && typeof locks.request === 'function' ? locks : null;
-  }
-
-  // Coalesce edits while waiting for the lock. pagehide also flushes if the tab is closing first.
-  private readonly flush = (): void => {
-    if (!this.pending || !this.storage) return;
-    this.refresh();
-    this.commit();
-  };
-
-  private readonly onHide = (): void => {
-    this.beforeHide?.();
-    this.flush();
-  };
-
-  /**
-   * Run `fn` on the freshest data and commit before resolving. Resolves null when the change
-   * could not be stored (it was rolled back); without any storage it resolves normally.
-   */
+  /** Run a synchronous mutation under the lock. No storage or no lock means no transaction. */
   transact<T>(fn: (data: SaveData) => T): Promise<T | null> {
-    return new Promise<T | null>((resolve) => {
-      this.queue.push({ fn: fn as (data: SaveData) => unknown, resolve: (value) => resolve(value as T | null) });
-      if (!this.waiting) this.pump();
+    return new Promise((resolve) => {
+      this.exclusive(() => resolve(this.apply(fn)), () => resolve(null));
     });
   }
 
-  /** The same, on the spot: for pagehide, when nothing can be awaited. */
+  /** Only for non-shared, synchronous stores. Browser localStorage always needs a lock. */
   transactSync<T>(fn: (data: SaveData) => T): T | null {
-    let out: T | null = null;
-    this.queue.unshift({ fn: fn as (data: SaveData) => unknown, resolve: (value) => void (out = value as T | null) });
-    this.drain();
-    return out;
+    return this.shared ? null : this.apply(fn);
   }
 
-  private pump(): void {
-    const locks = this.webLocks();
-    if (!locks) {
-      this.drain();
-      return;
-    }
-    this.waiting = true;
-    const done = (): void => {
-      this.waiting = false;
-      if (this.queue.length) this.pump();
-    };
+  private apply<T>(fn?: (data: SaveData) => T): T | null {
+    if (!this.storage) return null;
+    const latest = this.read();
+    if (!latest) return null;
+    if (latest.data) this.merge(latest.data);
+    else if (this.base.campaign.revision !== 0) return null;
+    // Snapshot *after* merging: a failed purchase must not resurrect this tab's old balance.
+    const snapshot = structuredClone(this.data);
+    let result: T | null;
     try {
-      Promise.resolve(locks.request(KEY, () => this.drain())).then(done, done);
-    } catch {
-      this.waiting = false;
-      this.drain();
+      result = fn ? fn(this.data) : null;
+      if (result instanceof Promise) throw new Error('Transactions must be synchronous');
+      const text = JSON.stringify(this.data);
+      if (!fn || text !== JSON.stringify(snapshot)) {
+        const base = structuredClone(this.data);
+        this.storage.setItem(KEY, text);
+        if (this.storage.getItem(KEY) !== text) throw new Error('Save was not persisted');
+        this.base = base;
+        // Rotate only a complete, validated copy. A bad backup is repaired after the primary succeeds.
+        try {
+          if (latest.previous) this.storage.setItem(BACKUP_KEY, latest.previous);
+          else if (!latest.goodBackup) this.storage.setItem(BACKUP_KEY, text);
+        } catch {
+          // Failure to rotate does not undo an accepted primary.
+        }
+      }
+    } catch (error) {
+      Object.assign(this.data, snapshot);
+      if (fn) console.warn('Could not commit the change', error);
+      result = null;
     }
+    this.notify();
+    return result;
   }
 
-  /** Apply queued transactions one by one; each sees the freshest stored data. */
-  private drain(): void {
-    while (this.queue.length) {
-      const job = this.queue.shift() as Job;
-      let result: unknown = null;
-      let failed = false;
-      const snapshot = structuredClone(this.data);
-      try {
-        this.refresh();
-        this.campaignDirty = true;
-        result = job.fn(this.data);
-        if (!this.commit()) failed = true;
-      } catch (error) {
-        failed = true;
-        console.warn('Could not commit the change', error);
-      }
-      if (failed) {
-        console.warn('The change could not be stored and was undone');
-        this.restore(snapshot);
-      }
-      job.resolve(failed ? null : result);
+  private notify(): void {
+    try {
+      this.changed.emit('change', undefined);
+    } catch (error) {
+      // UI observers cannot roll back a successful commit or strand a lock request.
+      console.warn('Save observer failed', error);
     }
-  }
-
-  private restore(snapshot: SaveData): void {
-    this.data.settings = snapshot.settings;
-    this.data.levels = snapshot.levels;
-    this.data.stats = snapshot.stats;
-    this.data.campaign = snapshot.campaign;
-    this.data.tutorialDone = snapshot.tutorialDone;
-    this.campaignDirty = false;
   }
 
   update(fn: (data: SaveData) => void): void {
@@ -376,44 +404,6 @@ export class SaveStore {
   levelRecord(id: string): LevelRecord {
     if (!Object.hasOwn(this.data.levels, id)) this.data.levels[id] = record(null);
     return this.data.levels[id];
-  }
-
-  /** Adopt whatever another tab wrote. */
-  private refresh(): void {
-    const latest = this.read();
-    if (latest) this.merge(latest);
-  }
-
-  /** Write the current data as the primary copy and rotate the previous good copy. */
-  private commit(): boolean {
-    if (!this.storage) {
-      this.pending = false;
-      return true;
-    }
-    let previous: string | null;
-    let text: string;
-    try {
-      previous = this.storage.getItem(KEY);
-      text = JSON.stringify(this.data);
-      this.storage.setItem(KEY, text);
-    } catch {
-      // Storage unavailable or quota exceeded: the deltas stay in `data` (local minus base)
-      // and go out with the next flush.
-      this.pending = false;
-      return false;
-    }
-    this.pending = false;
-    this.base = structuredClone(this.data);
-    this.campaignDirty = false;
-    this.changed.emit('change', undefined);
-    // Never rotate bad text over a known-good backup. Backup failure must not block the main write.
-    try {
-      if (decode(previous)?.complete && previous) this.storage.setItem(BACKUP_KEY, previous);
-      else if (!decode(this.storage.getItem(BACKUP_KEY))) this.storage.setItem(BACKUP_KEY, text);
-    } catch {
-      // The backup is a safety net only.
-    }
-    return true;
   }
 
   private merge(latest: SaveData): void {
@@ -431,25 +421,24 @@ export class SaveStore {
       if (!Object.hasOwn(base.levels, id)) base.levels[id] = record(null);
       mergeProgress(this.levelRecord(id), base.levels[id], level, ['bestMoney', 'bestStars', 'rewarded']);
     }
-    // Balances can go down, so they are never merged: the stored campaign is the truth unless
-    // this tab is still holding a change that storage did not accept.
-    if (!this.campaignDirty) {
-      data.campaign = structuredClone(latest.campaign);
-      base.campaign = structuredClone(latest.campaign);
-    }
-    this.changed.emit('change', undefined);
+    data.campaign = structuredClone(latest.campaign);
+    base.campaign = structuredClone(latest.campaign);
   }
 
-  private read(): SaveData | null {
-    const get = (key: string): string | null => {
-      try {
-        return this.storage?.getItem(key) ?? null;
-      } catch {
-        return null;
-      }
-    };
-    const backup = decode(get(BACKUP_KEY))?.data ?? null;
-    return decode(get(KEY), backup)?.data ?? backup;
+  /** A failed read is not an empty store: never overwrite an unreadable save from stale memory. */
+  private read(): { data: SaveData | null; previous: string | null; goodBackup: boolean } | null {
+    try {
+      const text = this.storage?.getItem(KEY) ?? null;
+      const backup = decode(this.storage?.getItem(BACKUP_KEY) ?? null);
+      const primary = decode(text, backup?.data);
+      return {
+        data: primary?.data ?? backup?.data ?? null,
+        previous: primary?.complete ? text : null,
+        goodBackup: !!backup?.complete,
+      };
+    } catch {
+      return null;
+    }
   }
 }
 

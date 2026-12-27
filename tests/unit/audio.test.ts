@@ -48,9 +48,9 @@ describe('game audio', () => {
     const scene = new GameScene({ assets, audio } as Game);
     await scene.preload();
     audio.unlock();
-    const sim = { state: 'pull', grabbed: { def: { tag: 'gold' } }, pullingHeavy: false };
+    const sim = { pulled: [], state: 'pull', grabbed: { def: { tag: 'gold' } }, pullingHeavy: false };
     Object.assign(scene, {
-      sim, phase: 'play', bg: { frame: vi.fn() }, rig: { update: vi.fn() }, items: { frame: vi.fn() },
+      sim, phase: 'play', guide: { update: vi.fn() }, bg: { frame: vi.fn() }, rig: { update: vi.fn() }, items: { frame: vi.fn() },
       fx: { update: vi.fn(), camera: () => ({ x: 0, y: 0, rot: 0 }) }, hud: { update: vi.fn() },
       miner: { setBase: vi.fn(), frame: vi.fn() }, world: { position: { set: vi.fn() } },
       tapHint: { visible: false }, dynamiteHint: {},

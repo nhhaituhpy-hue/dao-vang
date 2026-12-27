@@ -200,6 +200,8 @@ export class LevelSim {
   maxCombo = 0;
   grabs = 0;
   hits = 0;
+  /** Successful drops, unlike hits which counts both jaws. */
+  successfulDrops = 0;
   dynamites: number;
   result: 'win' | 'lose' | null = null;
   stars = 0;
@@ -263,13 +265,12 @@ export class LevelSim {
 
   /** Items on the hook right now (one, or two with the double hook). */
   heldItems(): PlacedItem[] {
-    return this.grabbed2 ? [this.grabbed as PlacedItem, this.grabbed2] : this.grabbed ? [this.grabbed] : [];
+    if (!this.grabbed) return [];
+    return this.grabbed2 ? [this.grabbed, this.grabbed2] : [this.grabbed];
   }
 
   private heldWeight(): number {
-    let weight = 0;
-    for (const item of this.heldItems()) weight += item.def.weight;
-    return weight;
+    return (this.grabbed?.def.weight ?? 0) + (this.grabbed2?.def.weight ?? 0);
   }
 
   /** The oil makes the winch mechanism faster; it does not add pulling power. */
@@ -328,14 +329,24 @@ export class LevelSim {
     return [{ type: 'launch' }];
   }
 
-  /** Spend a dynamite on what the claw holds (one item, or both on a double hook). */
+  /** One stick removes exactly the first catch, even with a loaded second jaw. */
   useDynamite(): SimEvent[] {
-    const held = this.heldItems();
-    if (this.result || !held.length || this.dynamites <= 0 || (this.state !== 'pull' && this.state !== 'grab')) return [];
+    const item = this.grabbed;
+    if (this.result || !item || this.dynamites <= 0 || (this.state !== 'pull' && this.state !== 'grab')) return [];
     this.dynamites--;
-    for (const item of held) this.gone.add(item.uid);
-    this.retractEmpty();
-    return [{ type: 'explode', ...this.bite(), items: held, cause: 'dynamite' }];
+    this.gone.add(item.uid);
+    this.combo = 0;
+    this.releaseDestroyed();
+    return [{ type: 'explode', ...this.bite(), items: [item], cause: 'dynamite' }];
+  }
+
+  private releaseDestroyed(): void {
+    if (!this.grabbed) return;
+    if (this.grabbed2 && this.gone.has(this.grabbed2.uid)) this.grabbed2 = null;
+    if (!this.gone.has(this.grabbed.uid)) return;
+    this.grabbed = this.grabbed2;
+    this.grabbed2 = null;
+    if (!this.grabbed) this.retractEmpty();
   }
 
   /** Drop a mining bomb from the claw. It goes off where the claw is after a short fuse. */
@@ -366,7 +377,7 @@ export class LevelSim {
 
   /** Slow the pendulum for a while so aiming is easier. The level clock keeps its pace. */
   useSlowdown(): SimEvent[] {
-    if (this.result || this.slowdown <= 0 || !this.clockRunning) return [];
+    if (this.result || this.slowdown <= 0 || this.slowLeft >= TUNING.slowdown.max || !this.clockRunning) return [];
     this.slowdown--;
     this.slowLeft = Math.min(TUNING.slowdown.max, this.slowLeft + TUNING.slowdown.seconds);
     return [{ type: 'item', item: 'slowdown' }];
@@ -394,6 +405,7 @@ export class LevelSim {
     const events: SimEvent[] = [];
     if (this.result) return events;
 
+    this.pulled.length = 0;
     this.prevAngleDeg = this.angleDeg;
     this.prevLen = this.len;
     for (const item of this.items) {
@@ -416,6 +428,7 @@ export class LevelSim {
       case 'drop': {
         const lenBefore = this.len;
         this.len += this.dropSpeed() * dt;
+        if (this.grabbed) this.len = Math.min(this.secondLimit, this.len);
         this.attract(dt);
         const b0 = this.bite(lenBefore);
         const b1 = this.bite();
@@ -557,6 +570,7 @@ export class LevelSim {
       this.retractEmpty();
       return;
     }
+    if (!this.grabbed) this.successfulDrops++;
     this.hits++;
     events.push({ type: 'grab', item });
     if (this.grabbed) {
@@ -574,7 +588,6 @@ export class LevelSim {
 
   /** Gold and gems inside the magnet's reach slide towards the claw while it drops. */
   private attract(dt: number): void {
-    this.pulled.length = 0;
     if (!this.magnetArmed) return;
     const b = this.bite();
     for (const item of this.items) {
@@ -593,22 +606,21 @@ export class LevelSim {
   }
 
   private followGrabbed(): void {
-    const held = this.heldItems();
-    if (!held.length) return;
+    if (!this.grabbed) return;
     const b = this.bite();
-    if (held.length === 1) {
-      (held[0] as PlacedItem).x = b.x;
-      (held[0] as PlacedItem).y = b.y;
+    if (!this.grabbed2) {
+      this.grabbed.x = b.x;
+      this.grabbed.y = b.y;
       return;
     }
     // Two items hang side by side across the rope.
     const a = this.angleDeg * DEG;
     const nx = -Math.sin(a) * 26;
     const ny = Math.cos(a) * 26;
-    (held[0] as PlacedItem).x = b.x - nx;
-    (held[0] as PlacedItem).y = b.y - ny;
-    (held[1] as PlacedItem).x = b.x + nx;
-    (held[1] as PlacedItem).y = b.y + ny;
+    this.grabbed.x = b.x - nx;
+    this.grabbed.y = b.y - ny;
+    this.grabbed2.x = b.x + nx;
+    this.grabbed2.y = b.y + ny;
   }
 
   private collect(events: SimEvent[]): void {
@@ -636,7 +648,11 @@ export class LevelSim {
       paid.push({ item, value });
     }
     // One pull is one step of the combo, judged by everything it actually paid.
-    this.bank(payout, events);
+    const nonCash = bags.some(({ reward }) => !('amount' in reward));
+    if (nonCash) {
+      this.money += payout;
+      this.combo = 0;
+    } else this.bank(payout, events);
     for (const { item, value } of paid) events.push({ type: 'collect', item, value, combo: this.combo });
     for (const { item, reward } of bags) {
       if (reward.kind === 'dynamite') this.dynamites++;
@@ -699,17 +715,16 @@ export class LevelSim {
       if (this.gone.has(item.uid)) continue;
       if (item.def.tag !== 'rock' && item.def.tag !== 'junk' && item.def.tag !== 'tnt') continue;
       if (Math.hypot(item.x - fuse.x, item.y - fuse.y) > TUNING.bomb.radius + item.r * 0.6) continue;
-      this.gone.add(item.uid);
+      if (item.def.tag !== 'tnt') this.gone.add(item.uid);
       broken.push(item);
     }
     // A blast always breaks the streak, whoever caused it.
     this.combo = 0;
-    events.push({ type: 'explode', x: fuse.x, y: fuse.y, items: broken, cause: 'bomb' });
+    events.push({ type: 'explode', x: fuse.x, y: fuse.y, items: broken.filter((item) => item.def.tag !== 'tnt'), cause: 'bomb' });
     for (const crate of broken) {
-      if (crate.def.tag === 'tnt') this.blast(crate, events);
+      if (crate.def.tag === 'tnt' && !this.gone.has(crate.uid)) this.blast(crate, events);
     }
-    const held = this.heldItems();
-    if (held.some((item) => this.gone.has(item.uid))) this.retractEmpty();
+    this.releaseDestroyed();
   }
 
   private moveAnimals(dt: number): void {

@@ -1,119 +1,83 @@
-import { type LevelPreset } from '../src/config/levels';
+import type { LevelPreset } from '../src/config/levels';
 import { PIVOT, TUNING } from '../src/config/tuning';
 import { Rng } from '../src/gameplay/rng';
-import { LevelSim, pullSpeedFor, type Loadout, type SimOptions } from '../src/gameplay/level';
+import { LevelSim, optionsFromLoadout, pullSpeedFor, type Loadout } from '../src/gameplay/level';
 import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, type PlacedItem } from '../src/gameplay/generate';
 
-export const STEP = 1 / 60;
+const STEP = TUNING.simStep;
+const INTRO_TICKS = Math.round(2.2 / STEP);
 
-const worth = (item: PlacedItem): number => (item.def.tag === 'mystery' ? MYSTERY_EXPECTED_VALUE : item.def.value);
-const junk = (item: PlacedItem): boolean => item.def.tag === 'rock' || item.def.tag === 'junk';
+/** Affordable after even a one-star tutorial. No extra dynamite or revival. */
+const SHOP_LOADOUT: Loadout = { passives: ['strength'], hourglass: 1 };
 
-/** Seconds one grab cycle takes right now: drop, bite, pull against the weight, rearm. */
-export function cycleSeconds(item: PlacedItem): number {
+/** Approximate seconds to drop, bite, haul this target and rearm. */
+function cycleSeconds(item: PlacedItem, sim: LevelSim): number {
   const reach = Math.hypot(item.x - PIVOT.x, item.y - PIVOT.y) - TUNING.jawOffset;
   return (
     (reach - TUNING.idleLength) / TUNING.dropSpeed +
     TUNING.grabCloseSeconds +
-    (reach - TUNING.collectLength) / pullSpeedFor(item.def.weight, false) +
+    (reach - TUNING.collectLength) / pullSpeedFor(item.def.weight, sim.buffs.strength) +
     TUNING.rearmSeconds
   );
 }
 
-/** The item the claw would bite first if released right now (collected items do not count). */
-export function firstLive(sim: LevelSim): PlacedItem | null {
-  return firstHit(
-    sim.items.filter((item) => !sim.gone.has(item.uid)),
-    sim.angleDeg,
-  );
+/** Decide from the current line of sight, not future animal positions or hidden bag rolls. */
+function wantsDrop(sim: LevelSim): boolean {
+  const target = firstHit(sim.items.filter((item) => !sim.gone.has(item.uid)), sim.angleDeg);
+  if (!target || ['tnt', 'rock', 'junk'].includes(target.def.tag)) return false;
+  const value = target.def.tag === 'mystery' ? MYSTERY_EXPECTED_VALUE : sim.valueOf(target);
+  const needed = Math.max(0, sim.preset.target - sim.money);
+  const requiredRate = needed / Math.max(1, sim.timeLeft);
+  return value >= 150 || value / cycleSeconds(target, sim) >= Math.min(requiredRate, 200) || (needed > 0 && sim.timeLeft < 12);
 }
 
-export interface BotOptions extends SimOptions {
-  /** Spend the carried shop items the way a player would. */
-  useItems?: boolean;
+/** Reorient after a pull, then react to a promising angle. A committed press can still miss. */
+function aimed(rng: Rng): (sim: LevelSim) => boolean {
+  let scan = rng.int(12, 36);
+  let reaction: number | undefined;
+  return (sim) => {
+    if (scan-- > 0) return false;
+    if (reaction === undefined) {
+      if (!wantsDrop(sim)) return false;
+      reaction = rng.int(1, 10);
+    }
+    return reaction-- === 0;
+  };
+}
+
+function untargeted(rng: Rng): () => boolean {
+  let wait = rng.int(18, 180);
+  return () => --wait === 0;
 }
 
 export interface BotResult {
   sim: LevelSim;
-  end: 'win' | 'lose';
+  /** Recorded separately from the score: different timings can collect the same haul. */
+  presses: number[];
 }
 
-/**
- * A patient, competent player: never aims at TNT or junk, releases when the claw points at
- * something worth its time, and gets more willing to settle as the clock runs down.
- */
-export function playAimed(preset: LevelPreset, seedBase?: number, options: BotOptions = {}): BotResult {
-  const { items } = generateLevel(preset, seedBase);
-  const sim = new LevelSim(preset, items, options);
-  for (let i = 0; i < 60 * 150 && !sim.result; i++) {
-    if (sim.state === 'swing') {
-      botAct(sim, options);
-      const target = firstLive(sim);
-      if (target && target.def.tag !== 'tnt' && target.def.tag !== 'rock' && target.def.tag !== 'junk') {
-        const value = worth(target);
-        const needed = Math.max(0, preset.target - sim.money);
-        const requiredRate = needed / Math.max(1, sim.timeLeft);
-        const worthIt = value >= 150 || value / cycleSeconds(target) >= Math.min(requiredRate, 200);
-        if (worthIt || (needed > 0 && sim.timeLeft < 12)) sim.press();
-      }
-    } else {
-      botAct(sim, options);
-    }
-    sim.step(STEP);
-  }
-  return { sim, end: sim.result ?? 'lose' };
-}
-
-/** Decisions a bot takes between steps. */
-function botAct(sim: LevelSim, options: BotOptions): void {
-  if (!options.useItems || sim.result) return;
-  const held = sim.heldItems();
-  // A slow boulder on the hook is not worth the time while dynamite is spare; otherwise bomb it.
-  if (sim.state === 'pull' && held.length && held.every(junk)) {
-    if (sim.dynamites > 0 && held.some((item) => item.def.weight >= 4)) sim.useDynamite();
-    else if (sim.bomb > 0) sim.useBomb();
-  }
-  // Behind the goal with the clock nearly done: buy time for one more pull.
-  if (sim.state === 'swing' && sim.money < sim.preset.target && sim.timeLeft < 2 && sim.hourglass > 0) sim.useHourglass();
-}
-
-/**
- * A player who does not aim: waits `wait()` seconds between releases, wherever the claw points.
- * `seed` drives the waiting times and the bag rolls; the layout is the documented one.
- */
-export function playUntargeted(preset: LevelPreset, seed: number, wait: (rng: Rng) => number, options: BotOptions = {}): BotResult {
-  const { items, seed: layout } = generateLevel(preset);
-  const rng = new Rng(seed);
-  const sim = new LevelSim(preset, items.map((item) => ({ ...item })), { ...options, seed: layout + 101 });
+/** Only the input timings vary by run. Mirror GameScene's layout, mystery RNG and intro. */
+export function playBot(level: LevelPreset, mode: 'random' | 'aimed', withItems: boolean, inputSeed: number): BotResult {
+  const { items, seed } = generateLevel(level);
+  const options = optionsFromLoadout(withItems ? SHOP_LOADOUT : {}, level);
+  const sim = new LevelSim(level, items, { ...options, seed: seed + 101 });
   sim.clockRunning = false;
-  for (let k = 0; k < 132; k++) sim.step(STEP); // 2.2 s intro
+  for (let tick = 0; tick < INTRO_TICKS; tick++) sim.step(STEP);
   sim.clockRunning = true;
-  let left = wait(rng);
-  for (let k = 0; k < 9000 && !sim.result; k++) {
-    if (sim.state === 'swing' && (left -= STEP) <= 0) {
-      botAct(sim, options);
-      if (options.useItems) {
-        // No aim to protect: switch everything on as soon as it can help.
-        if (sim.magnet > 0) sim.armMagnet();
-        if (sim.slowdown > 0 && sim.money < preset.target) sim.useSlowdown();
-        if (sim.hourglass > 0 && sim.money < preset.target && sim.timeLeft < 3) sim.useHourglass();
-      }
+
+  const rng = new Rng(inputSeed);
+  const decide = mode === 'aimed' ? aimed : untargeted;
+  let shouldPress = decide(rng);
+  const presses: number[] = [];
+  for (let tick = 0; tick < 150 / STEP; tick++) {
+    if (sim.hourglass && sim.timeLeft < 3) sim.useHourglass();
+    if (sim.state === 'swing' && shouldPress(sim)) {
       sim.press();
-      left = wait(rng);
-    } else {
-      botAct(sim, options);
+      presses.push(tick);
+      shouldPress = decide(rng);
     }
     sim.step(STEP);
+    if (sim.result) return { sim, presses };
   }
-  return { sim, end: sim.result ?? 'lose' };
+  throw new Error(`${level.id} / ${mode} / ${inputSeed}: round did not finish`);
 }
-
-/** Every passive and one of each active item: the "with items" side of the balance report. */
-export const FULL_LOADOUT: Loadout = {
-  passives: ['clover', 'diamond-polish', 'strength', 'gold-book', 'stone-book', 'xray-glasses', 'double-hook', 'oil', 'blast-shield', 'detector'],
-  dynamites: 2,
-  bomb: 1,
-  magnet: 1,
-  hourglass: 1,
-  slowdown: 1,
-};
