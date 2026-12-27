@@ -1,0 +1,81 @@
+:root {
+  color-scheme: dark;
+  --plum: #21162a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--plum);
+  overscroll-behavior: none;
+  /* The whole screen is a game surface: no scroll, pinch-zoom or text selection. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  font-family: 'Baloo 2', 'Segoe UI', system-ui, sans-serif;
+}
+
+#app,
+#app canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  outline: none;
+}
+
+/* Shown while the bundle loads; removed once the first scene is ready. */
+#splash {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--plum);
+  color: #ffd423;
+  font-size: clamp(32px, 8vw, 96px);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-shadow: 0 6px 0 #382033, 0 10px 24px rgba(0, 0, 0, 0.45);
+  z-index: 10;
+  pointer-events: none;
+}
+
+/* Screen-reader help for a canvas-only game. */
+#help {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+noscript {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #fff6dc;
+  font-size: 20px;
+  text-align: center;
+  background: var(--plum);
+  z-index: 20;
+}

@@ -1,0 +1,391 @@
+import { Application, Container, Graphics, Text, TextStyle, type Ticker } from 'pixi.js';
+import { DESIGN, TUNING } from '../config/tuning';
+import { AssetStore } from './assets';
+import { AudioEngine } from './audio';
+import { Emitter } from './events';
+import { Input, type ActionKind } from './input';
+import { SaveStore, type Quality } from './settings';
+import { Scene } from './Scene';
+import { Overlay } from './Overlay';
+import { TIER_CAP, TIER_EFFECTS, resolveTier, type Tier, type TierEffects } from './quality';
+import { setLang, t, langChanged } from './i18n';
+import { Tasks } from './tasks';
+import { installDebug } from './debug';
+import type { SceneRouter } from './router';
+import { RotateHint } from '../scenes/RotateHint';
+
+const STEP = TUNING.simStep;
+const CURTAIN_COLOR = 0x21162a;
+const CURTAIN_FONT = '"Baloo 2", "Segoe UI", system-ui, sans-serif';
+
+export type SceneFactory = () => Scene;
+
+/**
+ * Owns the PixiJS application and the game loop.
+ *
+ * - The world is designed in a 1920x1080 space and letter-boxed ("FIT") into any window.
+ * - Simulation runs at a fixed 1/60 s step; rendering interpolates, so speed never depends on FPS.
+ * - Scenes are swapped behind a curtain; overlays (pause, results) sit above the scene.
+ */
+export class Game {
+  readonly app = new Application();
+  readonly assets = new AssetStore();
+  readonly save = new SaveStore();
+  readonly input = new Input();
+  audio!: AudioEngine;
+  /** Timers that keep running while the game is paused (curtain, overlays). */
+  readonly ui = new Tasks();
+
+  readonly stageRoot = new Container();
+  readonly sceneLayer = new Container();
+  readonly overlayLayer = new Container();
+  readonly debugLayer = new Container();
+  readonly resized = new Emitter<{ resize: void }>();
+  /** Installed by main.ts before the first scene: navigation between menu and levels. */
+  scenes!: SceneRouter;
+
+  scene: Scene | null = null;
+  overlay: Overlay | null = null;
+  tier: Tier;
+  effects: TierEffects;
+  /** Stage scale and offset inside the window, in CSS pixels. */
+  readonly view = { scale: 1, x: 0, y: 0 };
+  /** Device pixels per design unit: renderer resolution x stage scale, capped by tier. */
+  pixelRatio = 1;
+  paused = false;
+  /** Enabled with ?debug=1: shows FPS and exposes window.__game. Never on in normal play. */
+  readonly debug: boolean;
+
+  private sceneFactory: SceneFactory | null = null;
+  private readonly curtain = new Container();
+  private readonly curtainLabel: Text;
+  private readonly curtainBar = new Graphics();
+  private acc = 0;
+  private hitstopLeft = 0;
+  private slowLeft = 0;
+  private slowScale = 1;
+  private fadeToken = 0;
+  private debugTick: ((dt: number) => void) | null = null;
+  private rotateHint: RotateHint | null = null;
+  /** Frame error messages already reported, so a repeating fault is logged once. */
+  private readonly frameErrors = new Set<string>();
+
+  private constructor() {
+    this.debug = new URLSearchParams(window.location.search).has('debug');
+    this.tier = resolveTier(this.save.settings.quality);
+    this.effects = TIER_EFFECTS[this.tier];
+    this.curtainLabel = new Text({ text: '', style: new TextStyle({ fontFamily: CURTAIN_FONT, fontSize: 40, fontWeight: '700', fill: '#ffe7c4', letterSpacing: 1 }), resolution: 2 });
+  }
+
+  static async create(): Promise<Game> {
+    const game = new Game();
+    await game.init();
+    return game;
+  }
+
+  get settings() {
+    return this.save.settings;
+  }
+
+  /** True while the loading curtain covers the screen (boot, scene changes). */
+  get loading(): boolean {
+    return this.curtain.visible;
+  }
+
+  private async init(): Promise<void> {
+    setLang(this.save.settings.lang);
+    const resolution = Math.min(window.devicePixelRatio || 1, TIER_CAP[this.tier]);
+    await this.app.init({
+      resizeTo: window,
+      antialias: true,
+      resolution,
+      autoDensity: true,
+      background: CURTAIN_COLOR,
+      powerPreference: 'high-performance',
+      preference: 'webgl',
+      hello: false,
+    });
+    const host = document.getElementById('app');
+    if (!host) throw new Error('Missing #app host element');
+    host.appendChild(this.app.canvas);
+    this.app.canvas.setAttribute('role', 'application');
+    this.app.canvas.setAttribute('aria-label', t('app.name'));
+    // The stage itself stays non-interactive. An interactive stage would lend its mode to every
+    // descendant, so plain artwork (background, items, effects) would swallow taps before they
+    // reach the catchers and buttons underneath. Only objects that opt in take part in hits.
+
+    this.buildCurtain();
+    this.stageRoot.addChild(this.sceneLayer, this.overlayLayer, this.curtain, this.debugLayer);
+    this.app.stage.addChild(this.stageRoot);
+
+    await this.assets.init();
+    this.audio = new AudioEngine(this.assets);
+
+    this.applySettings();
+    this.input.hapticsEnabled = () => this.save.settings.haptics;
+    this.input.actions.on('action', (kind) => this.onAction(kind));
+    this.input.gestures.on('gesture', () => this.audio.unlock());
+    this.app.ticker.add(this.frame);
+    window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.onVisibility);
+    if (this.debug) this.debugTick = installDebug(this);
+    this.onResize();
+  }
+
+  /** Swap to a new scene behind the loading curtain. */
+  async go(factory: SceneFactory, purgeTextures = false): Promise<void> {
+    this.sceneFactory = factory;
+    await this.fadeTo(1, 0.22);
+    this.setOverlay(null);
+    const old = this.scene;
+    this.scene = null;
+    this.audio.setLoop(null);
+    if (old) {
+      old.removeFromParent();
+      old.dispose();
+    }
+    this.paused = false;
+    this.acc = 0;
+    this.hitstopLeft = 0;
+    this.slowLeft = 0;
+    if (purgeTextures) this.assets.dispose();
+
+    const next = factory();
+    this.drawCurtainBar(0);
+    this.setCurtainLoading(true);
+    try {
+      await next.preload();
+    } catch (error) {
+      console.error(error);
+      this.curtainLabel.text = t('boot.error');
+      this.curtainBar.visible = false;
+      throw error;
+    }
+    this.setCurtainLoading(false);
+    this.sceneLayer.addChild(next);
+    this.scene = next;
+    next.start?.();
+    await this.fadeTo(0, 0.3);
+  }
+
+  /** Re-run the current scene from its factory (used after a graphics change). */
+  reloadScene(purgeTextures = true): Promise<void> {
+    const factory = this.sceneFactory;
+    if (!factory) return Promise.resolve();
+    return this.go(factory, purgeTextures);
+  }
+
+  setOverlay(overlay: Overlay | null): void {
+    if (overlay === this.overlay) return;
+    const old = this.overlay;
+    this.overlay = null;
+    if (old) {
+      old.removeFromParent();
+      old.destroy({ children: true });
+    }
+    if (overlay) {
+      overlay.build();
+      this.overlayLayer.addChild(overlay);
+      overlay.show();
+      this.overlay = overlay;
+    }
+    this.audio.setDucked(overlay?.pausesScene ?? false);
+    if (overlay?.pausesScene) this.audio.setLoop(null);
+  }
+
+  get blocked(): boolean {
+    return this.paused || (this.overlay?.pausesScene ?? false);
+  }
+
+  pause(): void {
+    this.paused = true;
+    this.audio.setDucked(true);
+    this.audio.setLoop(null);
+  }
+
+  resume(): void {
+    this.paused = false;
+    if (!this.overlay?.pausesScene) this.audio.setDucked(false);
+  }
+
+  /** Freeze the simulation briefly (impact feel). Visual timers freeze with it. */
+  hitstop(seconds: number): void {
+    this.hitstopLeft = Math.max(this.hitstopLeft, seconds);
+  }
+
+  /** Slow the simulation for a moment (the "golden moment"). */
+  slowmo(scale: number, seconds: number): void {
+    this.slowScale = scale;
+    this.slowLeft = Math.max(this.slowLeft, seconds);
+  }
+
+  /** Map a client (CSS pixel) point into the 1920x1080 design space, letter-boxing included. */
+  toDesign(clientX: number, clientY: number): { x: number; y: number } {
+    const rect = this.app.canvas.getBoundingClientRect();
+    return { x: (clientX - rect.left - this.view.x) / this.view.scale, y: (clientY - rect.top - this.view.y) / this.view.scale };
+  }
+
+  applySettings(): void {
+    const { music, sfx, lang } = this.save.settings;
+    this.audio?.setVolumes(music, sfx);
+    setLang(lang);
+  }
+
+  /** Change graphics quality: applies at runtime and reloads artwork at the new pixel ratio. */
+  async setQuality(quality: Quality): Promise<void> {
+    if (quality === this.save.settings.quality) return;
+    this.save.update((data) => {
+      data.settings.quality = quality;
+    });
+    const tier = resolveTier(quality);
+    if (tier === this.tier) return;
+    this.tier = tier;
+    this.effects = TIER_EFFECTS[tier];
+    const resolution = Math.min(window.devicePixelRatio || 1, TIER_CAP[tier]);
+    try {
+      this.app.renderer.resize(this.app.screen.width, this.app.screen.height, resolution);
+    } catch (error) {
+      console.warn('Could not change the render resolution', error);
+    }
+    this.onResize();
+    await this.reloadScene(true);
+  }
+
+  fadeTo(alpha: number, seconds: number): Promise<void> {
+    const token = ++this.fadeToken;
+    const from = this.curtain.alpha;
+    this.curtain.visible = true;
+    return new Promise((resolve) => {
+      this.ui.tween(
+        seconds,
+        (t) => {
+          if (token === this.fadeToken) this.curtain.alpha = from + (alpha - from) * t;
+        },
+        () => {
+          if (token === this.fadeToken) this.curtain.visible = alpha > 0.001;
+          resolve();
+        },
+      );
+    });
+  }
+
+  private frame = (ticker: Ticker): void => {
+    // Pixi schedules the next frame only after this callback returns: an exception here
+    // would stop the game for good. Report it and keep running instead.
+    try {
+      this.stepFrame(Math.min(ticker.deltaMS, 100) / 1000);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (this.frameErrors.has(message)) return;
+      this.frameErrors.add(message);
+      console.error(error);
+    }
+  };
+
+  private stepFrame(real: number): void {
+    this.ui.update(real);
+    this.overlay?.tick(real);
+    this.debugTick?.(real);
+    const scene = this.scene;
+    if (!scene || this.blocked) return;
+
+    let dt = real;
+    if (this.hitstopLeft > 0) {
+      this.hitstopLeft -= real;
+      scene.frame?.(this.acc / STEP, 0);
+      return;
+    }
+    if (this.slowLeft > 0) {
+      this.slowLeft -= real;
+      dt *= this.slowScale;
+    }
+    this.acc += dt;
+    let steps = 0;
+    while (this.acc >= STEP && steps < 6) {
+      scene.fixedUpdate?.(STEP);
+      this.acc -= STEP;
+      steps++;
+    }
+    if (steps === 6) this.acc = 0;
+    scene.frame?.(this.acc / STEP, real);
+  }
+
+  private onResize = (): void => {
+    // Pixi resizes its renderer a frame later, so read the window directly.
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const scale = Math.min(w / DESIGN.width, h / DESIGN.height);
+    this.view.scale = scale;
+    this.view.x = (w - DESIGN.width * scale) / 2;
+    this.view.y = (h - DESIGN.height * scale) / 2;
+    this.stageRoot.scale.set(scale);
+    this.stageRoot.position.set(this.view.x, this.view.y);
+    this.pixelRatio = Math.min(this.app.renderer.resolution * scale, TIER_CAP[this.tier]);
+    this.assets.setPixelRatio(this.pixelRatio);
+    this.resized.emit('resize', undefined);
+    // Landscape-only: portrait viewports pause behind a rotate hint.
+    const portrait = this.input.portrait;
+    if (portrait && this.scene && !this.rotateHint) {
+      this.rotateHint = new RotateHint(this);
+      this.setOverlay(this.rotateHint);
+    } else if (!portrait && this.rotateHint) {
+      this.rotateHint = null;
+      this.setOverlay(null);
+      // Coming back from a rotation is like returning to the tab: never resume blind.
+      this.scene?.onInterrupt();
+    }
+  };
+
+  private onVisibility = (): void => {
+    if (document.hidden) this.scene?.onInterrupt?.();
+  };
+
+  private onAction = (action: ActionKind): void => {
+    this.audio.unlock();
+    if (this.overlay) {
+      if (this.overlay.action?.(action) === true) return;
+      if (action === 'pause' || action === 'back') this.overlay.close();
+      return;
+    }
+    if (action === 'pause') {
+      if (this.paused) this.resume();
+      // A scene may give the pause key its own meaning (the menu opens settings).
+      else if (this.scene?.action('pause') !== true) this.scene?.onInterrupt?.();
+      return;
+    }
+    if (this.blocked) return;
+    this.scene?.action?.(action);
+  };
+
+  private buildCurtain(): void {
+    const cover = new Graphics().rect(-2400, -2400, DESIGN.width + 4800, DESIGN.height + 4800).fill(CURTAIN_COLOR);
+    // Text-only title: the curtain exists before any texture is loaded.
+    const title = new Text({
+      text: t('app.name'),
+      style: new TextStyle({ fontFamily: CURTAIN_FONT, fontSize: 120, fontWeight: '800', fill: '#ffd423', stroke: { color: '#382033', width: 18, join: 'round' }, letterSpacing: 2, dropShadow: { color: '#120a16', alpha: 0.5, blur: 6, distance: 8, angle: Math.PI / 2 } }),
+      resolution: 2,
+    });
+    title.anchor.set(0.5);
+    title.position.set(960, 520);
+    langChanged.on('change', () => {
+      title.text = t('app.name');
+      if (this.curtainLabel.visible) this.curtainLabel.text = t('boot.loading');
+    });
+    this.curtainLabel.anchor.set(0.5);
+    this.curtainLabel.position.set(960, 632);
+    this.curtain.addChild(cover, title, this.curtainLabel, this.curtainBar);
+    this.assets.events.on('progress', ({ loaded, total }) => this.drawCurtainBar(total > 0 ? loaded / total : 0));
+  }
+
+  private setCurtainLoading(show: boolean): void {
+    this.curtainLabel.visible = show;
+    this.curtainBar.visible = show;
+    if (show) this.curtainLabel.text = t('boot.loading');
+  }
+
+  private drawCurtainBar(ratio: number): void {
+    const width = 520;
+    const x = 960 - width / 2;
+    this.curtainBar.clear().roundRect(x, 684, width, 18, 9).fill({ color: 0x000000, alpha: 0.35 }).roundRect(x, 684, Math.max(18, width * ratio), 18, 9).fill({ color: 0xffc24a });
+  }
+}
