@@ -141,6 +141,34 @@ describe('underwater current', () => {
     expect(target.x).toBe(x);
   });
 
+  it('keeps a missed magnetic pearl clear of a neighbouring coin for a full tide', () => {
+    const gem = pearl(1090, 680);
+    const drifting = coin(1070, 805, 2);
+    const sim = mine([gem, drifting], { gear: { magnet: 1 } });
+    const period = Math.round(TUNING.current.period / STEP);
+    step(sim, period / 4);
+    sim.armMagnet();
+    sim.press();
+    run(sim, () => sim.state !== 'drop');
+    expect(sim.state).toBe('retract');
+    expect(gem.x).toBeLessThan(1090);
+    const resting = [gem.x, gem.y];
+    let minGap = Infinity;
+    let left = Infinity;
+    let right = -Infinity;
+    for (let i = 1; i <= period; i++) {
+      sim.step(STEP);
+      minGap = Math.min(minGap, Math.hypot(gem.x - drifting.x, gem.y - drifting.y) - gem.r - drifting.r);
+      left = Math.min(left, drifting.x);
+      right = Math.max(right, drifting.x);
+      expect([gem.x, gem.y]).toEqual(resting);
+    }
+    expect(left).toBeCloseTo(1070 - TUNING.current.amplitude, 6);
+    expect(right).toBeCloseTo(1070 + TUNING.current.amplitude, 6);
+    expect(minGap).toBeGreaterThanOrEqual(-1e-6);
+    expect(sim.gone.size).toBe(0);
+  });
+
   it('lets a magnet catch an off-axis coin, but not a wooden chest', () => {
     const pick = (item: PlacedItem, magnet: boolean) => {
       const sim = mine([item], { gear: { magnet: 1 } });

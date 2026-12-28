@@ -232,6 +232,8 @@ export class LevelSim {
 
   private readonly drifters = new Map<PlacedItem, { origin: number; travel: number }>();
   private readonly orbits = new Map<PlacedItem, { x: number; y: number; radius: number }>();
+  /** Last safe point for treasure crossing a moving item's track on its way to the jaws. */
+  private readonly magnetFallback = new Map<PlacedItem, { x: number; y: number }>();
   private orbitPhase = 0;
   private currentPhase = 0;
   /** Null outside Volcano. This is the height of the mean lava surface in design coordinates. */
@@ -540,6 +542,7 @@ export class LevelSim {
     }
     if (this.drifters.size) this.moveCoins(dt);
     if (this.orbits.size) this.moveOrbits(dt);
+    if (this.magnetFallback.size) this.settleMagnet();
     this.moveAnimals(dt);
     return events;
   }
@@ -693,7 +696,36 @@ export class LevelSim {
       item.y += (dy / d) * step;
       // A magnet takes the coin off its track, even if another item catches first.
       this.drifters.delete(item);
+      if (this.orbits.size || this.drifters.size) {
+        if (!this.insideTrack(item)) this.magnetFallback.delete(item);
+        else if (!this.magnetFallback.has(item)) this.magnetFallback.set(item, { x: item.px, y: item.py });
+      }
       this.pulled.push(item);
+    }
+  }
+
+  /** Reserve the whole figure-eight disk or horizontal coin segment, not just today's position. */
+  private insideTrack(item: PlacedItem): boolean {
+    for (const [other, orbit] of this.orbits) {
+      if (Math.hypot(item.x - orbit.x, item.y - orbit.y) < item.r + other.r + orbit.radius) return true;
+    }
+    for (const [coin, track] of this.drifters) {
+      const dx = Math.max(0, Math.abs(item.x - track.origin) - track.travel);
+      if (Math.hypot(dx, item.y - coin.y) < item.r + coin.r) return true;
+    }
+    return false;
+  }
+
+  /** Let the jaw finish its swept hit test before settling only the treasure it left behind. */
+  private settleMagnet(): void {
+    for (const [item, safe] of this.magnetFallback) {
+      if (this.state === 'drop' && this.pulled.includes(item)) continue;
+      this.magnetFallback.delete(item);
+      if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+      if (this.insideTrack(item)) {
+        item.x = safe.x;
+        item.y = safe.y;
+      }
     }
   }
 

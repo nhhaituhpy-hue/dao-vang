@@ -277,7 +277,7 @@ public/assets/   GÓI BÀN GIAO hình + âm thanh (xem ASSETS.md) — không s�
 
 Nguyên tắc chính:
 
-- **Mô phỏng bước cố định 1/60 s**, tách khỏi render; render nội suy giữa hai bước. Tốc độ game không phụ thuộc FPS, và toàn bộ luật chơi chạy được trong bài kiểm tra đơn vị.
+- **Mô phỏng bước cố định 1/60 s**, tách khỏi render; render nội suy giữa hai bước. Cả game và bot đều chạy đúng 132 bước mở đầu trước khi tính giờ, kể cả khi một khung hình gộp nhiều bước. Bài Chrome 8-7 phát lại chuỗi thả 3, 64, 234, 313 trên cảnh thật với một hoặc năm bước mỗi khung hình.
 - **Không gian thiết kế 1920×1080**, đặt vừa (letterbox) vào mọi cửa sổ. Canvas có backing store theo thiết bị: 3840×2160 trên màn 4K.
 - **SVG raster đúng kích thước cần dùng** theo `pixelRatio = độ phân giải render × tỉ lệ phóng` (giới hạn theo tầng chất lượng), rồi cắt theo biên hình. Không phóng texture 1× lên 4K.
 - **Ba tầng chất lượng** cao/vừa/thấp: giới hạn pixel 3/1,5/1, tỉ lệ hạt, parallax, glow, rung màn. Tự chọn: điện thoại → vừa, máy ít RAM → thấp. Đổi chất lượng ở menu sẽ nạp lại hình ảnh. Trong màn chơi, độ phân giải canvas và hiệu ứng đổi ngay khi bấm, còn tài nguyên hình ảnh được raster lại ở lần chuyển màn kế tiếp để giữ nguyên lượt kéo.
@@ -322,7 +322,7 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## Phạm vi
 
-Chiến dịch có đủ **56/56 màn chính thức** và đại kết thúc. Chưa triển khai 6 chế độ bổ sung, hệ thống thành tựu hoặc bảng xếp hạng. Tám huy hiệu ở đại kết thúc minh họa từng thế giới. Kho hình và âm thanh dành cho các phần khác vẫn giữ nguyên.
+Chiến dịch có đủ **56/56 màn chính thức** và đại kết thúc. Kinh Điển là một trong sáu chế độ của V2.0. Chưa triển khai năm chế độ còn lại (Đấu Đôi, Đua Thời Gian, Giải Đố, Thử Thách Ngày, Thư Giãn), hệ thống thành tựu hoặc bảng xếp hạng. Tám huy hiệu ở đại kết thúc minh họa từng thế giới. Kho hình và âm thanh dành cho các phần khác vẫn giữ nguyên.
 
 ## Gói tài nguyên
 

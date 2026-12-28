@@ -80,6 +80,77 @@ describe('zero-gravity movement', () => {
     expect(armed.money).toBe(0);
   });
 
+  it('preserves the magnetic path into the jaw even across a future shard position', () => {
+    const gem = placed('amethyst', 1025, 680, 1);
+    const star = shard(875, 650, 2);
+    star.dir = -1;
+    const sim = mine([gem, star], { gear: { magnet: 1 } });
+    const reference = mine([{ ...gem }], { gear: { magnet: 1 } });
+    for (const game of [sim, reference]) {
+      game.armMagnet();
+      game.press();
+    }
+    run(reference, () => {
+      sim.step(STEP);
+      expect([gem.x, gem.y]).toEqual([reference.items[0].x, reference.items[0].y]);
+      return reference.state !== 'drop';
+    });
+    expect(sim.grabbed).toBe(gem);
+    run(sim, () => sim.state === 'swing');
+    expect(sim.money).toBe(gem.def.value);
+  });
+
+  it('8-1: keeps a magnet-shifted gem clear of the entire orbit after the drop', () => {
+    const level = worldLevels('space')[0];
+    const { items } = generateLevel(level, 34101635, 1);
+    const sim = new LevelSim(level, items, { gear: { magnet: 1 } });
+    const gem = items.find((item) => item.uid === 20)!;
+    const star = items.find((item) => item.uid === 7)!;
+    expect(gem.def.tag).toBe('gem');
+    expect(star.kind).toBe('star-shard');
+    sim.clockRunning = false;
+    step(sim, 132);
+    sim.clockRunning = true;
+    step(sim, 190);
+    sim.armMagnet();
+    sim.press();
+    let pulled = false;
+    let tick = 0;
+    while (sim.state === 'drop' && tick < 100) {
+      sim.step(STEP);
+      tick++;
+      if (sim.pulled.includes(gem)) pulled = true;
+    }
+    expect(pulled).toBe(true);
+    expect(sim.state).toBe('grab');
+    expect(sim.grabbed?.uid).toBe(3);
+    expect(sim.heldItems()).not.toContain(gem);
+    const resting = [gem.x, gem.y];
+    const start = [star.x, star.y];
+    const tracks = items.filter((item) => item.kind === 'star-shard' || item.kind === 'meteor');
+    const plain = new LevelSim(level, generateLevel(level, 34101635, 1).items);
+    step(plain, 132 + 190 + tick);
+    let minGap = Infinity;
+    for (let i = 1; i <= orbitTicks; i++) {
+      sim.step(STEP);
+      plain.step(STEP);
+      tick++;
+      for (const moving of tracks) {
+        const gap = Math.hypot(moving.x - gem.x, moving.y - gem.y) - moving.r - gem.r;
+        if (moving === star && tick === 239) expect(gap, 'shard #7 vs gem #20 at tick 239').toBeGreaterThanOrEqual(-1e-6);
+        minGap = Math.min(minGap, gap);
+        const original = plain.items.find((item) => item.uid === moving.uid)!;
+        expect([moving.x, moving.y]).toEqual([original.x, original.y]);
+      }
+      expect([gem.x, gem.y]).toEqual(resting);
+    }
+    expect(minGap).toBeGreaterThanOrEqual(-1e-6);
+    expect(sim.gone.has(gem.uid)).toBe(false);
+    expect(sim.gone.has(star.uid)).toBe(false);
+    expect(star.x).toBeCloseTo(start[0], 6);
+    expect(star.y).toBeCloseTo(start[1], 6);
+  });
+
   it('detaches drifting items destroyed by an unshielded blast, but lets shielded items keep moving', () => {
     for (const shield of [0, 1]) {
       const star = shard(1090, 650, 2);
