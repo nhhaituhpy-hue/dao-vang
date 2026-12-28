@@ -39,6 +39,8 @@ Cần Node 24, Chrome có WebGL phần cứng và Git Bash. Chạy **từng lệ
 | `npm run smoke:public` | Mở đúng `dist/` qua hai đường dẫn cục bộ, thử URL debug, chơi, thoát, hồ sơ, tải PWA, mở lại không mạng; không dùng lệnh debug. |
 | `npm run package:public` | Khi commit sạch và kiểm tra đạt, tạo ZIP, `SHA256SUMS` và `release.json` trong `test-results/releases/`, từ chối ghi đè. Không tự gửi lên dịch vụ bên ngoài. |
 
+Để tái tạo đúng ZIP được kiểm, checkout sạch `afed19bd0a08f79eff6ed33ffb7897f0dc636f0b` với Node 24.18.0. Build public ghi dấu nguồn `test-results/public-build.json` ngoài gói. Công cụ đóng gói kiểm HEAD, trạng thái sạch và hash worker bao phủ mọi tệp. Không sửa dấu nguồn, không chép `dist` cũ qua commit khác. Chỉ `verify:public` không xác nhận nguồn Git. Nếu cần so sánh, dựng ở hai checkout riêng. [SHA-256 và phạm vi đã kiểm](PR-7-RESULTS.md).
+
 Dùng bản QA cho `scripts/perf.mjs`, không dùng `dist`. Đặt `PERF_DIR=test-results/qa-dist`, thêm `PERF_CONFIG=1080p`, `4K` hoặc `mobile` và `PERF_LABEL` riêng. Để yêu cầu chính xác GPU rời, thêm `PERF_REQUIRE_GPU=RTX`; nếu Chrome không cung cấp đúng renderer, ghi bị chặn. Không chỉnh thiết lập hệ điều hành để ép chạy. Độ bền: `PERF_SOAK=1`, mặc định 30 phút; `PERF_MINUTES=60 PERF_HEAP=1` để đo 60 phút và chụp snapshot, thêm `PERF_IDLE=1` để đối chứng menu sau làm nóng trong lượt riêng. Tệp thô nằm ngoài Git. Dùng `node scripts/heap-summary.mjs <nhãn>` sau khi phiên thử đã thoát.
 
 ### Hosting đề xuất — chưa đăng ký hoặc triển khai
