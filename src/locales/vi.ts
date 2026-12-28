@@ -11,7 +11,7 @@ export const vi = {
   'menu.sound': 'Âm thanh',
   'menu.music': 'Nhạc nền',
   'menu.fullscreen': 'Toàn màn hình',
-  'menu.howto': 'Space thả càng · C Chiến dịch · M Chế độ chơi',
+  'menu.howto': 'Space thả càng · C Chiến dịch · M Chế độ chơi · F Hồ sơ',
   'menu.traditional': 'Luật: Cổ điển',
   'menu.modern': 'Luật: Hiện đại',
   'menu.noCombo': 'Chiến dịch: tắt combo và quay chậm',

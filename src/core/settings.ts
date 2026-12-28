@@ -1,6 +1,8 @@
 import type { Quality, Tier } from './quality';
 import { ECONOMY, SHOP_ITEMS } from '../config/shop';
 import { findLevel } from '../config/levels';
+import { ITEMS } from '../config/items';
+import { largestGold } from '../profile/discovery';
 import { Emitter } from './events';
 
 export type { Quality, Tier };
@@ -70,6 +72,13 @@ export interface ArcadeData {
   tickets: (string | null)[];
   daily: { day: string; score: number; streak: number }[];
   bestStreak: number;
+  profile: {
+    skin: string;
+    counts: Record<string, number>;
+    revenue: number;
+    diamonds: number;
+    largestGold: string;
+  };
   feats: {
     revenue: number;
     diamonds: number;
@@ -100,8 +109,15 @@ export interface SaveData {
 export const SAVE_VERSION = 2;
 const KEY = 'dao-vang.save.v1';
 const BACKUP_KEY = `${KEY}.backup`;
+// A manual recovery file, never a source for automatic peak/delta merges.
+export const SAVE_IMPORT_BACKUP_KEY = `${KEY}.before-import`;
+// PR4 tabs rewrite the primary, its backup and the arcade mirror, stripping unknown fields.
+// Once a replacement commits, only this private current slot owns the imported session.
+export const SAVE_IMPORTED_KEY = `${KEY}.imported`;
 // Older v2 tabs reserialize both save slots without fields they don't know.
 const ARCADE_KEY = 'dao-vang.arcade.v1';
+// Unlike the arcade mirror, PR4 writers don't know this collection-only slot.
+const PROFILE_KEY = 'dao-vang.profile.v1';
 
 export function defaultCampaign(): CampaignData {
   return { wallet: ECONOMY.startingPurse, lives: ECONOMY.maxLives, inventory: {}, journeys: 1, revision: 0, runs: {}, journal: [] };
@@ -124,6 +140,49 @@ export function validDay(day: unknown): day is string {
 
 export function validScore(n: unknown): n is number {
   return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 99_999_999;
+}
+
+const SKINS = ['idle', 'cowboy', 'explorer', 'arctic', 'diver', 'astronaut', 'golden', 'jade', 'royal'];
+
+function profile(raw: unknown, revenue: number, diamonds: number): ArcadeData['profile'] {
+  const p = object(raw) ? raw : {};
+  const safe = (n: unknown): n is number => typeof n === 'number' && Number.isSafeInteger(n) && n >= 0;
+  const counts: Record<string, number> = {};
+  if (object(p.counts)) {
+    for (const [id, value] of Object.entries(p.counts)) {
+      if (Object.hasOwn(ITEMS, id) && safe(value)) counts[id] = value;
+    }
+  }
+  return {
+    skin: str(p.skin, SKINS, 'idle'), counts,
+    revenue: safe(p.revenue) ? p.revenue : revenue,
+    diamonds: safe(p.diamonds) ? p.diamonds : diamonds,
+    largestGold: largestGold(counts),
+  };
+}
+
+/** A PR4 writer can advance the board without having seen collection fields. */
+function carryProfile(old: ArcadeData['profile'], board: ArcadeData): void {
+  board.profile = {
+    ...old,
+    revenue: Math.max(old.revenue, board.feats.revenue),
+    diamonds: Math.max(old.diamonds, board.feats.diamonds),
+  };
+}
+
+/** A PR4 flush may have stripped the profile from all three public slots without changing
+ * their revisions. Never recover a newer haul onto an older campaign with an unsettled run. */
+function recoverProfile(text: string, data: SaveData): void {
+  try {
+    const raw: unknown = JSON.parse(text);
+    if (!object(raw) || !object(raw.profile)) return;
+    const valid = (v: unknown, current: number): boolean => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0 && v <= current;
+    if (!valid(raw.campaignRevision, data.campaign.revision) || !valid(raw.arcadeRevision, data.arcade.revision)) return;
+    const clean = profile(raw.profile, 0, 0);
+    if (matchesSaveShape(raw.profile, clean)) carryProfile(clean, data.arcade);
+  } catch {
+    // A malformed collection mirror is never a reason to discard the regular save.
+  }
 }
 
 function arcade(raw: unknown): ArcadeData {
@@ -157,6 +216,8 @@ function arcade(raw: unknown): ArcadeData {
     daily.sort((x, y) => y.day.localeCompare(x.day));
   }
   const versus = slots(a.versus, 2);
+  const revenue = count(f.revenue, 1_000_000);
+  const diamonds = count(f.diamonds, 100);
   return {
     revision: typeof a.revision === 'number' && Number.isSafeInteger(a.revision) && a.revision >= 0 ? a.revision : 0,
     timeAttack: Array.isArray(a.timeAttack) ? a.timeAttack.filter(validScore).sort((x, y) => y - x).slice(0, BOARD_SIZE) : [],
@@ -166,11 +227,12 @@ function arcade(raw: unknown): ArcadeData {
     day, tickets, daily,
     bestStreak: Math.max(daily.length ? count(a.bestStreak, 1_000_000) : 0, ...daily.map((row) => row.streak)),
     feats: {
-      revenue: count(f.revenue, 1_000_000), diamonds: count(f.diamonds, 100), giants: count(f.giants, 50), blasts: count(f.blasts, 50),
+      revenue, diamonds, giants: count(f.giants, 50), blasts: count(f.blasts, 50),
       noMiss: f.noMiss === true, lastSecond: f.lastSecond === true, rare: f.rare === true,
       frugal: f.frugal === true, unhurt: f.unhurt === true,
       frugalNext: next(f.frugalNext), unhurtNext: next(f.unhurtNext),
     },
+    profile: profile(a.profile, revenue, diamonds),
   };
 }
 
@@ -275,6 +337,30 @@ export function sanitizeSave(raw: unknown): SaveData {
 interface Decoded {
   data: SaveData;
   complete: boolean;
+  generation: number;
+  hasRuns: boolean;
+  hasProfile: boolean;
+}
+
+/** Compare against a sanitized, bounded schema, independent of JSON object key order. */
+export function matchesSaveShape(raw: unknown, clean: unknown): boolean {
+  if (raw === clean) return true;
+  if (Array.isArray(clean)) return Array.isArray(raw) && raw.length === clean.length &&
+    clean.every((value, i) => matchesSaveShape(raw[i], value));
+  return object(raw) && object(clean) && Object.keys(raw).length === Object.keys(clean).length &&
+    Object.entries(clean).every(([key, value]) => Object.hasOwn(raw, key) && matchesSaveShape(raw[key], value));
+}
+
+function generationOf(raw: Record<string, unknown>): number {
+  return typeof raw.generation === 'number' && Number.isSafeInteger(raw.generation) && raw.generation > 0 ? raw.generation : 0;
+}
+
+function serialize(data: SaveData, generation: number): string {
+  return JSON.stringify(generation ? { ...data, generation } : data);
+}
+
+function mirrorText(data: SaveData, generation: number): string {
+  return JSON.stringify({ arcade: data.arcade, campaignRevision: data.campaign.revision, generation: generation || undefined });
 }
 
 /**
@@ -283,13 +369,16 @@ interface Decoded {
  * counts as already paid, so migration never grants money a second time. Other versions are
  * left to the backup.
  */
-function decode(text: string | null, fallback?: SaveData | null): Decoded | null {
+function decode(text: string | null, backup?: Decoded | null): Decoded | null {
   if (!text) return null;
   try {
     const raw: unknown = JSON.parse(text);
     if (!object(raw)) return null;
     const version = (raw as { version?: unknown }).version;
     if (version !== 1 && version !== SAVE_VERSION) return null;
+    // A confirmed replacement starts a new lineage. Never merge the old peaks back into it.
+    const generation = generationOf(raw);
+    const fallback = generation === backup?.generation ? backup.data : null;
     const save = raw as unknown as Partial<SaveData>;
     // Partial saves (e.g. a quality preset) are supported, but not a bare version or broken containers.
     const sections = [save.settings, save.stats, save.levels].filter((section) => section !== undefined);
@@ -344,13 +433,18 @@ function decode(text: string | null, fallback?: SaveData | null): Decoded | null
       } else if (useBackup) {
         // Reopening a reservation also rolls back its feats, or recovery would count them twice.
         data.arcade.feats = fallback.arcade.feats;
+        data.arcade.profile = fallback.arcade.profile;
+      } else if (a?.profile === undefined) {
+        carryProfile(fallback.arcade.profile, data.arcade);
       }
       data.tutorialDone ||= fallback.tutorialDone;
       for (const key of Object.keys(data.stats) as (keyof Stats)[]) data.stats[key] = Math.max(data.stats[key], fallback.stats[key]);
     }
     const complete = !!save.settings && !!save.levels && !!save.stats && typeof save.tutorialDone === 'boolean' &&
       (version === 1 ? !fallback : valid && !useBackup && !restoreArcade && (a === undefined || validArcade));
-    return { data, complete };
+    const hasRuns = !!c && c.runs !== undefined && (!object(c.runs) || Object.keys(c.runs).length > 0);
+    const hasProfile = (!!fallback && !!backup?.hasProfile) || (!restoreArcade && !useBackup && a?.profile !== undefined);
+    return { data, complete, generation, hasRuns, hasProfile };
   } catch {
     return null;
   }
@@ -365,6 +459,51 @@ function mergeProgress<K extends string>(
     base[key] = Math.max(base[key], latest[key]);
     local[key] = records.includes(key) ? Math.max(local[key], base[key]) : base[key] + pending;
   }
+}
+
+interface SaveSlots {
+  text: string | null;
+  copy: string | null;
+  mirror: string | null;
+  imported: string | null;
+}
+
+function write(storage: Storage, key: string, value: string): void {
+  storage.setItem(key, value);
+  if (storage.getItem(key) !== value) throw new Error('Save was not persisted');
+}
+
+function restore(storage: Storage, key: string, value: string | null): void {
+  if (storage.getItem(key) === value) return;
+  if (value === null) storage.removeItem(key);
+  else write(storage, key, value);
+}
+
+/** Write through to the normal v2 key for compatibility. The private slot commits last,
+ * including on every subsequent PR5 edit. A failed write must not acknowledge a purchase. */
+function commitImported(storage: Storage, slots: SaveSlots, text: string, newMirror?: string): void {
+  try {
+    write(storage, KEY, text);
+    if (newMirror !== undefined) {
+      write(storage, BACKUP_KEY, text);
+      write(storage, ARCADE_KEY, newMirror);
+    }
+    write(storage, SAVE_IMPORTED_KEY, text);
+  } catch (error) {
+    restore(storage, KEY, slots.text);
+    restore(storage, BACKUP_KEY, slots.copy);
+    restore(storage, ARCADE_KEY, slots.mirror);
+    restore(storage, SAVE_IMPORTED_KEY, slots.imported);
+    throw error;
+  }
+}
+
+/** The private copy must be a complete, unmodified PR5 save, not a partial legacy fallback. */
+function importedSave(text: string | null): Decoded | null {
+  const decoded = decode(text);
+  if (!text || !decoded?.generation || !decoded.complete) return null;
+  const clean = serialize(decoded.data, decoded.generation);
+  return text === clean || matchesSaveShape(JSON.parse(text), JSON.parse(clean)) ? decoded : null;
 }
 
 /** A stalled lock holder must not leave the UI waiting indefinitely. */
@@ -388,18 +527,23 @@ export class SaveStore {
   private base: SaveData;
   private pending = false;
   private readonly shared: boolean;
+  // Captured on boot, not on storage events. In-flight actions belong to that session only.
+  private readonly generation: number;
 
   constructor(private readonly storage: Storage | null = SaveStore.safeStorage()) {
     this.shared = !!storage && typeof window !== 'undefined' && storage === SaveStore.safeStorage();
-    this.data = this.read()?.data ?? sanitizeSave(null);
+    const initial = this.read();
+    this.generation = initial?.generation ?? 0;
+    this.data = initial?.data ?? sanitizeSave(null);
     this.base = structuredClone(this.data);
     if (this.shared) {
       window.addEventListener('storage', (event) => {
-        if (event.storageArea !== storage || event.key !== KEY) return;
+        if (event.storageArea !== storage || (event.key !== KEY && event.key !== SAVE_IMPORTED_KEY)) return;
         // A queued event may be older than our own last write. Read the current value, never echo it.
-        const latest = this.read()?.data;
-        if (latest) {
-          this.merge(latest);
+        const latest = this.read();
+        if (latest?.data) {
+          if (latest.generation === this.generation) this.merge(latest.data);
+          else this.adopt(latest.data);
           this.notify();
         }
       });
@@ -463,6 +607,44 @@ export class SaveStore {
     });
   }
 
+  /** Read-only unless the caller supplies a confirmed replacement. Unlike apply(), this must
+   * neither rebase a stale tab nor flush pending changes while showing a preview. */
+  transfer<T>(inspect: (current: SaveData, stamp: string) => { result: T; replacement?: SaveData } | null): Promise<T | null> {
+    return new Promise((resolve) => {
+      this.exclusive(() => {
+        try {
+          const latest = this.read();
+          if (!this.storage || !latest || latest.generation !== this.generation || latest.hasRuns ||
+            Object.keys(this.campaign.runs).length || (!latest.data && [latest.text, latest.copy, latest.mirror].some((s) => s !== null)) ||
+            !matchesSaveShape(this.base, latest.data ?? DEFAULT_SAVE)) return resolve(null);
+          const archive = this.storage.getItem(SAVE_IMPORT_BACKUP_KEY);
+          const stamp = JSON.stringify([latest.text, latest.copy, latest.mirror, latest.imported, latest.collection, archive, this.data]);
+          const proposal = inspect(structuredClone(this.data), stamp);
+          if (!proposal) return resolve(null);
+          if (proposal.replacement) {
+            const next = structuredClone(proposal.replacement);
+            const generation = this.generation + 1;
+            if (!Number.isSafeInteger(generation)) return resolve(null);
+            write(this.storage, SAVE_IMPORT_BACKUP_KEY, JSON.stringify(this.data));
+            try {
+              commitImported(this.storage, latest, serialize(next, generation), mirrorText(next, generation));
+            } catch {
+              if (this.storage.getItem(KEY) === latest.text && this.storage.getItem(SAVE_IMPORTED_KEY) === latest.imported) {
+                restore(this.storage, SAVE_IMPORT_BACKUP_KEY, archive);
+              }
+              return resolve(null);
+            }
+            this.adopt(next);
+            this.notify();
+          }
+          resolve(proposal.result);
+        } catch {
+          resolve(null);
+        }
+      }, () => resolve(null));
+    });
+  }
+
   /** Only for non-shared, synchronous stores. Browser localStorage always needs a lock. */
   transactSync<T>(fn: (data: SaveData) => T): T | null {
     return this.shared ? null : this.apply(fn);
@@ -471,7 +653,7 @@ export class SaveStore {
   private apply<T>(fn?: (data: SaveData) => T): T | null {
     if (!this.storage) return null;
     const latest = this.read();
-    if (!latest) return null;
+    if (!latest || latest.generation !== this.generation) return null;
     if (latest.data) this.merge(latest.data);
     else if (this.base.campaign.revision !== 0 || this.base.arcade.revision !== 0) return null;
     // Snapshot *after* merging: a failed purchase must not resurrect this tab's old balance.
@@ -484,18 +666,27 @@ export class SaveStore {
         this.data.arcade.revision = snapshot.arcade.revision + 1;
         if (!Number.isSafeInteger(this.data.arcade.revision)) throw new Error('Arcade revision exhausted');
       }
-      const text = JSON.stringify(this.data);
-      if (!fn || text !== JSON.stringify(snapshot)) {
+      const text = serialize(this.data, this.generation);
+      if (!fn || text !== serialize(snapshot, this.generation)) {
         const base = structuredClone(this.data);
-        this.storage.setItem(KEY, text);
-        if (this.storage.getItem(KEY) !== text) throw new Error('Save was not persisted');
+        if (this.generation) commitImported(this.storage, latest, text);
+        else write(this.storage, KEY, text);
         this.base = base;
         // Mirror only after the primary commit succeeds. Never restore money or open runs from this key.
         if (base.arcade.revision > 0) {
           try {
-            this.storage.setItem(ARCADE_KEY, JSON.stringify({ arcade: base.arcade, campaignRevision: base.campaign.revision }));
+            this.storage.setItem(ARCADE_KEY, mirrorText(base, this.generation));
           } catch {
             // Under quota pressure the regular primary and backup still take precedence.
+          }
+        }
+        if (!this.generation && base.arcade.revision > 0) {
+          try {
+            this.storage.setItem(PROFILE_KEY, JSON.stringify({
+              profile: base.arcade.profile, arcadeRevision: base.arcade.revision, campaignRevision: base.campaign.revision,
+            }));
+          } catch {
+            // A missing auxiliary mirror must not undo an accepted campaign transaction.
           }
         }
         // Rotate only a complete, validated copy. A bad backup is repaired after the primary succeeds.
@@ -536,6 +727,12 @@ export class SaveStore {
     return this.data.levels[id];
   }
 
+  private adopt(data: SaveData): void {
+    this.base = structuredClone(data);
+    const settings = Object.assign(this.settings, data.settings);
+    Object.assign(this.data, data, { settings });
+  }
+
   private merge(latest: SaveData): void {
     const { data, base } = this;
     // Preserve references held by the UI and adopt only settings not edited in this tab.
@@ -558,36 +755,75 @@ export class SaveStore {
   }
 
   /** A failed read is not an empty store: never overwrite an unreadable save from stale memory. */
-  private read(): { data: SaveData | null; previous: string | null; goodBackup: boolean } | null {
+  private read() {
     try {
       const text = this.storage?.getItem(KEY) ?? null;
-      const backup = decode(this.storage?.getItem(BACKUP_KEY) ?? null);
-      const primary = decode(text, backup?.data);
-      const data = primary?.data ?? backup?.data ?? null;
-      if (data) {
-        const mirror = this.storage?.getItem(ARCADE_KEY);
-        if (mirror) {
-          try {
-            const saved: unknown = JSON.parse(mirror);
-            if (object(saved) && object(saved.arcade) && Number.isSafeInteger(saved.campaignRevision)) {
-              const board = arcade(saved.arcade);
-              if (board.revision > data.arcade.revision && JSON.stringify(board) === JSON.stringify(saved.arcade)) {
+      const copy = this.storage?.getItem(BACKUP_KEY) ?? null;
+      const mirror = this.storage?.getItem(ARCADE_KEY) ?? null;
+      const imported = this.storage?.getItem(SAVE_IMPORTED_KEY) ?? null;
+      const collection = imported === null ? this.storage?.getItem(PROFILE_KEY) ?? null : null;
+      const slots = { text, copy, mirror, imported, collection };
+      // An old tab may rewrite all three public slots, even twice before this tab wakes.
+      // Never let those writes replace the authoritative economy, campaign runs or collection.
+      const protectedSave = importedSave(imported);
+      const backup = imported === null ? decode(copy) : null;
+      const primary = decode(text, backup?.generation ? null : backup);
+      if (imported !== null || primary?.generation) {
+        const owned = protectedSave ?? importedSave(text);
+        if (!owned) return null; // Corrupt private copy and no independent current primary.
+        const { data, generation } = owned;
+        const hasRuns = owned.hasRuns || (primary?.generation === 0 && primary.hasRuns);
+        if (primary?.generation === 0 && primary.data.arcade.revision > data.arcade.revision) {
+          const old = primary.data.arcade;
+          const board = data.arcade;
+          // Only count newly spent attempts. Never adopt a ticket id, score or record from PR4.
+          if (old.day > board.day) {
+            board.day = old.day;
+            board.tickets = old.tickets.map(() => null);
+          } else if (old.day === board.day) {
+            for (const [i, ticket] of old.tickets.entries()) {
+              if (board.tickets[i] !== ticket) board.tickets[i] = null;
+            }
+          }
+        }
+        return { ...slots, data, generation, hasRuns, previous: serialize(data, generation), goodBackup: false };
+      }
+      // Never infer ownership of an imported session from a rotating backup. If the private
+      // current slot vanished and a legacy tab wrote over the primary, refuse to write.
+      if (backup?.generation) return null;
+      const current = primary ?? backup;
+      const data = current?.data ?? null;
+      let hasProfile = !!current?.hasProfile;
+      if (data && mirror) {
+        try {
+          const saved: unknown = JSON.parse(mirror);
+          if (object(saved) && object(saved.arcade) && Number.isSafeInteger(saved.campaignRevision)) {
+            const board = arcade(saved.arcade);
+            // PR4 mirrors predate profile. Validate all the original fields, not JSON key order.
+            const candidate = saved.arcade.profile === undefined ? { ...saved.arcade, profile: board.profile } : saved.arcade;
+            if (!generationOf(saved) && matchesSaveShape(candidate, board)) {
+              if (board.revision > data.arcade.revision) {
+                if (saved.arcade.profile === undefined) carryProfile(data.arcade.profile, board);
+                else if (Number(saved.campaignRevision) <= data.campaign.revision) hasProfile = true;
                 // A restored campaign may still own a ticket whose feats were already recorded.
-                if (Number(saved.campaignRevision) > data.campaign.revision) board.feats = data.arcade.feats;
-                else if (saved.campaignRevision !== data.campaign.revision) {
+                if (Number(saved.campaignRevision) > data.campaign.revision) {
+                  board.feats = data.arcade.feats;
+                  board.profile = data.arcade.profile;
+                } else if (saved.campaignRevision !== data.campaign.revision) {
                   board.feats.frugalNext = '';
                   board.feats.unhurtNext = '';
                 }
                 data.arcade = board;
               }
             }
-          } catch {
-            // A malformed mirror is never a reason to reject an otherwise valid campaign.
           }
+        } catch {
+          // A malformed mirror is never a reason to reject an otherwise valid campaign.
         }
       }
+      if (data && collection && !hasProfile) recoverProfile(collection, data);
       return {
-        data,
+        ...slots, data, generation: 0, hasRuns: current?.hasRuns,
         previous: primary?.complete ? text : null,
         goodBackup: !!backup?.complete,
       };

@@ -13,6 +13,7 @@ export interface SceneRouter {
   boot(): Promise<void>;
   menu(): Promise<void>;
   modes(): Promise<void>;
+  profile(): Promise<void>;
   solo(config: SoloRequest): Promise<void>;
   versus(config: VersusConfig): Promise<void>;
   game(levelId?: string): Promise<void>;

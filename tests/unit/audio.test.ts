@@ -5,6 +5,7 @@ import { AssetStore, type Manifest } from '../../src/core/assets';
 import { AudioEngine } from '../../src/core/audio';
 import type { Game } from '../../src/core/Game';
 import { Input } from '../../src/core/input';
+import { SaveStore } from '../../src/core/settings';
 import { GameScene } from '../../src/presentation/GameScene';
 
 vi.mock('pixi.js', () => ({ Container: class {} }));
@@ -45,7 +46,7 @@ describe('game audio', () => {
     const { assets, audio, ctx } = setup();
     // Exercise the scene's actual preload and frame paths without rendering textures.
     Object.assign(assets, { load: vi.fn(), getLayer: vi.fn(), layer: vi.fn() });
-    const scene = new GameScene({ assets, audio } as Game);
+    const scene = new GameScene({ assets, audio, save: new SaveStore(null) } as Game);
     await scene.preload();
     audio.unlock();
     const sim = { pulled: [], state: 'pull', grabbed: { def: { tag: 'gold' } }, pullingHeavy: false };

@@ -13,6 +13,7 @@ import { lerp } from '../gameplay/geometry';
 import { formatMoney, getLang, t } from '../core/i18n';
 import type { SoloRun } from '../modes/solo';
 import { achievements } from '../modes/records';
+import { RunDiscovery } from '../profile/discovery';
 import { SoloResultOverlay, saveSoloScore, SOLO_RESULT_TARGETS } from '../scenes/SoloResultOverlay';
 import { ease } from '../core/tasks';
 import { WorldBackground } from './WorldBackground';
@@ -21,7 +22,7 @@ import { LAVA_TARGETS, LavaView } from './LavaView';
 import { JungleLights } from './JungleLights';
 import { BUBBLE_TARGET, OceanBubbles } from './OceanBubbles';
 import { RIG_TARGETS, RigView } from './RigView';
-import { MINER_TARGETS, MinerView, type Pose } from './MinerView';
+import { loadMinerSkin, MINER_TARGETS, MinerView, type Pose } from './MinerView';
 import { FX_TEXTURES, Effects } from './Effects';
 import { ItemLayer, type Reveal } from './ItemLayer';
 import { HUD_TARGETS, Hud } from './Hud';
@@ -95,6 +96,7 @@ export class GameScene extends Scene {
   private warnedLava = false;
   private ambienceId: string | null = null;
   private rig!: RigView;
+  private skin = 'idle';
   private miner!: MinerView;
   private items!: ItemLayer;
   private fx!: Effects;
@@ -116,6 +118,7 @@ export class GameScene extends Scene {
   private pointer = { x: 960, y: 540 };
   private leaving = false;
   private readonly feats = { diamonds: 0, giants: 0, blasts: 0, noMiss: false, lastSecond: false, rare: false };
+  private readonly discovery = new RunDiscovery();
 
   constructor(game: Game, levelId = SAMPLE_LEVEL.id, private readonly run?: Extract<BeginResult, { ok: true }>, readonly solo?: SoloRun) {
     super(game);
@@ -157,6 +160,7 @@ export class GameScene extends Scene {
       ...ItemLayer.targets(this.sim.items), ...(this.solo ? SOLO_RESULT_TARGETS : []),
     ];
     await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
+    this.skin = await loadMinerSkin(this.game);
     this.layers = world.layers.map((id) => game.assets.layer(id));
     const cues = [...CORE_EVENTS];
     if (world.id === 'ice') cues.push('ice.break', 'ice.crunch');
@@ -191,7 +195,7 @@ export class GameScene extends Scene {
     this.items = new ItemLayer(game, this.fx, sim.items, null, sim.gear.xray ? reveal : null);
     this.guide = new AimGuide();
     this.rig = new RigView(game);
-    this.miner = new MinerView(game);
+    this.miner = new MinerView(game, this.skin);
     this.world.addChild(tap, this.bg);
     if (this.level.world === 'desert') {
       this.wind = new DesertWind(game);
@@ -450,6 +454,7 @@ export class GameScene extends Scene {
   }
 
   private handle(events: SimEvent[]): void {
+    if (this.run && !this.solo && !this.level.hidden) this.discovery.observe(events);
     let thawSound = false;
     for (const event of events) {
       switch (event.type) {
@@ -860,7 +865,9 @@ export class GameScene extends Scene {
       return;
     }
     this.feats.noMiss = this.sim.grabs > 0 && this.sim.successfulDrops === this.sim.grabs;
-    const settling = this.run ? game.campaign.settle({ result, money: this.sim.money, stars, left: this.leftover(), feats: this.feats }) : Promise.resolve(null);
+    const settling = this.run && !this.level.hidden ? game.campaign.settle({
+      result, money: this.sim.money, stars, left: this.leftover(), feats: this.feats, counts: this.discovery.counts,
+    }) : Promise.resolve(null);
     const [report] = await Promise.all([settling, wait]);
     if (this.leaving || game.scene !== this) return;
     if (result === 'lose' && report && report.kind === 'lose' && report.livesAfter <= 0) {

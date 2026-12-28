@@ -1,4 +1,5 @@
 import { CanvasSource, Texture } from 'pixi.js';
+import { composeCostume } from '../presentation/costume';
 import { Emitter } from './events';
 
 /** Entries of public/assets/manifest.json (the handoff contract, see ASSETS.md). */
@@ -64,6 +65,14 @@ export interface LayerTexture {
   scale: number;
 }
 
+interface CostumeBatch {
+  skin: string;
+  scale: number;
+  textures: Map<string, Texture>;
+  pending: Map<string, Promise<void>>;
+  fallback?: Promise<Texture>;
+}
+
 /** Either an asset id (native size x pixel ratio) or [id, display width in design units]. */
 export type LoadTarget = string | readonly [string, number];
 
@@ -95,6 +104,7 @@ export class AssetStore {
   private readonly svgText = new Map<string, Promise<string>>();
   private readonly cache = new Map<string, Texture>();
   private readonly layers = new Map<string, LayerTexture>();
+  private costume: CostumeBatch | null = null;
   private active = 0;
   private readonly waiting: (() => void)[] = [];
   private loaded = 0;
@@ -176,11 +186,65 @@ export class AssetStore {
       if (again) return again;
       const w = Math.max(1, Math.round(image.width * scale));
       const h = Math.max(1, Math.round(image.height * scale));
-      const canvas = image.path.endsWith('.svg') ? await this.rasterSvg(id, image, w, h) : await this.rasterBitmap(image, w, h);
+      const canvas = image.path.endsWith('.svg') ? await this.rasterSvg(await this.svgSource(id), w, h) : await this.rasterBitmap(image, w, h);
       const texture = this.fromCanvas(canvas, true);
       this.cache.set(key, texture);
       return texture;
     });
+  }
+
+  /** Preload after detaching the previous miner. An empty pose list releases its costume. */
+  async loadCostume(skin: string, poses: readonly string[], width: number): Promise<void> {
+    if (!poses.length) {
+      this.clearCostume();
+      return;
+    }
+    const id = `miner/miner-${skin}`;
+    const image = this.image(id);
+    const scale = this.rasterScale(width, image.width);
+    if (this.costume?.skin !== skin || this.costume.scale !== scale) {
+      this.clearCostume();
+      this.costume = { skin, scale, textures: new Map(), pending: new Map() };
+    }
+    const batch = this.costume;
+    const w = Math.round(image.width * scale);
+    const h = Math.round(image.height * scale);
+    await Promise.all(poses.map((pose) => {
+      if (batch.textures.has(pose)) return;
+      const pending = batch.pending.get(pose);
+      if (pending) return pending;
+      const task = this.lane(async () => {
+        if (this.costume !== batch) return;
+        const [suit, frame] = await Promise.all([this.svgSource(id), this.svgSource(`miner/miner-${pose}`)]);
+        if (this.costume !== batch) return;
+        const canvas = await this.rasterSvg(composeCostume(skin, pose, suit, frame), w, h);
+        if (this.costume === batch) batch.textures.set(pose, this.fromCanvas(canvas, true));
+      }).catch(async () => {
+        // Outside the lane: get() needs a lane of its own. Never borrow the default miner.
+        if (this.costume !== batch) return;
+        batch.fallback ??= this.get(id, width).catch((error) => {
+          batch.fallback = undefined;
+          throw error;
+        });
+        await batch.fallback;
+      }).finally(() => batch.pending.delete(pose));
+      batch.pending.set(pose, task);
+      return task;
+    }));
+  }
+
+  /** Like texture(), keep the previous scale usable until the next scene preload. */
+  costumeTexture(skin: string, pose: string, width: number): Texture {
+    const batch = this.costume;
+    const texture = batch?.skin === skin ? batch.textures.get(pose) : undefined;
+    return texture ?? this.texture(`miner/miner-${skin}`, width);
+  }
+
+  private clearCostume(): void {
+    // Static fallback textures belong to the regular cache, also used by skin previews.
+    if (!this.costume) return;
+    for (const texture of this.costume.textures.values()) texture.destroy(true);
+    this.costume = null;
   }
 
   /** A world layer at stage resolution, cropped to its ink to save memory. */
@@ -204,7 +268,7 @@ export class AssetStore {
       if (again) return again;
       const w = Math.round(image.width * scale);
       const h = Math.round(image.height * scale);
-      const full = await this.rasterSvg(id, image, w, h);
+      const full = await this.rasterSvg(await this.svgSource(id), w, h);
       const { canvas, x, y } = trimCanvas(full);
       // Layers are drawn 1:1, so mipmaps would only cost memory (about a third more).
       const layer: LayerTexture = { texture: this.fromCanvas(canvas, false), x: x / scale, y: y / scale, w: canvas.width / scale, h: canvas.height / scale, scale };
@@ -246,6 +310,7 @@ export class AssetStore {
 
   /** Frees every texture. Call before re-rasterizing at another pixel ratio. */
   dispose(): void {
+    this.clearCostume();
     for (const texture of this.cache.values()) texture.destroy(true);
     for (const layer of this.layers.values()) layer.texture.destroy(true);
     this.cache.clear();
@@ -253,7 +318,7 @@ export class AssetStore {
   }
 
   get textureCount(): number {
-    return this.cache.size + this.layers.size;
+    return this.cache.size + this.layers.size + (this.costume?.textures.size ?? 0);
   }
 
   private async lane<T>(fn: () => Promise<T>): Promise<T> {
@@ -272,9 +337,10 @@ export class AssetStore {
     return new Texture({ source });
   }
 
-  private async rasterSvg(id: string, image: ManifestImage, w: number, h: number): Promise<HTMLCanvasElement> {
+  private svgSource(id: string): Promise<string> {
     let text = this.svgText.get(id);
     if (!text) {
+      const image = this.image(id);
       text = fetch(this.url(image.path)).then(async (response) => {
         if (!response.ok) throw new Error(`${image.path}: HTTP ${response.status}`);
         return response.text();
@@ -285,8 +351,12 @@ export class AssetStore {
         if (this.svgText.get(id) === text) this.svgText.delete(id);
       });
     }
+    return text;
+  }
+
+  private async rasterSvg(text: string, w: number, h: number): Promise<HTMLCanvasElement> {
     // Give the root element the target pixel size so the browser renders the vectors at that resolution.
-    const sized = (await text).replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`));
+    const sized = text.replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`));
     const blobUrl = URL.createObjectURL(new Blob([sized], { type: 'image/svg+xml;charset=utf-8' }));
     try {
       const decoded = await loadImage(blobUrl);

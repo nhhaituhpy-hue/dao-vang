@@ -2,6 +2,7 @@ import { CAMPAIGN_LEVELS, findLevel, nextLevel, WORLDS, worldLevels, type LevelP
 import { ACTIVE_ITEMS, ECONOMY, PASSIVE_ITEMS, SHOP_ITEMS, shopItem, type PassiveItemId, type ShopItemDef } from '../config/shop';
 import type { Loadout } from '../gameplay/level';
 import type { SaveData } from '../core/settings';
+import { largestGold } from '../profile/discovery';
 
 /**
  * Campaign rules as pure functions over a save. Every function here runs inside one
@@ -171,7 +172,33 @@ export interface RunOutcome {
   stars: number;
   /** Active items still unused when the level ended. */
   left: Carried;
+  /** Sparse, per-kind discoveries. Older checkpoints have no collection report. */
+  counts?: Record<string, number>;
   feats?: { diamonds: number; giants: number; blasts: number; noMiss: boolean; lastSecond: boolean; rare: boolean };
+}
+
+/** Snapshot only possible discoveries. An invalid report must not invalidate the haul. */
+export function runCounts(raw: unknown, level: LevelPreset | undefined): RunOutcome['counts'] {
+  if (!level || !raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const counts: Record<string, number> = {};
+  for (const [kind, n] of Object.entries(raw)) {
+    if (!Object.hasOwn(level.counts, kind) || !Number.isSafeInteger(n) || n <= 0 || n > level.counts[kind]) return undefined;
+    counts[kind] = n;
+  }
+  return counts;
+}
+
+function recordCollection(data: SaveData, level: LevelPreset, outcome: RunOutcome): void {
+  const profile = data.arcade.profile;
+  // Gross haul includes losses and replays, independently of the capped achievement and wallet.
+  if (outcome.money <= 99_999_999) profile.revenue = Math.min(Number.MAX_SAFE_INTEGER, profile.revenue + Math.round(outcome.money));
+  const counts = runCounts(outcome.counts, level);
+  if (!counts) return;
+  for (const [kind, n] of Object.entries(counts)) {
+    profile.counts[kind] = Math.min(Number.MAX_SAFE_INTEGER, (profile.counts[kind] ?? 0) + n);
+    if (kind.startsWith('diamond')) profile.diamonds = Math.min(Number.MAX_SAFE_INTEGER, profile.diamonds + n);
+  }
+  profile.largestGold = largestGold(profile.counts);
 }
 
 /** Session checkpoints are untrusted. Ignore a bad report without discarding the actual result. */
@@ -208,6 +235,11 @@ function recordFeats(data: SaveData, level: LevelPreset, outcome: RunOutcome, dy
   if (report.diamonds > (c.diamond ?? 0) + (c['diamond-pink'] ?? 0) + (c['diamond-black'] ?? 0) ||
     report.giants > (c['gold-giant'] ?? 0) || report.blasts > (level.dynamites ?? 0) + dynamite + bags ||
     (report.rare && !bags)) return;
+  // PR4 checkpoints only knew the total. Never infer kinds or add both reports.
+  if (outcome.counts === undefined) {
+    const profile = data.arcade.profile;
+    profile.diamonds = Math.min(Number.MAX_SAFE_INTEGER, profile.diamonds + report.diamonds);
+  }
   f.diamonds = Math.min(100, f.diamonds + report.diamonds);
   f.giants = Math.min(50, f.giants + report.giants);
   f.blasts = Math.min(50, f.blasts + report.blasts);
@@ -264,8 +296,8 @@ function putBack(data: SaveData, reserved: Record<string, number>, left: Carried
 /**
  * Close an attempt exactly once (the run id is journaled).
  *
- * - Win: the purse receives what has not been paid for this level yet: the whole haul on the
- *   first clear, only the improvement over it on a replay. Losing pays nothing.
+ * - Win: credit the first clear or the improvement on a replay, up to the wallet limit.
+ *   Losing pays nothing.
  * - Lose, or abandoning after the first drop: one life.
  * - Only unused carried items return to the bag, including on abandonment.
  */
@@ -277,7 +309,8 @@ export function settleRun(data: SaveData, ticket: RunTicket, outcome: RunOutcome
   if (!Object.hasOwn(campaign.runs, ticket.runId)) return { kind: 'duplicate' };
   const run = campaign.runs[ticket.runId];
   if (run.levelId !== ticket.levelId) return { kind: 'ignored' };
-  if (!('abandon' in outcome) && (!Number.isFinite(outcome.money) || outcome.money < 0 ||
+  if (!('abandon' in outcome) && ((outcome.result !== 'win' && outcome.result !== 'lose') ||
+    !Number.isFinite(outcome.money) || outcome.money < 0 ||
     !Number.isInteger(outcome.stars) || outcome.stars < 0 || outcome.stars > 3)) return { kind: 'ignored' };
   delete campaign.runs[ticket.runId];
   recordTransaction(data, ticket.runId);
@@ -291,6 +324,7 @@ export function settleRun(data: SaveData, ticket: RunTicket, outcome: RunOutcome
     return { kind: 'abandon', livesBefore, livesAfter: campaign.lives };
   }
 
+  recordCollection(data, level, outcome);
   recordFeats(data, level, outcome, run.inventory.dynamite ?? 0);
   const record = data.levels[ticket.levelId] ?? (data.levels[ticket.levelId] = { bestMoney: 0, bestStars: 0, plays: 0, wins: 0, rewarded: 0 });
   const wasCleared = record.wins > 0;
@@ -301,9 +335,11 @@ export function settleRun(data: SaveData, ticket: RunTicket, outcome: RunOutcome
   let worldCompleteNow = false;
 
   if (outcome.result === 'win') {
-    reward = Math.max(0, Math.round(outcome.money) - record.rewarded);
+    // Track the full score even when the wallet is full: overflow cannot be earned on replay.
+    const improvement = Math.max(0, Math.round(outcome.money) - record.rewarded);
+    reward = Math.min(improvement, 99_999_999 - walletBefore);
     campaign.wallet += reward;
-    record.rewarded += reward;
+    record.rewarded += improvement;
     record.wins++;
     record.bestStars = Math.max(record.bestStars, outcome.stars);
     const next = nextLevel(ticket.levelId);

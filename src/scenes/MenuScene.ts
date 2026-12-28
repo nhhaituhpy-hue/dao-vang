@@ -11,7 +11,7 @@ import { formatMoney, getLang, langChanged, starString, t } from '../core/i18n';
 import { toggleFullscreen } from '../core/fullscreen';
 import { WorldBackground } from '../presentation/WorldBackground';
 import { RIG_TARGETS, RigView } from '../presentation/RigView';
-import { MINER_WIDTH, MinerView, type Pose } from '../presentation/MinerView';
+import { loadMinerSkin, MINER_WIDTH, MinerView, type Pose } from '../presentation/MinerView';
 import { FX_TEXTURES, Effects } from '../presentation/Effects';
 import { ItemLayer } from '../presentation/ItemLayer';
 import { WALLET_TARGETS, WalletBadge } from '../ui/WalletBadge';
@@ -44,7 +44,7 @@ export const MENU_TARGETS: (string | readonly [string, number])[] = [
   sized('ui/round-mint', ROUND),
   sized('ui/round-slate', ROUND),
   sized('ui/round-honey', ROUND),
-  sized('ui/icon-settings', ICON),
+  sized('ui/icon-profile', ICON), sized('ui/icon-settings', ICON),
   sized('ui/icon-sound', ICON),
   sized('ui/icon-mute', ICON),
   sized('ui/icon-music', ICON),
@@ -60,6 +60,7 @@ export const MENU_TARGETS: (string | readonly [string, number])[] = [
 export class MenuScene extends Scene {
   readonly id = 'menu';
   private sim!: LevelSim;
+  private skin = 'idle';
   private layers: LayerTexture[] = [];
   private bg!: WorldBackground;
   private rig!: RigView;
@@ -91,6 +92,7 @@ export class MenuScene extends Scene {
     this.sim.clockRunning = false;
     const targets: LoadTarget[] = [...MENU_TARGETS, ...ItemLayer.targets(generated.items)];
     await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
+    this.skin = await loadMinerSkin(game, MENU_POSES);
     this.layers = world.layers.map((id) => game.assets.layer(id));
     await game.audio.preload(['music/menu', ...UI_EVENTS.flatMap((event) => game.audio.idsFor(event))]);
   }
@@ -106,7 +108,7 @@ export class MenuScene extends Scene {
     this.fx = new Effects(game);
     this.items = new ItemLayer(game, this.fx, this.sim.items, { x: 520, y: 290, w: 880, h: 640 });
     this.rig = new RigView(game);
-    this.miner = new MinerView(game);
+    this.miner = new MinerView(game, this.skin);
     this.addChild(tap, this.bg, this.items, this.rig, this.miner, this.fx);
 
     this.logo = new Container();
@@ -140,6 +142,9 @@ export class MenuScene extends Scene {
     this.refreshRecord();
 
     const y = 92;
+    const profile = new Button(game, { skin: 'honey', round: true, width: ROUND, icon: 'ui/icon-profile', iconSize: ICON, onPress: () => void game.scenes.profile() });
+    profile.position.set(1328, y);
+    this.addChild(profile);
     const settingsButton = new Button(game, { skin: 'violet', round: true, width: ROUND, icon: 'ui/icon-settings', iconSize: ICON, onPress: () => game.setOverlay(new SettingsOverlay(game, () => game.setOverlay(null))) });
     settingsButton.position.set(1456, y);
     this.musicButton = new Button(game, { skin: 'slate', round: true, width: ROUND, icon: 'ui/icon-music', iconSize: ICON, onPress: () => this.toggleMusic() });
@@ -203,6 +208,10 @@ export class MenuScene extends Scene {
   override action(kind: ActionKind): boolean {
     if (kind === 'drop' || kind === 'confirm') {
       this.play();
+      return true;
+    }
+    if (kind === 'profile') {
+      void this.game.scenes.profile();
       return true;
     }
     if (kind === 'magnet') {
