@@ -16,6 +16,7 @@ import { setLang, t, langChanged } from './i18n';
 import { Campaign } from '../campaign/Campaign';
 import { Tasks, ease } from './tasks';
 import { installDebug } from './debug';
+import { compactBatchSlots, registerRendererGc } from './rendererGc';
 import type { SceneRouter } from './router';
 import { RotateHint } from '../scenes/RotateHint';
 
@@ -86,7 +87,7 @@ export class Game {
   private readonly frameErrors = new Set<string>();
 
   private constructor() {
-    this.debug = new URLSearchParams(window.location.search).get('debug') === '1';
+    this.debug = __QA__ && new URLSearchParams(window.location.search).get('debug') === '1';
     this.tier = resolveTier(this.save.settings.quality);
     this.effects = TIER_EFFECTS[this.tier];
     this.curtainLabel = new Text({ text: '', style: new TextStyle({ fontFamily: CURTAIN_FONT, fontSize: 40, fontWeight: '700', fill: '#ffe7c4', letterSpacing: 1 }), resolution: 2 });
@@ -122,6 +123,7 @@ export class Game {
       preference: 'webgl',
       hello: false,
     });
+    registerRendererGc(this.app.renderer);
     const host = document.getElementById('app');
     if (!host) throw new Error('Missing #app host element');
     host.appendChild(this.app.canvas);
@@ -151,7 +153,7 @@ export class Game {
     window.addEventListener('blur', () => {
       if (!this.overlay) this.scene?.onInterrupt();
     });
-    if (this.debug) this.debugTick = installDebug(this);
+    if (__QA__ && this.debug) this.debugTick = installDebug(this);
     this.onResize();
   }
 
@@ -176,6 +178,7 @@ export class Game {
     if (old) {
       old.removeFromParent();
       old.dispose();
+      compactBatchSlots(this.app.renderer);
     }
     this.paused = false;
     this.acc = 0;
@@ -373,7 +376,7 @@ export class Game {
   private stepFrame(real: number): void {
     this.ui.update(real);
     this.overlay?.tick(real);
-    this.debugTick?.(real);
+    if (__QA__) this.debugTick?.(real);
     const scene = this.scene;
     if (!scene || this.blocked) return;
 

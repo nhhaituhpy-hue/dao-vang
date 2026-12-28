@@ -265,7 +265,7 @@ export class AssetStore {
     const world = this.manifest?.worlds.find((entry) => entry.layers.includes(id));
     for (const [key, layer] of this.layers) {
       if (layer.scale === scale && world?.layers.includes(key)) continue;
-      layer.texture.destroy(true);
+      if (!layer.texture.destroyed) layer.texture.destroy(true);
       this.layers.delete(key);
     }
     const group = this.layerGroup;
@@ -280,8 +280,25 @@ export class AssetStore {
       // Layers are drawn 1:1, so mipmaps would only cost memory (about a third more).
       const layer: LayerTexture = { texture: this.fromCanvas(canvas, false), x: x / scale, y: y / scale, w: canvas.width / scale, h: canvas.height / scale, scale };
       this.layers.set(id, layer);
-      return layer;
+      if (world && (id === world.layers[3] || id === world.layers[4])) this.mergeGround(world);
+      return this.layers.get(id)!;
     });
+  }
+
+  /** Strata and geology share a transform. Composite once before GPU upload, but only when
+   * their crops coincide exactly. Keep both manifest keys and never flatten parallax layers. */
+  private mergeGround(world: ManifestWorld): void {
+    const [, , , lower, upper] = world.layers;
+    const a = this.layers.get(lower);
+    const b = this.layers.get(upper);
+    if (!a || !b || a === b || a.scale !== b.scale || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h) return;
+    const canvas = a.texture.source.resource as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(b.texture.source.resource as HTMLCanvasElement, 0, 0);
+    a.texture.source.update();
+    this.layers.set(upper, a);
+    b.texture.destroy(true);
   }
 
   /**
@@ -322,13 +339,13 @@ export class AssetStore {
     this.cancelLayers();
     this.clearCostume();
     for (const texture of this.cache.values()) texture.destroy(true);
-    for (const layer of this.layers.values()) layer.texture.destroy(true);
+    for (const layer of new Set(this.layers.values())) layer.texture.destroy(true);
     this.cache.clear();
     this.layers.clear();
   }
 
   get textureCount(): number {
-    return this.cache.size + this.layers.size + (this.costume?.textures.size ?? 0);
+    return this.cache.size + new Set(this.layers.values()).size + (this.costume?.textures.size ?? 0);
   }
 
   private async lane<T>(fn: () => Promise<T>): Promise<T> {

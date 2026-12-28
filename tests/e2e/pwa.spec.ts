@@ -6,14 +6,14 @@ import { createHash } from 'node:crypto';
 import type { OfflineStatus } from '../../src/pwa/client';
 import { CAMPAIGN_LEVELS } from '../../src/config/levels';
 import { click, layout, rotate, save, seed } from './campaign-helpers';
-import { boot, readState, waitOverlay, waitScene, waitState, watch } from './helpers';
+import { aimAt, boot, readState, waitOverlay, waitScene, waitState, watch } from './helpers';
 
 let source: string;
 let pack: { version: string; files: { path: string; shell: boolean; size: number; hash: string }[] };
 
 // The build is created by the Playwright web server, not during test discovery.
 test.beforeAll(() => {
-  source = readFileSync('dist/sw.js', 'utf8');
+  source = readFileSync('test-results/qa-dist/sw.js', 'utf8');
   pack = JSON.parse(source.slice('const PACKAGE = '.length, source.indexOf(';\n')));
 });
 
@@ -67,17 +67,17 @@ async function closePanel(page: Page) {
 
 test('PWA: the production index describes all files, icons and scopes, without source artifacts', async () => {
   expect(new Set(pack.files.map((file) => file.path)).size).toBe(pack.files.length);
-  const manifest = JSON.parse(readFileSync('dist/manifest.webmanifest', 'utf8'));
+  const manifest = JSON.parse(readFileSync('test-results/qa-dist/manifest.webmanifest', 'utf8'));
   expect(manifest).toMatchObject({ display: 'standalone', start_url: './', scope: './', orientation: 'landscape' });
   expect(manifest.icons).toContainEqual(expect.objectContaining({ purpose: 'maskable', sizes: '512x512' }));
-  const art = JSON.parse(readFileSync('dist/assets/manifest.json', 'utf8'));
+  const art = JSON.parse(readFileSync('test-results/qa-dist/assets/manifest.json', 'utf8'));
   const entries = Object.values({ ...art.images, ...art.audio }) as {path: string}[];
   expect(entries).toHaveLength(353);
   const paths = new Set(pack.files.map((f) => f.path));
   for (const entry of entries) expect(paths.has('assets/' + entry.path)).toBe(true);
   for (const file of pack.files) {
-    expect(file.path).toMatch(/^(index\.html$|manifest\.webmanifest$|assets\/|static\/)/);
-    const body = readFileSync(join('dist', file.path));
+    expect(file.path).toMatch(/^(THIRD-PARTY-NOTICES\.txt$|index\.html$|manifest\.webmanifest$|assets\/|static\/)/);
+    const body = readFileSync(join('test-results/qa-dist', file.path));
     expect(body.byteLength).toBe(file.size);
     expect(createHash('sha256').update(body).digest('hex')).toBe(file.hash);
   }
@@ -288,8 +288,8 @@ test('leaving repeated scenes releases their simulations, sprites and offline su
 async function staging() {
   const state = { release: 'A', broken: '', slow: false, count: 0 };
   const dir = '/dao-vang/';
-  const html = readFileSync('dist/index.html', 'utf8');
-  const type: Record<string, string> = { '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.css': 'text/css' };
+  const html = readFileSync('test-results/qa-dist/index.html', 'utf8');
+  const type: Record<string, string> = { '.txt': 'text/plain', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.woff2': 'font/woff2', '.css': 'text/css' };
   const paths = new Set([...pack.files.map((f) => f.path), 'sw.js']);
   const server = createServer((req, res) => {
     const url = new URL(req.url!, 'http://localhost');
@@ -303,7 +303,7 @@ async function staging() {
       }) };
       return `const PACKAGE = ${JSON.stringify(version)};` + source.slice(source.indexOf(';\n') + 1);
     };
-    const bytes = path === 'sw.js' ? script() : path === 'index.html' ? page : readFileSync(join('dist', path));
+    const bytes = path === 'sw.js' ? script() : path === 'index.html' ? page : readFileSync(join('test-results/qa-dist', path));
     const send = () => res.writeHead(200, { 'Content-Type': type[extname(path)], 'Cache-Control': 'no-store' }).end(bytes);
     if (state.slow && !pack.files.find((f) => f.path === path)?.shell) setTimeout(send, 120);
     else send();
@@ -354,12 +354,66 @@ test('PWA subpath: a newer first install never claims a page still running the p
   } finally { fixture.close(); }
 });
 
+test('RC: keep an import preview open across a staged update and reject it after a purchase in another tab', async ({ page, context }) => {
+  const { url, state, close } = await staging();
+  try {
+    await seed(page, (data) => { data.campaign.wallet = 500; data.arcade.profile.counts.diamond = 4; });
+    await open(page, url);
+    const other = await context.newPage();
+    await open(other, url);
+    await other.evaluate(() => (window.__game!.game as unknown as { scenes: { shop(): Promise<void> } }).scenes.shop());
+    await waitScene(other, 'shop');
+    await page.bringToFront();
+    await page.keyboard.press('KeyF');
+    await waitScene(page, 'profile');
+    const picker = page.waitForEvent('filechooser');
+    const before = await save(page);
+    await click(page, 1220, 957);
+    await (await picker).setFiles({ name: 'candidate.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(before)) });
+    await waitOverlay(page, 'transfer');
+    const previewOpen = () => page.evaluate(() => !!(window.__game!.game.overlay as unknown as { primary: unknown })?.primary);
+    await expect.poll(previewOpen).toBe(true);
+    state.release = 'B';
+    await page.evaluate(async () => { await (await navigator.serviceWorker.ready).update(); });
+    await expect.poll(() => page.evaluate(async () => (await navigator.serviceWorker.ready).waiting?.state)).toBe('installed');
+    expect(await previewOpen()).toBe(true);
+    expect((await command(page)).version).toBe('A');
+    await other.bringToFront();
+    await click(other, 1516, 796);
+    await expect.poll(async () => (await save(other)).campaign.wallet).toBe(440);
+    await page.bringToFront();
+    await click(page, 1200, 810);
+    await expect.poll(() => page.evaluate(() => {
+      const dialog = window.__game!.game.overlay as unknown as { content: { children: { text?: string }[] } };
+      return dialog?.content.children.some((child) => child.text?.includes('Không thể nhập'));
+    })).toBe(true);
+    const purchased = await save(page);
+    expect(purchased.campaign.inventory.dynamite).toBe(1);
+    expect(purchased.campaign.wallet).toBe(440);
+    expect(purchased.arcade.profile).toEqual(before.arcade.profile);
+    await other.close();
+    await page.close();
+    const next = await context.newPage();
+    await open(next, url);
+    expect((await command(next)).version).toBe('B');
+    expect(await save(next)).toEqual(purchased);
+  } finally { close(); }
+});
+
 test('PWA subpath: pause, interrupted download, invalid HTML, retry, cache eviction and two-tab update', async ({ page, context }) => {
   test.setTimeout(270000);
   const fixture = await staging();
   const { state, url } = fixture;
   try {
-    await seed(page, (s) => { s.campaign.wallet = 723; s.campaign.inventory = { strength: 1 }; });
+    await seed(page, (s) => {
+      s.campaign.wallet = 723;
+      s.campaign.inventory = { strength: 1 };
+      s.arcade.day = '2026-12-01';
+      s.arcade.tickets = [null, null];
+      s.arcade.profile.counts.diamond = 2;
+      s.arcade.profile.skin = 'cowboy';
+      s.levels['meadow-1'] = { bestMoney: 2200, bestStars: 2, plays: 1, wins: 1, rewarded: 2200 };
+    });
     await open(page, url);
     const before = await save(page);
     expect(await page.evaluate(async () => (await navigator.serviceWorker.ready).scope)).toBe(url);
@@ -390,9 +444,11 @@ test('PWA subpath: pause, interrupted download, invalid HTML, retry, cache evict
     await open(other, url);
     await other.keyboard.press('Enter');
     await waitState(other, (s) => s.phase === 'play');
+    expect(await aimAt(other, ['gold-giant', 'gold-large'])).not.toBeNull();
     await other.keyboard.press('Escape');
     await waitOverlay(other, 'pause');
     const paused = await readState(other);
+    expect(paused?.state).toBe('pull');
     const inProgress = await save(other);
     await page.bringToFront();
     state.release = 'B';
@@ -417,6 +473,10 @@ test('PWA subpath: pause, interrupted download, invalid HTML, retry, cache evict
     await waitScene(other, 'menu');
     const settled = await save(other);
     expect(settled.campaign.wallet).toBe(before.campaign.wallet);
+    expect(settled.campaign.lives).toBe(before.campaign.lives - 1);
+    expect(settled.arcade.tickets).toEqual(before.arcade.tickets);
+    expect(settled.arcade.profile).toEqual(before.arcade.profile);
+    expect(settled.levels).toEqual(before.levels);
     expect(settled.campaign.runs).toEqual({});
     await other.close();
     await context.setOffline(true);

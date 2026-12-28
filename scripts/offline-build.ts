@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
+import { thirdPartyNotices } from './notices.ts';
 import type { Manifest } from '../src/core/assets';
 
 const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).digest('hex');
@@ -10,7 +11,7 @@ const hash = (bytes: Buffer | string) => createHash('sha256').update(bytes).dige
 export function buildWorker(directory: string, worker: string) {
   const assets: Manifest = JSON.parse(readFileSync(join(directory, 'assets/manifest.json'), 'utf8'));
   const shell = new Set(['index.html', 'manifest.webmanifest', 'assets/manifest.json']);
-  const expected = new Set(shell);
+  const expected = new Set([...shell, 'THIRD-PARTY-NOTICES.txt']);
   const meadow = assets.worlds.find((world) => world.id === 'meadow')!;
   for (const [id, image] of Object.entries(assets.images)) {
     const path = `assets/${image.path}`;
@@ -47,6 +48,7 @@ export function offlineBuild(): Plugin {
     name: 'dao-vang-offline', apply: 'build',
     writeBundle(options) {
       if (!options.dir) throw new Error('Offline build requires an output directory');
+      writeFileSync(join(options.dir, 'THIRD-PARTY-NOTICES.txt'), thirdPartyNotices());
       const worker = readFileSync('src/pwa/worker.js', 'utf8');
       writeFileSync(join(options.dir, 'sw.js'), buildWorker(options.dir, worker));
     },

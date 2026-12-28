@@ -38,6 +38,7 @@ export class WorldBackground extends Container {
   ) {
     super();
     worldLayers.forEach((layer, index) => {
+      if (index === 4 && layer === worldLayers[3]) return; // Already composed at native resolution.
       const sprite = new Sprite(layer.texture);
       const sky = index < 3;
       const over = sky ? SKY_OVERSCAN : GROUND_OVERSCAN;

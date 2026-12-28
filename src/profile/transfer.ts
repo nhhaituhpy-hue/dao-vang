@@ -1,4 +1,4 @@
-import { findLevel } from '../config/levels';
+import { findLevel, SAMPLE_LEVEL } from '../config/levels';
 import { vietnamDay } from '../modes/records';
 import { matchesSaveShape, sanitizeSave, SAVE_VERSION, validScore, type SaveData, type SaveStore } from '../core/settings';
 
@@ -37,7 +37,9 @@ function parseFile(text: string): SaveData | null {
       if (n > Number.MAX_SAFE_INTEGER || (key !== 'playSeconds' && !Number.isSafeInteger(n))) return null;
     }
     for (const [id, value] of Object.entries(raw.levels)) {
-      if (!findLevel(id) || !object(value)) return null;
+      // Older saves may retain an inert practice result. It is not a playable preset in public builds.
+      const archived = id === `${SAMPLE_LEVEL.world}-demo`;
+      if ((!archived && !findLevel(id)) || !object(value)) return null;
       const level = clean.levels[id];
       if (legacy && value.rewarded !== undefined) return null;
       if (value.rewarded === undefined) value.rewarded = level.rewarded;

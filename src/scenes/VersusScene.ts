@@ -92,7 +92,7 @@ export class VersusScene extends Scene {
 
   /** Same debug clock control as GameScene; gameplay never calls this. */
   setTime(seconds: number): void {
-    if (Number.isFinite(seconds)) this.sim.timeLeft = Math.max(0, seconds);
+    if (__QA__ && Number.isFinite(seconds)) this.sim.timeLeft = Math.max(0, seconds);
   }
 
   async preload(): Promise<void> {
