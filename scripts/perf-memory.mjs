@@ -10,10 +10,15 @@ export function memoryProbe() {
   URL.createObjectURL = (value) => { const url = create(value); urls++; return url; };
   URL.revokeObjectURL = (url) => { revoke(url); urls--; };
   const retired = [];
+  let seen = new WeakSet();
   window.__memory = {
     retire() {
       const { scene, overlay } = window.__game.game;
-      for (const obj of [scene, scene?.sim, scene?.items, overlay]) if (obj) retired.push(new WeakRef(obj));
+      for (const obj of [scene, scene?.sim, scene?.items, overlay]) {
+        if (!obj || seen.has(obj)) continue;
+        seen.add(obj);
+        retired.push(new WeakRef(obj));
+      }
     },
     sample() {
       const game = window.__game.game;
@@ -23,6 +28,7 @@ export function memoryProbe() {
         renderPipes.nineSliceSprite._managedSprites.items].map(table => Object.keys(table).length);
       const observed = retired.length;
       retired.length = 0;
+      seen = new WeakSet();
       const listeners = (emitter) => Array.from(emitter.listeners.values()).reduce((n, set) => n + set.size, 0);
       return { observed, alive, pixiKeys, urls, stageChildren: game.sceneLayer.children.length,
         saveListeners: listeners(game.save.changed), resizeListeners: listeners(game.resized),

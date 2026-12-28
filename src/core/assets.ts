@@ -252,14 +252,14 @@ export class AssetStore {
     this.costume = null;
   }
 
-  /** A world layer at stage resolution, cropped to its ink to save memory. */
-  async getLayer(id: string): Promise<LayerTexture> {
+  /** Preload only. Read layer(id) after all loads finish: a later layer can merge this texture. */
+  async getLayer(id: string): Promise<void> {
     const image = this.image(id);
     // Chrome's software WebGL backend can lose the context when preparing 0.5x
     // world layers on small viewports. Keep this floor local to the six backgrounds.
     const scale = Math.max(0.75, Math.ceil(this.pixelRatio * 4 - 1e-6) / 4);
     const hit = this.layers.get(id);
-    if (hit && hit.scale === scale) return hit;
+    if (hit && hit.scale === scale) return;
     // Game.go has already detached the previous scene. Drop its large canvases
     // before decoding the next world, retaining only matching layers at this DPR.
     const world = this.manifest?.worlds.find((entry) => entry.layers.includes(id));
@@ -270,8 +270,7 @@ export class AssetStore {
     }
     const group = this.layerGroup;
     return this.lane(async () => {
-      const again = this.layers.get(id);
-      if (again) return again;
+      if (this.layers.has(id)) return;
       const w = Math.round(image.width * scale);
       const h = Math.round(image.height * scale);
       const full = await this.rasterSvg(await this.svgSource(id), w, h);
@@ -281,7 +280,6 @@ export class AssetStore {
       const layer: LayerTexture = { texture: this.fromCanvas(canvas, false), x: x / scale, y: y / scale, w: canvas.width / scale, h: canvas.height / scale, scale };
       this.layers.set(id, layer);
       if (world && (id === world.layers[3] || id === world.layers[4])) this.mergeGround(world);
-      return this.layers.get(id)!;
     });
   }
 

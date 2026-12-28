@@ -14,7 +14,7 @@ export default defineConfig(({ command, mode, isPreview }) => {
           { tag: 'meta', attrs: { name: 'dao-version', content: pkg.version } },
         ];
       } },
-      offlineBuild(),
+      offlineBuild(qa),
     ],
     define: { __QA__: qa, __APP_VERSION__: JSON.stringify(pkg.version) },
     server: { host: '127.0.0.1', port: 5173 },

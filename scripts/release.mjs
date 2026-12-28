@@ -242,6 +242,13 @@ function main() {
   if (args.length) return console.log(JSON.stringify(metadata, null, 2));
 
   const commit = releaseCommit();
+  if (!baseline) {
+    // The verified worker contains the SHA-256 of every other file, including the final HTML.
+    const stamp = join(root, 'test-results/public-build.json');
+    check(existsSync(stamp) && lstatSync(stamp).isFile(), 'Missing build provenance; rebuild from clean HEAD');
+    const source = JSON.parse(readFileSync(stamp, 'utf8'));
+    check(source.commit === commit && source.worker === files.get('sw.js').hash, 'Stale dist or dirty build; rebuild from clean HEAD');
+  }
   const id = `${version}-${metadata.checksumsSha256.slice(0, 12)}`;
   const archive = `dao-vang-${id}${baseline ? '-rollback-only' : ''}.zip`;
   const output = `test-results/releases/${id}`;

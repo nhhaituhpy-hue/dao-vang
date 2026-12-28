@@ -71,8 +71,10 @@ async function smoke(browser, mount) {
     const read = () => page.evaluate(() => JSON.parse(localStorage.getItem('dao-vang.save.v1')));
     const begun = await read();
     assert.deepEqual(Object.values(begun.campaign.runs).map(run => run.levelId), ['meadow-1']);
-    // Wait for the unmodified 132-tick intro and the visible pause dialog before using their controls.
+    // No QA clock on public: measure through a fixed post-start wait and one second of network idle.
     await page.waitForTimeout(2700);
+    const firstPlay = await server.totals(start);
+    assert.deepEqual(firstPlay.incomplete, []);
     if (mount === '/') {
       // First clear with real input and the full clock, without a debug handle or a preset score.
       const deadline = Date.now() + 85000;
@@ -161,7 +163,7 @@ async function smoke(browser, mount) {
     await page.keyboard.press('KeyM');
     await inspect(page, 'modes');
     assert.deepEqual(issues, []);
-    console.log({ mount, version, build: result.version, startupBytes: traffic.bodyBytes, files: result.done, debug: false, offline: true });
+    console.log({ mount, version, build: result.version, startupBytes: traffic.bodyBytes, throughPlayBytes: firstPlay.bodyBytes, files: result.done, debug: false, offline: true });
   } finally {
     await context.close();
     server.close();

@@ -25,6 +25,26 @@ test('native 4K: draw matching static strata once without discarding any world l
   expect(issues()).toEqual([]);
 });
 
+test('preloading geology first never exposes the temporary texture it will retire', async ({ page }) => {
+  const issues = watch(page);
+  await boot(page);
+  const result = await page.evaluate(async () => {
+    type Store = import('../../src/core/assets').AssetStore;
+    const Store = window.__game!.game.assets.constructor as new () => Store;
+    const store = new Store();
+    try {
+      const [, , , lower, upper] = (await store.init()).worlds[0].layers;
+      const first = await store.getLayer(upper);
+      const second = await store.getLayer(lower);
+      const cached = await store.getLayer(upper);
+      return { preloadOnly: [first, second, cached].every(value => value === undefined),
+        shared: store.layer(lower) === store.layer(upper), live: !store.layer(upper).texture.destroyed };
+    } finally { store.dispose(); }
+  });
+  expect(result).toEqual({ preloadOnly: true, shared: true, live: true });
+  expect(issues()).toEqual([]);
+});
+
 test('Pixi removes retired text and panel keys at the next collection tick without dropping live labels', async ({ page }) => {
   const issues = watch(page);
   await boot(page);

@@ -162,16 +162,21 @@ try {
         await endurance(page, server.url, run, save, label);
         continue;
       }
+      function checkpoint(...samples) {
+        save();
+        const errors = [...run.issues, ...samples.flatMap(sample => sample.errors)];
+        if (errors.length) throw new Error(errors.join('; '));
+      }
       for (const pass of ['cold', 'warm']) {
         console.log(new Date().toISOString(), name, pass);
         if (pass === 'warm') await page.goto('about:blank');
         run[pass] = await startup(page, touch);
-        save();
+        checkpoint(run[pass].menuMemory, run[pass].firstMemory);
       }
       run.gameplay = await drops(page, touch);
-      save();
+      checkpoint(run.gameplay.endMemory);
       run.transitions = await transitions(page);
-      save();
+      checkpoint(run.transitions.endMemory);
       console.log(name, run.gameplay.fps, 'FPS; input p95', run.gameplay.inputMs.p95, 'scene p95', run.transitions.ms.p95);
     } catch (error) {
       run.failure = String(error.stack);
