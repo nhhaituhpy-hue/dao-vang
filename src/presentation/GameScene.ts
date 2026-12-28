@@ -143,7 +143,7 @@ export class GameScene extends Scene {
   }
 
   setTime(seconds: number): void {
-    this.sim.timeLeft = Math.max(0, seconds);
+    if (__QA__) this.sim.timeLeft = Math.max(0, seconds);
   }
 
   async preload(): Promise<void> {

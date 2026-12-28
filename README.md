@@ -86,12 +86,18 @@ npm run journeys   # 2 nhóm × 250 hành trình liên tiếp từ ví ban đầ
 npm run daily      # kiểm chứng Thử Thách Ngày từ 01/01/2026 đến hết 31/12/2035
 npm run check      # typecheck + unit + build
 npm run build      # typecheck rồi đóng gói vào dist/
-npm run preview    # xem bản build ở http://localhost:4173
+npm run preview    # bản public tại http://127.0.0.1:4174/
+npm run build:qa   # bản chẩn đoán riêng trong test-results/qa-dist/
+npm run preview:qa # QA tại http://127.0.0.1:4173/
+npm run verify:public # xác minh tệp, hash worker, tài nguyên, ghi công và cờ QA
+npm run smoke:public  # kiểm tra đúng dist/ trên cả / và /dao-vang/, không dùng lệnh debug
 ```
 
-`npm run e2e` tự build và mở `vite preview`; cần Chrome cài sẵn (kênh `chrome` của Playwright).
+`npm run e2e` tự build QA và mở `vite preview` ở cổng 4173; cần Chrome cài sẵn (kênh `chrome` của Playwright). Đo hiệu năng bằng `PERF_DIR=test-results/qa-dist`, không dùng `dist/`. Đo độ bền mặc định 30 phút; xem [lệnh đo 60 phút](docs/PR-7.md#6-kiểm-thử-tuần-tự-có-thể-tái-lập).
 
-**Công cụ chẩn đoán** chỉ bật khi thêm `?debug=1` vào địa chỉ (`http://localhost:5173/?debug=1`): lớp FPS ở góc dưới và `window.__game` với các hàm `start(levelId)`, `press()`, `dynamite()`, `setTime(s)`, `state()`, `setQuality(q)`. Lượt chơi bình thường không có các hàm này. `window.__dao` (luôn có, chỉ đọc) cho biết game đã tải và đang ở scene nào, dùng cho smoke test.
+**Bản ứng viên 1.0.0-rc.1:** [ghi chú, sao lưu và quay lui](docs/RELEASE-1.0.0-rc.1.md) · [báo cáo PR #7](docs/PR-7-RESULTS.md) · [ghi công](docs/PR-7-LICENSES.md). Chưa phát hành chính thức. Bản public không chứa API điều khiển QA hay màn demo, kể cả với `?debug=1`. Không đưa QA lên cùng origin với public. Dừng mọi preview trước khi chạy mỗi lệnh kiểm tra. Không chạy song song.
+
+**Công cụ chẩn đoán** chỉ bật ở dev hoặc QA khi thêm `?debug=1` vào địa chỉ (`http://127.0.0.1:5173/?debug=1`): lớp FPS ở góc dưới và `window.__game` với các hàm `start(levelId)`, `press()`, `dynamite()`, `setTime(s)`, `state()`, `setQuality(q)`. Lượt chơi bình thường không có các hàm này. `window.__dao` (luôn có, chỉ đọc) cho biết game đã tải và đang ở scene nào, dùng cho smoke test.
 
 ## Cài đặt và chơi ngoại tuyến
 
@@ -325,7 +331,7 @@ Giá 60$ cho phép thử thuốc nổ ngay. Cặp tăng lực + đồng hồ gi�
 
 ## Màn đầu và màn thử
 
-| | `meadow-1` (chơi được từ menu) | `meadow-demo` (ẩn, chỉ qua `?debug=1`) |
+| | `meadow-1` (chơi được từ menu) | `meadow-demo` (chỉ dev/QA với `?debug=1`) |
 |---|---|---|
 | Thời gian / chỉ tiêu | 60 giây / 650$ | 60 giây / 1200$ |
 | Vật thể | 23 vật: 6 vàng nhỏ, 4 vàng vừa, 2 vàng lớn, 1 vàng khổng lồ, 5 đá nhỏ, 1 đá lớn, 2 kim cương, 1 xương, 1 túi bí ẩn | 28 vật: vàng, đá, kim cương, xương, túi vàng, 2 túi bí ẩn, 3 TNT, 2 chuột chũi, 1 chuột ngọc |
@@ -384,7 +390,7 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## Kiểm thử và giới hạn
 
-- `npm run check`: kiểu TypeScript, Vitest và build production. `npm run e2e`: toàn bộ kiểm thử Chrome, gồm 15 tình huống nền và các luồng chiến dịch. `npm run e2e -- campaign.spec.ts desert.spec.ts ice.spec.ts jungle.spec.ts ocean.spec.ts volcano.spec.ts temple.spec.ts space.spec.ts` chạy riêng các luồng mới. Chụp lại ảnh README từ bản build bằng `CAMPAIGN_SHOTS=1 npm run e2e -- campaign.spec.ts desert.spec.ts ice.spec.ts jungle.spec.ts ocean.spec.ts volcano.spec.ts temple.spec.ts space.spec.ts` (Git Bash). Ảnh không dùng làm nền game.
+- `npm run check`: kiểu TypeScript, Vitest và build production. `npm run e2e`: kiểm thử Chrome trên QA, gồm các tình huống nền và các luồng chiến dịch. `npm run smoke:public`: kiểm riêng bản public. `npm run e2e -- campaign.spec.ts desert.spec.ts ice.spec.ts jungle.spec.ts ocean.spec.ts volcano.spec.ts temple.spec.ts space.spec.ts` chạy riêng các luồng mới. Chụp lại ảnh README từ bản build bằng `CAMPAIGN_SHOTS=1 npm run e2e -- campaign.spec.ts desert.spec.ts ice.spec.ts jungle.spec.ts ocean.spec.ts volcano.spec.ts temple.spec.ts space.spec.ts` (Git Bash). Ảnh không dùng làm nền game.
 - `npm test -- tests/unit/save-v2.test.ts -t "campaign progress across reloads"` kiểm tra lưu tiến trình. Từ bản lưu trống đến 4-7, bot dùng seed hành vi 1, không mua đồ, ghi kết quả vào bộ lưu thử và tạo lại dịch vụ sau từng màn. Ba bài tiếp theo chơi liên tiếp 35, 42 và 49 màn, tăng seed sau mỗi lần thua và kiểm tra số dư, số mạng qua từng lượt. Hai bài chơi đủ 56 màn từ đầu: seed hành vi 1 mua một bùa và hồi sinh khi hết mạng, seed 2 không cần mua đồ. Các bài riêng khởi tạo bản lưu đủ 28, 35, 42 hoặc 49 chiến thắng, kiểm tra thế giới kế tiếp và chơi lại màn cuối để xác minh ví không nhận tiền trùng. Bài kiểm tra 168 sao chọn một chuỗi bấm đạt ba sao cho mỗi màn, sau đó phát lại cả 56 chuỗi trên cùng bản lưu. Ví không tăng lần hai dù nhật ký chỉ giữ 48 mã giao dịch gần nhất. Đây là các bài thử mô phỏng và lưu dữ liệu, không phải một lượt chơi qua giao diện.
 - Các bài chiến dịch trên Chrome dùng nút trên canvas, chuột, chạm và phím. Một số bài tự ngắm và rút ngắn phần chờ hết giờ bằng `?debug=1`, hoặc nạp trước bản lưu để vào mạng cuối hay màn cuối. Bài 8-7 nạp sẵn 55 chiến thắng, tự ngắm và gửi phím thả, không sửa điểm hay đồng hồ. Bài 168 sao dùng bản lưu đã đạt đủ sao để kiểm tra giao diện tiếng Anh. Kiểm tra nguồn âm Web Audio đang phát, lỗi console/HTTP, vùng bấm và canvas ở 720p, 1080p, 3840×2160, điện thoại ngang mô phỏng. Đây không phải thử nghe trực tiếp hay thử rung trên thiết bị thật.
 - `npm run balance`: mỗi màn có 4 nhóm × 250 chuỗi bấm khác nhau trong từng nhóm. Tám báo cáo ở đầu trang có đủ 224 nhóm. Bot có ngắm, không mua đồ đạt ba sao ít nhất một lần ở từng màn. Đây là kết quả mô phỏng, không phải khảo sát người chơi.
@@ -436,4 +442,4 @@ Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính c�
 
 ## English summary
 
-Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). Press M for six modes: Classic, local two-player Versus, Time Attack, Puzzle, Daily Challenge (three attempts per Vietnam day) and Zen. Includes 20 achievements and on-device records. Press F for the miner profile, 38 collectible types, nine cosmetic outfits and local JSON save transfer. Import replaces current progress after confirmation; it does not add balances or refund Daily attempts. The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.
+Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). Press M for six modes: Classic, local two-player Versus, Time Attack, Puzzle, Daily Challenge (three attempts per Vietnam day) and Zen. Includes 20 achievements and on-device records. Press F for the miner profile, 38 collectible types, nine cosmetic outfits and local JSON save transfer. Import replaces current progress after confirmation; it does not add balances or refund Daily attempts. The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests, Playwright checks on a dedicated QA build and a separate smoke test on the public build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; `?debug=1` enables diagnostics in dev and QA only. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.

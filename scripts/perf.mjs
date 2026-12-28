@@ -2,12 +2,13 @@
 // Default: just 1080p. Explicit PERF_CONFIG=4K, mobile or all; PERF_SOAK=1 for 30 minutes.
 import { chromium } from '@playwright/test';
 import reserveBrowser, { browserOptions } from './browser-budget.ts';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { cpus, release, platform, totalmem } from 'node:os';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serve } from './perf-server.mjs';
 import { probe, snapshot } from './perf-probe.mjs';
+import { monitor } from './perf-memory.mjs';
 
 const configs = [
   { name: '1080p', width: 1920, height: 1080, dpr: 1 },
@@ -20,14 +21,17 @@ const target = soak ? '1080p' : process.env.PERF_CONFIG || '1080p';
 const selected = configs.filter(c => target === 'all' || c.name === target);
 if (!selected.length) throw new Error('PERF_CONFIG must be 1080p, 4K, mobile or all');
 const label = process.env.PERF_LABEL ?? (soak ? 'soak' : process.env.PERF_CONFIG || 'run');
-if (!process.env.PERF_DIR || !/^[\w.-]+$/.test(label)) throw new Error('Set PERF_DIR to a production build and use a simple PERF_LABEL');
+if (!process.env.PERF_DIR || !/^[\w-]+$/.test(label)) throw new Error('Set PERF_DIR to a QA build and use a simple PERF_LABEL');
 const root = resolve(process.env.PERF_DIR);
+const html = readFileSync(resolve(root, 'index.html'), 'utf8');
+if (html.includes('name="dao-channel" content="public"')) throw new Error('Public build has no diagnostics; use PERF_DIR=test-results/qa-dist');
 const out = fileURLToPath(new URL('../test-results/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const path = resolve(out, `perf-${label}.json`);
 const { args } = browserOptions;
 const report = {
   label, root, soak, started: new Date().toISOString(), args,
+  build: html.match(/name="dao-build" content="([a-f0-9]+)"/)?.[1],
   os: `${platform()} ${release()}`, cpu: cpus()[0].model, logicalCores: cpus().length, ram: totalmem(),
   network: 'Unthrottled loopback; gzip 6 text/JS/JSON/SVG, binary identity. static/ and assets/ max-age=3600, rest no-cache. Includes SW requests. No optional offline download.',
   method: 'Chrome headless; auto tier, debug HUD hidden. Times in ms; nearest-rank p95. Pixi stage postrender submission, not actual display presentation. '
@@ -116,10 +120,11 @@ async function transitions(page) {
 }
 
 const releaseBrowser = await reserveBrowser();
-let browser, server;
+let browser, server, stopMonitor;
 try {
   browser = await chromium.launch({ channel: 'chrome', headless: true, ...browserOptions });
   // Fail fast before starting a lengthy benchmark on a CPU rasterizer.
+  stopMonitor = monitor(browser, report);
   const check = await browser.newPage();
   const gpu = await check.evaluate(() => {
     const gl = document.createElement('canvas').getContext('webgl2');
@@ -131,6 +136,9 @@ try {
     throw new Error(`Hardware WebGL not verified (${gpu || 'unavailable'}); benchmark cancelled.`);
   }
   console.log('WebGL renderer:', gpu);
+  if (process.env.PERF_REQUIRE_GPU && !gpu.toLowerCase().includes(process.env.PERF_REQUIRE_GPU.toLowerCase())) {
+    throw new Error(`Required GPU not selected: ${process.env.PERF_REQUIRE_GPU}`);
+  }
   report.gpu = gpu;
   server = await serve(root);
   report.chrome = browser.version();
@@ -151,19 +159,24 @@ try {
       await page.addInitScript(probe);
       if (soak) {
         const { endurance } = await import('./perf-soak.mjs');
-        await endurance(page, server.url, run, save);
+        await endurance(page, server.url, run, save, label);
         continue;
+      }
+      function checkpoint(...samples) {
+        save();
+        const errors = [...run.issues, ...samples.flatMap(sample => sample.errors)];
+        if (errors.length) throw new Error(errors.join('; '));
       }
       for (const pass of ['cold', 'warm']) {
         console.log(new Date().toISOString(), name, pass);
         if (pass === 'warm') await page.goto('about:blank');
         run[pass] = await startup(page, touch);
-        save();
+        checkpoint(run[pass].menuMemory, run[pass].firstMemory);
       }
       run.gameplay = await drops(page, touch);
-      save();
+      checkpoint(run.gameplay.endMemory);
       run.transitions = await transitions(page);
-      save();
+      checkpoint(run.transitions.endMemory);
       console.log(name, run.gameplay.fps, 'FPS; input p95', run.gameplay.inputMs.p95, 'scene p95', run.transitions.ms.p95);
     } catch (error) {
       run.failure = String(error.stack);
@@ -179,6 +192,7 @@ try {
   save();
   console.log(path);
 } finally {
+  stopMonitor?.();
   server?.close();
   try { await browser?.close(); } finally { await releaseBrowser(); }
 }

@@ -132,6 +132,10 @@ export class MenuScene extends Scene {
       },
     });
     rules.position.set(490, 880);
+    // Increase touch slop without changing the art or covering the Play button above.
+    if (game.input.coarse) {
+      for (const button of [rules, campaign, modes]) button.hitArea = new Rectangle(-216, -76, 432, 152);
+    }
     this.unsub.push(game.save.changed.on('change', () => rules.setCaptionKey(game.settings.traditional ? 'menu.traditional' : 'menu.modern')));
     this.addChild(rules, modes);
     this.wallet = new WalletBadge(game);

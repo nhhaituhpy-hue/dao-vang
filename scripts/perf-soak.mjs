@@ -1,7 +1,12 @@
 import { snapshot } from './perf-probe.mjs';
+import { memoryProbe, captureHeap } from './perf-memory.mjs';
 
 const worlds = ['meadow', 'desert', 'ice', 'jungle', 'ocean', 'volcano', 'temple', 'space'];
-const duration = 30 * 60 * 1000;
+const minutes = Number(process.env.PERF_MINUTES ?? 30);
+if (![1, 5, 15, 30, 60].includes(minutes)) throw new Error('PERF_MINUTES must be 1, 5, 15, 30 or 60');
+const duration = minutes * 60000;
+const idle = process.env.PERF_IDLE === '1';
+const snapshots = process.env.PERF_HEAP === '1';
 
 // Always compare the same scene, same costume and settled music, after a full cycle.
 function trend(samples) {
@@ -11,11 +16,19 @@ function trend(samples) {
     if (!series.every(Number.isFinite)) continue;
     result[key] = {
       delta: series.at(-1) - series[0], peak: Math.max(...series),
+      lateDeltaPerMinute: lateSlope(samples.filter(s => s.elapsedMs >= duration / 2), key),
       increases: series.filter((v, i) => i && v > series[i - 1]).length,
       continuousGrowth: series.length < 3 ? null : series.every((v, i) => !i || v > series[i - 1]),
     };
   }
   return result;
+}
+
+function lateSlope(samples, key) {
+  if (samples.length < 2) return null;
+  const mean = samples.reduce((n, sample) => n + sample.elapsedMs / 60000, 0) / samples.length;
+  const x = samples.map((s) => s.elapsedMs / 60000 - mean);
+  return samples.reduce((n, s, i) => n + x[i] * (s[key] - samples[0][key]), 0) / x.reduce((n, v) => n + v * v, 0);
 }
 
 async function equip(page, skin) {
@@ -37,6 +50,7 @@ async function cycle(page) {
   await equip(page, 'cowboy');
   const visits = [];
   for (const world of worlds) {
+    await page.evaluate(() => window.__memory.retire());
     await page.evaluate(world => window.__game.game.scenes.solo({ mode: 'zen', world, tnt: true }), world);
     await page.waitForFunction(world => {
       const { scene, loading } = window.__game.game;
@@ -46,6 +60,7 @@ async function cycle(page) {
       await page.keyboard.press('Escape');
       await page.waitForFunction(() => window.__game.game.overlay?.id === 'pause'
         && window.__game.game.overlay.content.alpha === 1 && window.__game.game.blocked);
+      await page.evaluate(() => window.__memory.retire());
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => !window.__game.game.blocked);
     }
@@ -56,6 +71,7 @@ async function cycle(page) {
     }
     visits.push({ world, ...await page.evaluate(snapshot) });
   }
+  await page.evaluate(() => window.__memory.retire());
   await page.evaluate(() => window.__game.game.scenes.versus({ wins: 1, interference: true }));
   await page.waitForFunction(() => window.__dao.scene === 'versus' && !window.__game.game.loading);
   await page.keyboard.press('KeyA');
@@ -70,7 +86,8 @@ async function cycle(page) {
   return visits;
 }
 
-export async function endurance(page, url, run, save) {
+export async function endurance(page, url, run, save, label) {
+  await page.addInitScript(memoryProbe);
   await page.goto(url);
   await page.waitForFunction(() => window.__perf.menuMs > 0);
   const cdp = await page.context().newCDPSession(page);
@@ -89,22 +106,34 @@ export async function endurance(page, url, run, save) {
     return c.inventory.dynamite === 1 && c.wallet === before - 60;
   }, wallet);
   run.purchase = { item: 'dynamite', walletBefore: wallet, walletAfter: wallet - 60 };
-  run.protocol = 'One warm-up cycle, then at least 30 real minutes in the same tab. Each cycle: profile → Cowboy, 8 Zen worlds × 2 drops, pause/resume, versus both players, profile → default, menu 2.5s, CDP GC. Heap is JS only, not process RSS. Continuous growth is a signal, not a leak verdict.';
+  run.idle = idle;
+  run.minutes = minutes;
+  run.protocol = `One warm-up cycle, then at least ${minutes} real minutes in the same tab. `
+    + (idle ? 'Stay at menu, CDP GC every ~40s.' : 'Each cycle: profile → Cowboy, 8 Zen worlds × 2 drops, pause/resume, versus both players, profile → default, menu 2.5s, CDP GC.')
+    + ' Heap is JS only, not process RSS. Continuous growth is a signal, not a leak verdict.';
   run.checkpoints = [];
   let warm;
+  let mark = 0;
   do {
-    const visits = await cycle(page);
+    const resting = idle && warm !== undefined;
+    if (resting) await page.waitForTimeout(Math.min(40000, Math.max(1000, duration - run.durationMs)));
+    const visits = resting ? [] : await cycle(page);
     await cdp.send('HeapProfiler.collectGarbage');
     const heap = await cdp.send('Runtime.getHeapUsage');
     const memory = await page.evaluate(snapshot);
     warm ??= performance.now();
     run.durationMs = performance.now() - warm;
-    run.checkpoints.push({ elapsedMs: run.durationMs, ...memory, jsHeapBytes: heap.usedSize,
+    const diagnostics = await page.evaluate(() => window.__memory.sample());
+    const dom = await cdp.send('Memory.getDOMCounters');
+    const checkpoint = Math.min(minutes, mark);
+    const due = run.durationMs >= checkpoint * 60000;
+    if (due && snapshots) await captureHeap(cdp, label, checkpoint);
+    if (due) mark += 15;
+    run.checkpoints.push({ elapsedMs: run.durationMs, minute: due ? checkpoint : undefined, ...memory, ...diagnostics, dom, jsHeapBytes: heap.usedSize,
       backingStorageBytes: heap.backingStorageSize, visits });
     run.trend = trend(run.checkpoints);
     save();
     console.log(`Cycle ${run.checkpoints.length}, ${Math.round(run.durationMs / 1000)} s since warm-up, ${memory.textureCount} textures, ${memory.audioSources} sources, JS heap ${heap.usedSize}`);
-    // Nonfatal GL errors belong in the report; only a lost context prevents further cycles.
-    if (memory.errors.some(error => /webglcontextlost|lost=true/.test(error))) throw new Error('WebGL context lost');
+    if (memory.errors.length || run.issues.length) throw new Error([...memory.errors, ...run.issues].join('; '));
   } while (run.durationMs < duration);
 }

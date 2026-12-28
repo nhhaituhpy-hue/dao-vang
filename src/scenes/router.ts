@@ -60,7 +60,7 @@ export function createRouter(game: Game): SceneRouter {
     menu: () => visit(() => game.go(() => new MenuScene(game))),
     game: (id = current().id) => visit(async () => {
       const preset = findLevel(id);
-      if (!preset || (preset.hidden && !game.debug)) return;
+      if (!preset || (preset.hidden && (!__QA__ || !game.debug))) return;
       if (preset.hidden) return game.go(() => new GameScene(game, id));
       if (canPlay(game.save.data, id)) return levels(preset.world);
       await checkWorld(preset.world);
@@ -108,6 +108,7 @@ export function createRouter(game: Game): SceneRouter {
     dynamite: () => level()?.useDynamite() ?? null,
     useItem: (item) => level()?.useItem(item === 'bomb' ? 'mining-bomb' : item) ?? null,
     setTime: (seconds) => {
+      if (!__QA__) return;
       if (game.scene instanceof VersusScene) game.scene.setTime(seconds);
       else level()?.setTime(seconds);
     },

@@ -252,26 +252,25 @@ export class AssetStore {
     this.costume = null;
   }
 
-  /** A world layer at stage resolution, cropped to its ink to save memory. */
-  async getLayer(id: string): Promise<LayerTexture> {
+  /** Preload only. Read layer(id) after all loads finish: a later layer can merge this texture. */
+  async getLayer(id: string): Promise<void> {
     const image = this.image(id);
     // Chrome's software WebGL backend can lose the context when preparing 0.5x
     // world layers on small viewports. Keep this floor local to the six backgrounds.
     const scale = Math.max(0.75, Math.ceil(this.pixelRatio * 4 - 1e-6) / 4);
     const hit = this.layers.get(id);
-    if (hit && hit.scale === scale) return hit;
+    if (hit && hit.scale === scale) return;
     // Game.go has already detached the previous scene. Drop its large canvases
     // before decoding the next world, retaining only matching layers at this DPR.
     const world = this.manifest?.worlds.find((entry) => entry.layers.includes(id));
     for (const [key, layer] of this.layers) {
       if (layer.scale === scale && world?.layers.includes(key)) continue;
-      layer.texture.destroy(true);
+      if (!layer.texture.destroyed) layer.texture.destroy(true);
       this.layers.delete(key);
     }
     const group = this.layerGroup;
     return this.lane(async () => {
-      const again = this.layers.get(id);
-      if (again) return again;
+      if (this.layers.has(id)) return;
       const w = Math.round(image.width * scale);
       const h = Math.round(image.height * scale);
       const full = await this.rasterSvg(await this.svgSource(id), w, h);
@@ -280,8 +279,24 @@ export class AssetStore {
       // Layers are drawn 1:1, so mipmaps would only cost memory (about a third more).
       const layer: LayerTexture = { texture: this.fromCanvas(canvas, false), x: x / scale, y: y / scale, w: canvas.width / scale, h: canvas.height / scale, scale };
       this.layers.set(id, layer);
-      return layer;
+      if (world && (id === world.layers[3] || id === world.layers[4])) this.mergeGround(world);
     });
+  }
+
+  /** Strata and geology share a transform. Composite once before GPU upload, but only when
+   * their crops coincide exactly. Keep both manifest keys and never flatten parallax layers. */
+  private mergeGround(world: ManifestWorld): void {
+    const [, , , lower, upper] = world.layers;
+    const a = this.layers.get(lower);
+    const b = this.layers.get(upper);
+    if (!a || !b || a === b || a.scale !== b.scale || a.x !== b.x || a.y !== b.y || a.w !== b.w || a.h !== b.h) return;
+    const canvas = a.texture.source.resource as HTMLCanvasElement;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(b.texture.source.resource as HTMLCanvasElement, 0, 0);
+    a.texture.source.update();
+    this.layers.set(upper, a);
+    b.texture.destroy(true);
   }
 
   /**
@@ -322,13 +337,13 @@ export class AssetStore {
     this.cancelLayers();
     this.clearCostume();
     for (const texture of this.cache.values()) texture.destroy(true);
-    for (const layer of this.layers.values()) layer.texture.destroy(true);
+    for (const layer of new Set(this.layers.values())) layer.texture.destroy(true);
     this.cache.clear();
     this.layers.clear();
   }
 
   get textureCount(): number {
-    return this.cache.size + this.layers.size + (this.costume?.textures.size ?? 0);
+    return this.cache.size + new Set(this.layers.values()).size + (this.costume?.textures.size ?? 0);
   }
 
   private async lane<T>(fn: () => Promise<T>): Promise<T> {

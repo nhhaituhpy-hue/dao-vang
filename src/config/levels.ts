@@ -1472,7 +1472,7 @@ export const LEVELS: readonly LevelPreset[] = [
     dynamites: 2,
     rules: ['open-tnt'],
   },
-  {
+  ...(typeof __QA__ !== 'undefined' && __QA__ ? [{
     id: 'meadow-demo',
     world: 'meadow',
     index: 99,
@@ -1499,7 +1499,7 @@ export const LEVELS: readonly LevelPreset[] = [
     dynamites: 5,
     rules: ['open-tnt'],
     hidden: true,
-  },
+  } satisfies LevelPreset] : []),
 ];
 
 export const SAMPLE_LEVEL = LEVELS[0];
