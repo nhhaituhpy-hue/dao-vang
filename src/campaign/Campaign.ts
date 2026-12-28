@@ -1,7 +1,8 @@
 import { findLevel } from '../config/levels';
-import { beginRun, buyItem, canPlay, remaining, revive, runFeats, settleRun, startNewJourney, transactionId, type Abandon, type BeginResult, type Blocked, type Carried, type PurchaseResult, type ReviveResult, type RunOutcome, type RunTicket, type SettleResult } from './rules';
+import { beginRun, buyItem, canPlay, EMPTY_CARRIED, remaining, revive, runCounts, runFeats, settleRun, startNewJourney, transactionId, type Abandon, type BeginResult, type Blocked, type Carried, type PurchaseResult, type ReviveResult, type RunOutcome, type RunTicket, type SettleResult } from './rules';
 import type { SaveData, SaveStore } from '../core/settings';
 
+const activityLock = (id: string) => `dao-vang.active.${id}`;
 const RUN_KEY = 'dao-vang.run.v1';
 const STORAGE_FAILURE = { ok: false, reason: 'storage' } as const;
 type Outcome = RunOutcome | Abandon;
@@ -26,7 +27,8 @@ function readTicket(): Checkpoint | null {
       if ('abandon' in pending) ticket.pending = { abandon: true, left };
       else if ((pending.result === 'win' || pending.result === 'lose') && Number.isFinite(pending.money) && pending.money >= 0 &&
         pending.money <= 99_999_999 && Number.isInteger(pending.stars) && pending.stars >= 0 && pending.stars <= 3) {
-        ticket.pending = { result: pending.result, money: pending.money, stars: pending.stars, left, feats: runFeats(pending.feats) };
+        ticket.pending = { result: pending.result, money: pending.money, stars: pending.stars, left,
+          feats: runFeats(pending.feats), counts: runCounts(pending.counts, level) };
       }
     }
     return ticket;
@@ -60,6 +62,36 @@ export class Campaign {
   private starting = false;
   private closing: Promise<SettleResult> | null = null;
   private buying = false;
+  private releaseActivity?: () => void;
+
+  /** This lock lives only as long as the tab/run. It never holds up a wallet transaction. */
+  private markActive(id: string): void {
+    if (typeof window === 'undefined' || !window.navigator.locks?.query) return;
+    const alive = new Promise<void>((resolve) => { this.releaseActivity = resolve; });
+    void window.navigator.locks.request(activityLock(id), () => alive).catch(() => undefined);
+  }
+
+  /** Do not infer abandonment from a missing sessionStorage value in a different tab. */
+  async interruptedRun(): Promise<string | null> {
+    if (this.starting || this.closing || this.ticket || !window.navigator.locks?.query) return null;
+    const state = await window.navigator.locks.query().catch(() => null);
+    if (!state) return null;
+    const active = new Set([...(state.held ?? []), ...(state.pending ?? [])].map((lock) => lock.name));
+    return Object.keys(this.data.campaign.runs).find((id) => !active.has(activityLock(id))) ?? null;
+  }
+
+  /** Only after the player confirms: a lost checkpoint cannot prove any unused active items. */
+  async abandonInterrupted(id: string): Promise<boolean> {
+    if (this.ticket || this.starting || this.closing || !window.navigator.locks?.query) return false;
+    return window.navigator.locks.request(activityLock(id), { ifAvailable: true }, async (lock) => {
+      if (!lock) return false;
+      return await this.store.transact((data) => {
+        if (!Object.hasOwn(data.campaign.runs, id)) return false;
+        const ticket = { runId: id, levelId: data.campaign.runs[id].levelId, launched: true, carried: EMPTY_CARRIED };
+        return settleRun(data, ticket, { abandon: true, left: EMPTY_CARRIED }).kind === 'abandon';
+      }) === true;
+    }).catch(() => false);
+  }
 
   constructor(private readonly store: SaveStore) {
     store.beforeHide = () => {
@@ -105,10 +137,15 @@ export class Campaign {
           // Stage before localStorage commit: even a reload immediately after the write has a ticket.
           staged = { ...begun.ticket, left: { ...begun.ticket.carried } };
           if (!checkpoint(staged)) throw new Error('Could not persist the run ticket');
+          this.markActive(staged.runId);
         }
         return begun;
       });
-      if (!result && staged) clearTicket(staged.runId);
+      if (!result && staged) {
+        this.releaseActivity?.();
+        this.releaseActivity = undefined;
+        clearTicket(staged.runId);
+      }
       if (result?.ok && staged) this.ticket = staged;
       return result ?? STORAGE_FAILURE;
     } finally {
@@ -138,13 +175,15 @@ export class Campaign {
     if (!ticket.pending) {
       ticket.left = remaining(ticket.left, outcome.left);
       ticket.pending = 'abandon' in outcome ? { abandon: true, left: ticket.left } :
-        { ...outcome, left: ticket.left, feats: runFeats(outcome.feats) };
+        { ...outcome, left: ticket.left, feats: runFeats(outcome.feats), counts: runCounts(outcome.counts, findLevel(ticket.levelId)) };
     }
     checkpoint(ticket);
     const pending = ticket.pending;
     this.closing = this.store.transact((data) => settleRun(data, ticket, pending)).then((result): SettleResult => {
       if (!result) return { kind: 'failed' };
       clearTicket(ticket.runId);
+      this.releaseActivity?.();
+      this.releaseActivity = undefined;
       this.ticket = null;
       return result;
     }).finally(() => { this.closing = null; });

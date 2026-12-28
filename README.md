@@ -59,6 +59,7 @@ Dùng Node.js 24 và trình duyệt hiện đại. Mở qua **localhost hoặc H
 
 | Thao tác | Cảm ứng / chuột | Bàn phím |
 |---|---|---|
+| Hồ sơ, sưu tập, trang phục, bản lưu | Biểu tượng người ở phía trên menu | `F` từ menu, `←` / `→`, `Enter`, `Esc`; `PgUp` / `PgDn` lật trang |
 | Chiến dịch | Nút Chiến dịch ở menu | `C` |
 | Chọn chế độ, xem thành tựu và bảng điểm | Chế độ chơi → chọn thẻ hoặc nút phía dưới | `M` từ menu, `←` / `→`, `Enter`, `Esc` |
 | Đấu Đôi | Chạm nửa trái / phải; hai người có thể thả cùng lúc | `A` / `↓` |
@@ -91,6 +92,48 @@ npm run preview    # xem bản build ở http://localhost:4173
 `npm run e2e` tự build và mở `vite preview`; cần Chrome cài sẵn (kênh `chrome` của Playwright).
 
 **Công cụ chẩn đoán** chỉ bật khi thêm `?debug=1` vào địa chỉ (`http://localhost:5173/?debug=1`): lớp FPS ở góc dưới và `window.__game` với các hàm `start(levelId)`, `press()`, `dynamite()`, `setTime(s)`, `state()`, `setQuality(q)`. Lượt chơi bình thường không có các hàm này. `window.__dao` (luôn có, chỉ đọc) cho biết game đã tải và đang ở scene nào, dùng cho smoke test.
+
+## Hồ sơ thợ mỏ
+
+Bấm **F** hoặc chọn biểu tượng người bên trái nút cài đặt trên menu. Hồ sơ hiển thị kỹ năng, chiến lợi phẩm, tiến trình chiến dịch và số trận thắng Đấu Đôi. Có thể mở 20 thành tựu tại đây mà không cần qua màn chọn chế độ.
+
+- **Độ chính xác** tính theo số lượt thả không trượt, không nhân đôi khi một càng kéo hai món. **Vàng lớn nhất** xếp theo trọng lượng, sau đó kích thước và giá gốc, không phụ thuộc sách tăng giá. **Doanh thu** là tổng tiền đào trong các lượt chiến dịch đã kết thúc, không phải số dư ví hay tổng kỷ lục.
+- **Bộ sưu tập** có 38 loại trên 5 trang. Chọn từng món để xem giá gốc, trọng lượng, nơi xuất hiện và số lần đã gặp. Vật thường phải về đến tời; túi tính khi mở, gai tính khi mắc vào càng, TNT và thủy lôi tính khi nổ. Mỗi vật chỉ tính một lần trong một màn. Màn thử, lượt bỏ dở và các chế độ ngoài chiến dịch không tăng bộ sưu tập.
+- **Dữ liệu cũ:** giữ nguyên thành tích và chỉ dùng số liệu đã có. Bản trước chỉ đếm doanh thu đến 1.000.000$ và kim cương đến 100 viên. Bộ đếm mới đi tiếp từ mức đã ghi; không thể dựng lại những vật từng thu trước khi có bộ sưu tập.
+
+| [Menu có nút Hồ sơ](docs/media/profile-menu.jpg) | [Hồ sơ thợ mỏ](docs/media/profile.jpg) |
+|---|---|
+| ![Bộ sưu tập](docs/media/collection.jpg) | ![Phòng thay đồ](docs/media/wardrobe.jpg) |
+
+Các ảnh tại đây dùng dữ liệu thiết lập sẵn để minh họa trạng thái đã mở và chưa mở.
+
+### Mở khóa trang phục
+
+Xem thử miễn phí trong **Phòng thay đồ**. Chọn **Mặc** để lưu. Trang phục chỉ thay ngoại hình, không cộng sức kéo, tiền, sao hay lượt thử. Khi Đấu Đôi, P1 dùng trang phục của hồ sơ, P2 dùng thợ mỏ mặc định.
+
+| Trang phục | Điều kiện |
+|---|---|
+| Thợ mỏ truyền thống | Có sẵn |
+| Cao bồi | Thắng 1-1 |
+| Nhà thám hiểm | Mở Sa Mạc |
+| Thợ mỏ Bắc Cực | Mở Hang Băng |
+| Thợ lặn | Mở Đáy Biển |
+| Phi hành gia | Mở Không Gian |
+| Thợ mỏ hoàng kim | Đạt thành tựu 100.000$ doanh thu |
+| Ngọc bích | Giải cả 5 câu đố |
+| Hoàng gia | Đạt đủ 168 sao |
+
+Các trang phục sử dụng SVG đứng nghỉ của kho gốc, ghép tay và biểu cảm từ 20 tư thế khi nạp cảnh, không ghi lại tài nguyên. Nếu không ghép được một khung, game dùng hình tĩnh của trang phục; nếu không tải được trang phục, thợ mỏ mặc định vẫn chơi được. [Ảnh chơi với bộ Bắc Cực](docs/media/outfit-play.jpg).
+
+### Chuyển bản lưu giữa thiết bị
+
+1. Kết thúc các lượt chiến dịch đang mở ở mọi tab. Từ **Hồ sơ → Xuất bản lưu**, kiểm tra tóm tắt rồi chọn **Tải tệp JSON**. Giữ tệp ở nơi an toàn; xóa dữ liệu trang có thể làm mất tiến trình trên trình duyệt.
+2. Trên thiết bị đích, xuất một bản dự phòng nếu muốn giữ tiến trình hiện có. Chọn **Nhập bản lưu** và mở tệp JSON (tối đa 256 KiB). Tệp được đọc tại máy, không gửi lên máy chủ.
+3. So sánh hai hồ sơ rồi chọn **Thay thế bản lưu**. Khi dùng bàn phím, mặc định là **Hủy**; nhấn `→` rồi `Enter` để xác nhận thay thế. Game tự tải lại sau khi nhập thành công. Tải lại các tab khác trước khi chơi tiếp.
+
+Nhập là **thay thế**, không cộng dồn ví, đồ, điểm hay sao. Không hoàn lượt ngày đã dùng hoặc chuyển vé đang chơi sang thiết bị khác. Nếu một tab thay đổi dữ liệu sau khi mở phần xem trước, phải chọn lại tệp. Không có đồng bộ đám mây. [Ảnh so sánh hai bản lưu trước khi nhập](docs/media/save-transfer.jpg).
+
+Nếu game bị đóng cưỡng bức, hãy mở lại tab cũ trước để khôi phục kết quả. Khi mất hẳn phiên, vào **Hồ sơ → Xuất bản lưu**. Nếu trình duyệt xác nhận không còn khóa của lượt chơi, game có thể đề nghị **Bỏ lượt này**. Chỉ chọn sau khi kiểm tra và đóng các tab khác: thao tác này trừ một mạng, không trả lại đồ mang theo vì không thể xác minh món nào đã dùng. Không tự hủy lượt chỉ vì mở hồ sơ. Khi chuyển phiên bản, hãy đóng các tab bản cũ trước khi nhập.
 
 ## Sáu chế độ chơi
 
@@ -292,6 +335,7 @@ src/
   campaign/      rules.ts (luật thuần) · Campaign.ts (giao dịch và phục hồi lượt)
   config/        shop.ts (giá, giới hạn) · tuning.ts (hằng số cảm giác) · items.ts (38 loại vật) · levels.ts (màn)
   modes/         solo.ts (bốn chế độ đơn) · versus.ts (hai càng) · records.ts (lượt ngày, điểm và thành tựu)
+  profile/       catalog.ts (thống kê, mở khóa) · discovery.ts (ghi nhận từng vật) · transfer.ts (xuất, xem trước, nhập)
   gameplay/      thuần TypeScript, không PixiJS, không DOM
                  rng.ts · geometry.ts · generate.ts (sinh + kiểm định màn) · level.ts (LevelSim)
   core/          Game.ts (vòng lặp, scene, overlay, màn che) · Scene · Overlay · router
@@ -329,6 +373,12 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 - `npm run balance`: mỗi màn có 4 nhóm × 250 chuỗi bấm khác nhau trong từng nhóm. Tám báo cáo ở đầu trang có đủ 224 nhóm. Bot có ngắm, không mua đồ đạt ba sao ít nhất một lần ở từng màn. Đây là kết quả mô phỏng, không phải khảo sát người chơi.
 - Lưu cục bộ theo trình duyệt, không có máy chủ đồng bộ. Bản dự phòng là lần ghi tốt trước đó nên có thể thiếu giao dịch cuối nếu bản chính hỏng. Nếu trình duyệt bị đóng cưỡng bức và mất cả dữ liệu phiên, không bảo đảm phục hồi đồ đang mang. Co giãn giữa chừng không raster lại toàn bộ hình đến khi chuyển màn. Cần người chơi rà mỹ thuật, bản dịch, nghe âm thanh, thử rung Android và máy 4K thật.
 
+### Kiểm tra hồ sơ và chuyển thiết bị
+
+- `npm test -- tests/unit/collection.test.ts tests/unit/transfer.test.ts tests/unit/catalog.test.ts tests/unit/costume.test.ts`: kiểm tra ghi nhận, giới hạn ví, bộ đếm cũ, tệp sai, quyền ghi và trang phục. Bài `transfers all 38 discoveries` phát lại thao tác bot được chọn trước để lấy ba sao từng màn, xuất sau mỗi thế giới rồi nhập vào bộ nhớ trống. Sau 8 lần chuyển vẫn có 56 màn, 168 sao và đủ 38 loại. Đây không phải chơi trên 8 máy thật.
+- `npm run e2e -- profile.spec.ts`: kiểm tra các ô sưu tập, mặc trang phục ở 4K, cảm ứng mô phỏng, xuất/nhập qua bộ chọn tệp, chặn dữ liệu lỗi hoặc thay đổi từ tab khác, xử lý phiên bị gián đoạn. Tiền tố `CAMPAIGN_SHOTS=1` trong Git Bash để chụp lại ảnh.
+- Dữ liệu chính vẫn dùng phiên bản 2. `dao-vang.profile.v1` bảo vệ phần hồ sơ khi tab phiên bản cũ bỏ mất trường mới. Sau nhập, `dao-vang.save.v1.imported` giữ bản đang sử dụng và `.before-import` giữ bản ngay trước lần nhập gần nhất. Các khóa cùng nằm trong trình duyệt, không thay thế sao lưu ra tệp. Nếu bộ nhớ hết chỗ, hãy giữ nguyên dữ liệu trang và giải phóng dung lượng trước khi thử lại.
+
 ### Kiểm tra Thử Thách Ngày
 
 `npm run daily` chạy từ đầu 2026 đến hết 2035 theo ngày Việt Nam. Bot chỉ nhắm vàng và ngọc, kiểm tra hướng càng mỗi 4 bước, thử lại với chu kỳ 2 rồi 1 bước nếu cần. Không thay đổi điểm, đồng hồ hay vị trí vật. Cả 3.652 ngày có seed khác nhau, 3.642 ngày thắng ở lượt đầu, 10 ngày ở lượt thứ hai. Đây là kiểm tra khả năng vượt màn bằng mô phỏng chính xác, không phải ước tính tỷ lệ người chơi thật.
@@ -359,7 +409,7 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## Phạm vi
 
-Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính cả Kinh Điển, 20 thành tựu và bảng xếp hạng cục bộ. Không có chế độ đấu trực tuyến. Bộ sưu tập, hệ thống mở khóa trang phục, xuất/nhập bản lưu và cài đặt PWA chưa thuộc phạm vi này.
+Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính cả Kinh Điển, 20 thành tựu và bảng xếp hạng cục bộ. Hồ sơ gồm bộ sưu tập 38 loại vật, 9 ngoại hình và xuất/nhập tệp JSON. Không có chế độ đấu trực tuyến. Cài đặt PWA chưa thuộc phạm vi này.
 
 `npm run e2e -- modes.spec.ts` kiểm tra riêng các chế độ, bao gồm hai tiếp xúc đồng thời trên thiết bị mô phỏng, thử thách ngày giữa hai tab và bản lưu đã hết mạng. Bài kiểm tra dùng dữ liệu thiết lập sẵn, tự ngắm hoặc rút ngắn thời gian chờ ở một số bước; không thay thế thử nghiệm trên máy thật. `CAMPAIGN_SHOTS=1 npm run e2e -- modes.spec.ts` chụp ảnh minh họa (Git Bash).
 
@@ -369,4 +419,4 @@ Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính c�
 
 ## English summary
 
-Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). Press M for six modes: Classic, local two-player Versus, Time Attack, Puzzle, Daily Challenge (three attempts per Vietnam day) and Zen. Includes 20 achievements and on-device records. The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.
+Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). Press M for six modes: Classic, local two-player Versus, Time Attack, Puzzle, Daily Challenge (three attempts per Vietnam day) and Zen. Includes 20 achievements and on-device records. Press F for the miner profile, 38 collectible types, nine cosmetic outfits and local JSON save transfer. Import replaces current progress after confirmation; it does not add balances or refund Daily attempts. The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.

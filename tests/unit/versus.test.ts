@@ -270,9 +270,9 @@ describe('VersusScene integration without a renderer', () => {
     const manifest = JSON.parse(readFileSync(resolve(__dirname, '../../public/assets/manifest.json'), 'utf8')) as Manifest;
     const load = vi.fn<(targets: LoadTarget[]) => void>();
     const preload = vi.fn<(ids: string[]) => void>();
-    const assets = { manifest, load, getLayer: vi.fn(), layer: vi.fn() };
+    const assets = { manifest, load, loadCostume: vi.fn(), getLayer: vi.fn(), layer: vi.fn() };
     const audio = { preload, idsFor: () => [] };
-    const scene = new VersusScene({ assets, audio } as unknown as Game, { wins: 1, interference: true });
+    const scene = new VersusScene({ assets, audio, save: { data: sanitizeSave(null) } } as unknown as Game, { wins: 1, interference: true });
     await scene.preload();
     const ids = load.mock.calls[0][0].map((entry) => typeof entry === 'string' ? entry : entry[0]);
     expect(ids.every((id) => !!manifest.images[id])).toBe(true);

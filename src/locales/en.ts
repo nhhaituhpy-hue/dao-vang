@@ -13,7 +13,7 @@ export const en: Record<TextKey, string> = {
   'menu.sound': 'Sound',
   'menu.music': 'Music',
   'menu.fullscreen': 'Fullscreen',
-  'menu.howto': 'Space to drop · C for campaign · M for modes',
+  'menu.howto': 'Space to drop · C for campaign · M for modes · F for profile',
   'menu.traditional': 'Classic rules',
   'menu.modern': 'Modern rules',
   'menu.noCombo': 'Campaign: combos and slow motion off',

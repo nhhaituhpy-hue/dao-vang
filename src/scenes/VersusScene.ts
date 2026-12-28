@@ -12,7 +12,7 @@ import { recordVersus } from '../modes/records';
 import { POWERS, VersusSim, type Power, type Side, type VersusEvent, type VersusPlayer } from '../modes/versus';
 import { Effects } from '../presentation/Effects';
 import { ItemLayer } from '../presentation/ItemLayer';
-import { MINER_TARGETS, MinerView } from '../presentation/MinerView';
+import { loadMinerSkin, MINER_TARGETS, MinerView } from '../presentation/MinerView';
 import { RIG_TARGETS, RigView } from '../presentation/RigView';
 import { WorldBackground } from '../presentation/WorldBackground';
 import { Button } from '../ui/Button';
@@ -71,6 +71,7 @@ export class VersusScene extends Scene {
   readonly id = 'versus';
   private readonly sim: VersusSim;
   private readonly pit = new Container();
+  private skin = 'idle';
   private layers!: LayerTexture[];
   private bg!: WorldBackground;
   private fx!: Effects;
@@ -112,6 +113,7 @@ export class VersusScene extends Scene {
       ...world.layers.map((id) => assets.getLayer(id)),
       audio.preload([MUSIC, ...LOOPS, ...CUES.flatMap((cue) => audio.idsFor(cue))]),
     ]);
+    this.skin = await loadMinerSkin(this.game);
     this.layers = world.layers.map((id) => assets.layer(id));
   }
 
@@ -157,7 +159,7 @@ export class VersusScene extends Scene {
     const left = side === 1;
     const rig = new RigView(game);
     rig.x = x - PIVOT.x;
-    const miner = new MinerView(game);
+    const miner = new MinerView(game, left ? this.skin : 'idle');
     miner.x = x + (left ? -110 : 110);
     miner.scale.set(left ? 0.75 : -0.75, 0.75);
     const fog = new Container();

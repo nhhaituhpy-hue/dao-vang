@@ -4,6 +4,7 @@ import { sized, sprite } from '../ui/sprites';
 import { COLORS, makeText, type TextLook } from '../ui/text';
 import { t } from '../core/i18n';
 import type { TextKey } from '../locales/vi';
+import { equippedSkin } from '../profile/catalog';
 
 /** Every pose the default miner ships with (plan section 3.1). */
 export const MINER_POSES = [
@@ -16,6 +17,18 @@ export const MINER_WIDTH = 216;
 export const MINER_X = 815;
 export const MINER_Y = 271;
 export const MINER_TARGETS: (string | readonly [string, number])[] = [...MINER_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)), sized('ui/speech', 360)];
+
+/** Pin the validated outfit to this scene so a change in another tab cannot invalidate a live rig. */
+export async function loadMinerSkin(game: Game, poses: readonly Pose[] = MINER_POSES): Promise<string> {
+  const skin = equippedSkin(game.save.data);
+  try {
+    await game.assets.loadCostume(skin, skin === 'idle' ? [] : poses, MINER_WIDTH);
+    return skin;
+  } catch {
+    // A cosmetic download failure must not block starting a paid campaign run.
+    return 'idle';
+  }
+}
 
 export interface MinerContext {
   timeLeft: number;
@@ -45,9 +58,9 @@ export class MinerView extends Container {
   private lastTalk: TextKey | null = null;
   private clock = 0;
 
-  constructor(private readonly game: Game) {
+  constructor(private readonly game: Game, readonly skin = 'idle') {
     super();
-    this.body = new Sprite(game.assets.texture('miner/miner-aim', MINER_WIDTH));
+    this.body = new Sprite(this.textureFor('aim'));
     this.body.anchor.set(0.5, 1);
     this.k = MINER_WIDTH / this.body.texture.width;
     this.body.scale.set(this.k);
@@ -141,10 +154,15 @@ export class MinerView extends Container {
     }
   }
 
+  private textureFor(pose: Pose) {
+    return this.skin === 'idle' ? this.game.assets.texture(`miner/miner-${pose}`, MINER_WIDTH)
+      : this.game.assets.costumeTexture(this.skin, pose, MINER_WIDTH);
+  }
+
   private setPose(pose: Pose): void {
     if (pose === this.pose) return;
     this.pose = pose;
-    this.body.texture = this.game.assets.texture(`miner/miner-${pose}`, MINER_WIDTH);
+    this.body.texture = this.textureFor(pose);
     this.k = MINER_WIDTH / this.body.texture.width;
     this.squashV += 7;
   }

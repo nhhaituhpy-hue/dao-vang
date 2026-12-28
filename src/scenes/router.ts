@@ -9,6 +9,7 @@ import { WorldSelect } from './WorldSelect';
 import { LevelSelect } from './LevelSelect';
 import { ShopScene } from './ShopScene';
 import { ModesScene } from './ModesScene';
+import { ProfileScene } from './ProfileScene';
 import { VersusScene } from './VersusScene';
 import { SoloRun } from '../modes/solo';
 import { beginDaily, vietnamDay } from '../modes/records';
@@ -55,6 +56,7 @@ export function createRouter(game: Game): SceneRouter {
       await game.go(() => new GameScene(game, id, run));
     }),
     modes: () => visit(() => game.go(() => new ModesScene(game))),
+    profile: () => visit(() => game.go(() => new ProfileScene(game))),
     versus: (config) => visit(() => game.go(() => new VersusScene(game, config))),
     solo: (config) => visit(async () => {
       if (config.mode !== 'daily') {
