@@ -1,5 +1,5 @@
 import { Container, type Text } from 'pixi.js';
-import { canPlay, cleared, levelUnlocked, upcomingLevel, worldComplete, worldStars } from '../campaign/rules';
+import { campaignSummary, canPlay, cleared, levelUnlocked, upcomingLevel, worldComplete, worldStars, worldUnlocked } from '../campaign/rules';
 import { levelCode, SAMPLE_LEVEL, WORLDS, worldLevels, type LevelPreset, type WorldDef } from '../config/levels';
 import type { Game } from '../core/Game';
 import { formatMoney, formatTime, getLang, t } from '../core/i18n';
@@ -9,15 +9,36 @@ import { icon, sized } from '../ui/sprites';
 import { COLORS, makeText } from '../ui/text';
 import { GAMEOVER_TARGETS, GameOverOverlay } from './GameOverOverlay';
 import { SelectScene } from './WorldSelect';
+import { FINALE_TARGETS, FinaleOverlay } from './FinaleOverlay';
 import { SUMMARY_TARGETS, WorldSummaryOverlay } from './WorldSummaryOverlay';
 
-const FEATURES = ['items/gold-05', 'items/gold-bag', 'items/rock-03', 'items/mole-1', 'items/tnt', 'items/diamond', 'items/chest'];
+const LEVEL_FEATURES: Record<string, readonly string[]> = {
+  meadow: ['items/gold-05', 'items/gold-bag', 'items/rock-03', 'items/mole-1', 'items/tnt', 'items/diamond', 'items/chest'],
+  desert: ['items/ancient-gold', 'items/sun-crystal', 'items/fossil', 'items/dino-skull', 'items/tnt', 'items/sun-crystal', 'items/ancient-gold'],
+  ice: ['items/ice-crystal', 'items/diamond-pink', 'items/rock-03', 'items/ice-crystal', 'items/tnt', 'items/opal', 'items/ice-crystal'],
+  jungle: ['items/lotus', 'items/mushroom', 'items/rock-04', 'items/mole-1', 'items/tnt', 'items/mole-gem-1', 'items/emerald'],
+  ocean: ['items/chest', 'items/sea-coin', 'items/sea-mine', 'items/rock-02', 'items/sea-mine', 'items/pearl', 'items/chest'],
+  volcano: ['items/hot-gold', 'items/ruby', 'items/obsidian', 'items/diamond-black', 'items/tnt', 'items/ruby', 'items/diamond-black'],
+  temple: ['items/idol', 'items/spikes', 'items/tnt', 'items/crown', 'items/bullion', 'items/chest', 'items/crown'],
+  space: ['items/amethyst', 'items/meteor', 'items/star-shard', 'items/diamond-black', 'items/tnt', 'items/amethyst', 'items/star-shard'],
+};
+
+const WORLD_PORTRAITS: Record<string, string> = {
+  ice: 'miner/miner-arctic',
+  jungle: 'miner/miner-explorer',
+  ocean: 'miner/miner-diver',
+  volcano: 'miner/miner-golden',
+  temple: 'miner/miner-royal',
+  space: 'miner/miner-astronaut',
+};
 
 /** Select an unlocked level first; both Play and Shop act on that exact level. */
 export class LevelSelect extends SelectScene {
   readonly id = 'levels';
   private readonly world: WorldDef;
   private readonly levels: readonly LevelPreset[];
+  private readonly features: readonly string[];
+  private readonly portrait: string;
   private readonly row = new Container();
   private readonly feature = new Container();
   private selected!: LevelPreset;
@@ -29,22 +50,25 @@ export class LevelSelect extends SelectScene {
   private play!: Button;
   private shop!: Button;
   private summary!: Button;
+  private loadingFinale = false;
 
   constructor(game: Game, worldId: string, private readonly showSummary: boolean) {
-    super(game);
-    // Even a direct diagnostic route cannot expose a blank or unfinished world.
-    const id = worldLevels(worldId).length ? worldId : SAMPLE_LEVEL.world;
+    // Even diagnostic routes must resolve the gate before loading any world artwork.
+    const id = worldUnlocked(game.save.data, worldId) ? worldId : upcomingLevel(game.save.data)?.world ?? SAMPLE_LEVEL.world;
+    super(game, id);
     this.world = WORLDS.find((world) => world.id === id)!;
     this.levels = worldLevels(id);
+    this.features = LEVEL_FEATURES[id];
+    this.portrait = WORLD_PORTRAITS[id] ?? 'miner/miner-proud';
   }
 
   preload(): Promise<void> {
     return this.loadSelector([
       ...GAMEOVER_TARGETS, ...SUMMARY_TARGETS,
-      ...FEATURES.map((id) => sized(id, 226)), sized('miner/miner-proud', 315), sized('ui/sign', 1050),
+      ...Array.from(new Set(this.features), (id) => sized(id, 226)), sized(this.portrait, 315), sized('ui/sign', 1050),
       sized('ui/round-honey', 184), sized('ui/round-mint', 184), sized('ui/round-slate', 184),
       sized('ui/star', 56), sized('ui/star-empty', 56), sized('ui/trophy', 50),
-      sized('ui/button-violet', 440), sized('ui/button-honey', 440), sized('ui/button-mint', 348),
+      sized('ui/button-violet', 440), sized('ui/button-honey', 440),
       sized('ui/icon-play', 54), sized('ui/icon-bag', 54),
     ], ['game.victory', 'item.activate']);
   }
@@ -55,7 +79,7 @@ export class LevelSelect extends SelectScene {
     this.selected = upcomingLevel(game.save.data, this.world.id) ?? this.levels[0];
     const board = icon(game, 'ui/sign', 1050);
     board.position.set(960, 699);
-    const miner = icon(game, 'miner/miner-proud', 315);
+    const miner = icon(game, this.portrait, 315);
     miner.position.set(267, 765);
     this.feature.position.set(1650, 718);
     this.addChild(this.row, board, miner, this.feature);
@@ -79,8 +103,9 @@ export class LevelSelect extends SelectScene {
     this.summary.position.set(1510, 100);
     this.addChild(this.play, this.shop, this.summary);
     this.refresh();
-    if (game.save.campaign.lives <= 0) game.setOverlay(new GameOverOverlay(game));
-    else if (this.showSummary) this.openSummary();
+    // A completed round is still reviewable if a different tab spent the last life.
+    if (this.showSummary && worldComplete(game.save.data, this.world.id)) this.openSummary(true);
+    else if (game.save.campaign.lives <= 0) game.setOverlay(new GameOverOverlay(game, { worldId: this.world.id }));
   }
 
   protected override refresh(): void {
@@ -147,7 +172,7 @@ export class LevelSelect extends SelectScene {
     }
     this.play.setCaptionKey('shop.start', { code: levelCode(level) });
     for (const child of this.feature.removeChildren()) child.destroy();
-    this.feature.addChild(icon(this.game, FEATURES[level.index - 1], 226));
+    this.feature.addChild(icon(this.game, this.features[level.index - 1], 226));
   }
 
   private select(level: LevelPreset): void {
@@ -167,25 +192,50 @@ export class LevelSelect extends SelectScene {
     const game = this.game;
     const level = this.selected;
     const blocked = canPlay(game.save.data, level.id);
-    if (blocked === 'no-lives') game.setOverlay(new GameOverOverlay(game));
+    if (blocked === 'no-lives') game.setOverlay(new GameOverOverlay(game, { worldId: this.world.id }));
     else if (blocked === 'locked') this.refresh();
     else if (viaShop) void game.scenes.shop({ next: level.id, mood: 'plain' });
     else void game.scenes.game(level.id);
   }
 
-  private openSummary(): void {
-    if (worldComplete(this.game.save.data, this.world.id)) this.game.setOverlay(new WorldSummaryOverlay(this.game, this.world));
+  private openSummary(fromResult = false): void {
+    const game = this.game;
+    if (!worldComplete(game.save.data, this.world.id)) return;
+    const finale = this.world.id === 'space' && campaignSummary(game.save.data).complete;
+    const open = () => void this.openFinale(summary);
+    const summary = new WorldSummaryOverlay(game, this.world, finale ? open : undefined);
+    game.setOverlay(summary);
+    if (fromResult && finale) open();
+  }
+
+  /** Keep the world recap usable while loading the optional finale artwork, including on retry. */
+  private async openFinale(summary: WorldSummaryOverlay): Promise<void> {
+    if (this.loadingFinale) return;
+    const game = this.game;
+    this.loadingFinale = true;
+    try {
+      await game.assets.load(FINALE_TARGETS);
+    } catch {
+      if (!summary.destroyed) game.toast(t('finale.retry'));
+      return;
+    } finally {
+      this.loadingFinale = false;
+    }
+    if (!summary.destroyed && campaignSummary(game.save.data).complete) {
+      game.setOverlay(new FinaleOverlay(game, () => this.openSummary()));
+    }
   }
 
   override frame(alpha: number, dt: number): void {
     super.frame(alpha, dt);
     // Another tab may have spent the last life while we were choosing a level.
-    if (!this.game.loading && this.game.save.campaign.lives <= 0) this.game.setOverlay(new GameOverOverlay(this.game));
+    if (!this.game.loading && this.game.save.campaign.lives <= 0) this.game.setOverlay(new GameOverOverlay(this.game, { worldId: this.world.id }));
   }
 
   override action(kind: ActionKind): boolean {
     if (kind === 'left' || kind === 'previous' || kind === 'right' || kind === 'next') {
       const open = this.levels.filter((level) => levelUnlocked(this.game.save.data, level.id));
+      if (!open.length) return true;
       const step = kind === 'left' || kind === 'previous' ? -1 : 1;
       this.select(open[(open.indexOf(this.selected) + step + open.length) % open.length]);
       this.game.audio.sfx('ui.tab');

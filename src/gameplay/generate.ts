@@ -135,12 +135,15 @@ export function aimSpan(items: readonly PlacedItem[], item: PlacedItem): number 
 /** True when the player can aim straight at `item` without clearing anything first. */
 export const isInTheOpen = (items: readonly PlacedItem[], item: PlacedItem): boolean => aimSpan(items, item) >= MIN_AIM_SPAN_DEG;
 
+/** The shell blocks a direct payout, even though its core is a gem. */
+export const startsFrozen = (item: PlacedItem): boolean => item.kind === 'ice-crystal';
+
 /** Total value of treasure the player can aim straight at: what a level is winnable on by itself. */
 export function exposedValue(items: readonly PlacedItem[]): number {
   let total = 0;
   for (const item of items) {
-    // A random bag, junk or a moving animal cannot guarantee the level goal.
-    if ((item.def.tag === 'gold' || item.def.tag === 'gem') && isInTheOpen(items, item)) total += item.def.value;
+    // Require a first-hit payout, not a bag roll, a moving target or a second drop.
+    if (item.kind !== 'sea-coin' && !startsFrozen(item) && (item.def.tag === 'gold' || item.def.tag === 'gem') && isInTheOpen(items, item)) total += item.def.value;
   }
   return total;
 }

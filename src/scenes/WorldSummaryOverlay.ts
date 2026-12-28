@@ -1,5 +1,5 @@
 import type { Sprite } from 'pixi.js';
-import { worldStars } from '../campaign/rules';
+import { worldStars, worldUnlocked } from '../campaign/rules';
 import { levelCode, WORLDS, worldLevels, type WorldDef } from '../config/levels';
 import type { Game } from '../core/Game';
 import { Overlay } from '../core/Overlay';
@@ -12,6 +12,7 @@ import { COLORS, makeText } from '../ui/text';
 export const SUMMARY_TARGETS = [
   sized('ui/panel', 1180), sized('ui/trophy', 212), sized('ui/star', 42), sized('ui/star-empty', 42),
   sized('ui/button-honey', 392), sized('ui/button-slate', 392), sized('ui/icon-home', 46), sized('ui/icon-map', 46),
+  sized('ui/button-mint', 348), sized('ui/icon-next', 46),
 ];
 
 /** Read-only recap: replaying or reopening it never settles another reward. */
@@ -19,9 +20,10 @@ export class WorldSummaryOverlay extends Overlay {
   readonly id = 'complete';
   private levels!: Button;
   private menu!: Button;
+  private forward?: Button;
   private focused!: Button;
 
-  constructor(game: Game, private readonly world: WorldDef) {
+  constructor(game: Game, private readonly world: WorldDef, private readonly finale?: () => void) {
     super(game, 0.74);
   }
 
@@ -45,6 +47,21 @@ export class WorldSummaryOverlay extends Overlay {
     const title = line(211, 66, COLORS.gold);
     const body = line(482, 42, COLORS.paper);
     const nextWorld = line(706, 32, COLORS.cream);
+    if (this.finale) {
+      this.forward = new Button(game, {
+        skin: 'mint', width: 348, textSize: 38, labelKey: 'finale.action', icon: 'ui/icon-next', iconSize: 46,
+        onPress: this.finale,
+      });
+    } else if (next && worldUnlocked(game.save.data, next.id)) {
+      this.forward = new Button(game, {
+        skin: 'mint', width: 348, textSize: 42, labelKey: next.nameKey, icon: 'ui/icon-next', iconSize: 46,
+        onPress: () => void game.scenes.levels(next.id),
+      });
+    }
+    if (this.forward) {
+      this.forward.position.set(960, 700);
+      this.content.addChild(this.forward);
+    }
     const stars: Sprite[][] = levels.map((level, i) => {
       const x = 960 + (i - (levels.length - 1) / 2) * 146;
       const code = line(565, 32, COLORS.goldLight);
@@ -61,7 +78,7 @@ export class WorldSummaryOverlay extends Overlay {
       const data = game.save.data;
       title.text = t('complete.title', { world: t(this.world.nameKey) });
       body.text = t('complete.body', { levels: levels.length, stars: worldStars(data, this.world.id) });
-      nextWorld.text = next ? t('complete.next', { world: t(next.nameKey) }) : '';
+      nextWorld.text = next && !this.forward ? t('complete.next', { world: t(next.nameKey) }) : '';
       levels.forEach((level, i) => {
         const count = data.levels[level.id]?.bestStars ?? 0;
         stars[i].forEach((star, j) => {
@@ -80,7 +97,7 @@ export class WorldSummaryOverlay extends Overlay {
     this.levels.position.set(1170, 820);
     this.content.addChild(this.menu, this.levels);
     this.focused = this.levels;
-    game.audio.sfx('game.victory');
+    game.audio.sfx(this.finale ? 'ui.open' : 'game.victory');
   }
 
   close(): void {
@@ -91,8 +108,11 @@ export class WorldSummaryOverlay extends Overlay {
     if (kind === 'drop' || kind === 'confirm') this.focused.trigger();
     else if (kind === 'campaign' || kind === 'back' || kind === 'pause') this.levels.trigger();
     else if (kind === 'left' || kind === 'previous' || kind === 'right' || kind === 'next') {
-      this.focused = kind === 'left' || kind === 'previous' ? this.menu : this.levels;
-      for (const button of [this.menu, this.levels]) button.alpha = button === this.focused ? 1 : 0.6;
+      const buttons = [this.menu, this.levels];
+      if (this.forward) buttons.push(this.forward);
+      const step = kind === 'left' || kind === 'previous' ? -1 : 1;
+      this.focused = buttons[(buttons.indexOf(this.focused) + step + buttons.length) % buttons.length];
+      for (const button of buttons) button.alpha = button === this.focused ? 1 : 0.6;
       this.game.audio.sfx('ui.tab');
     }
     return true;

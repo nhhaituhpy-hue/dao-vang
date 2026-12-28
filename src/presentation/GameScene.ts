@@ -13,6 +13,10 @@ import { lerp } from '../gameplay/geometry';
 import { formatMoney, t } from '../core/i18n';
 import { ease } from '../core/tasks';
 import { WorldBackground } from './WorldBackground';
+import { DesertWind, WIND_TARGETS } from './DesertWind';
+import { LAVA_TARGETS, LavaView } from './LavaView';
+import { JungleLights } from './JungleLights';
+import { BUBBLE_TARGET, OceanBubbles } from './OceanBubbles';
 import { RIG_TARGETS, RigView } from './RigView';
 import { MINER_TARGETS, MinerView, type Pose } from './MinerView';
 import { FX_TEXTURES, Effects } from './Effects';
@@ -39,12 +43,11 @@ const CORE_EVENTS = [
 ];
 const CORE_LOOPS = ['sfx/winch-loop', 'sfx/winch-heavy-loop'] as const;
 const LATER_EVENTS = [
-  'ice.break', 'chest.open', 'cave.drip', 'weather.wind', 'ocean.bubbles',
-  'volcano.lava', 'jungle.birds', 'ice.crunch', 'winch.tension', 'winch.snap', 'shop.buy', 'shop.insufficient',
+  'winch.tension', 'shop.buy', 'shop.insufficient',
 ];
 
 const SHARD_TINT: Record<string, number> = {
-  gold: 0xffc23a, gem: 0x7fe9ff, rock: 0x9aa0b4, junk: 0xf1e2c0, animal: 0x8d6e63, mystery: 0xc9772e, tnt: 0xd8433b,
+  trap: 0xb1a6a4, treasure: 0xffb15e, gold: 0xffc23a, gem: 0x7fe9ff, rock: 0x9aa0b4, junk: 0xf1e2c0, animal: 0x8d6e63, plant: 0xa1e851, mystery: 0xc9772e, tnt: 0xd8433b,
 };
 const CONFETTI = [0xff5a47, 0xffd423, 0x26dbc0, 0xff8ab3, 0x8fb7ff, 0xfff6dc] as const;
 
@@ -82,6 +85,12 @@ export class GameScene extends Scene {
   private layers: LayerTexture[] = [];
   private world!: Container;
   private bg!: WorldBackground;
+  private wind?: DesertWind;
+  private lights?: JungleLights;
+  private bubbles?: OceanBubbles;
+  private lava?: LavaView;
+  private warnedLava = false;
+  private ambienceId: string | null = null;
   private rig!: RigView;
   private miner!: MinerView;
   private items!: ItemLayer;
@@ -126,14 +135,25 @@ export class GameScene extends Scene {
     const options = this.run ? optionsFromLoadout(this.run.loadout, this.level) : {};
     this.sim = new LevelSim(this.level, generated.items, { ...options, seed: generated.seed + 101 });
 
+    if (world.id === 'desert') this.ambienceId = game.audio.idsFor('weather.wind')[0] ?? null;
+    if (world.id === 'ocean') this.ambienceId = game.audio.idsFor('ocean.bubbles')[0] ?? null;
+    if (world.id === 'volcano') this.ambienceId = game.audio.idsFor('volcano.lava')[0] ?? null;
     const targets: LoadTarget[] = [
+      ...(world.id === 'volcano' ? LAVA_TARGETS : []),
+      ...(world.id === 'ocean' ? [BUBBLE_TARGET] : []),
+      ...(world.id === 'desert' ? WIND_TARGETS : []),
       ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...GAMEOVER_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS, ...ROTATE_TARGETS,
       sized('items/coin', 58), sized('ui/speech', 420), sized('fx/glow', 300), sized('shop/mining-bomb', 64),
       ...ItemLayer.targets(generated.items),
     ];
     await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
     this.layers = world.layers.map((id) => game.assets.layer(id));
-    await game.audio.preload([`music/${world.id}`, ...CORE_LOOPS, ...CORE_EVENTS.flatMap((event) => game.audio.idsFor(event))]);
+    const cues = [...CORE_EVENTS];
+    if (world.id === 'ice') cues.push('ice.break', 'ice.crunch');
+    if (world.id === 'jungle') cues.push('jungle.birds');
+    if (world.id === 'ocean' || world.id === 'temple') cues.push('chest.open');
+    if (world.id === 'temple') cues.push('cave.drip', 'winch.snap');
+    await game.audio.preload([world.music, ...(this.ambienceId ? [this.ambienceId] : []), ...CORE_LOOPS, ...cues.flatMap((event) => game.audio.idsFor(event))]);
     void game.audio.preload(LATER_EVENTS.flatMap((event) => game.audio.idsFor(event)));
   }
 
@@ -150,14 +170,34 @@ export class GameScene extends Scene {
     tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
     this.bg = new WorldBackground(game, this.layers);
     this.fx = new Effects(game);
-    const reveal: Reveal | null = sim.gear.xray
-      ? (item) => (item.def.tag === 'mystery' ? rewardText(sim.peek(item) as MysteryReward) : item.def.tag === 'gold' || item.def.tag === 'gem' ? `${formatMoney(sim.valueOf(item))}$` : null)
-      : null;
-    this.items = new ItemLayer(game, this.fx, sim.items, null, reveal);
+    const reveal: Reveal = (item) => {
+      const { tag, benefit } = item.def;
+      if (tag === 'trap') return t('trap.delay', { n: TUNING.spikes.delay });
+      if (item.kind === 'idol') return `${t('trap.idol')} · ${formatMoney(sim.valueOf(item))}$`;
+      if (benefit) return t(`plant.${benefit}`, { n: TUNING.plants[benefit] });
+      if (tag === 'mystery') return rewardText(sim.peek(item) as MysteryReward);
+      return tag === 'gold' || tag === 'gem' || tag === 'treasure' ? `${formatMoney(sim.valueOf(item))}$` : null;
+    };
+    this.items = new ItemLayer(game, this.fx, sim.items, null, sim.gear.xray ? reveal : null);
     this.guide = new AimGuide();
     this.rig = new RigView(game);
     this.miner = new MinerView(game);
-    this.world.addChild(tap, this.bg, this.items, this.guide, this.rig, this.miner, this.fx);
+    this.world.addChild(tap, this.bg);
+    if (this.level.world === 'desert') {
+      this.wind = new DesertWind(game);
+      this.world.addChild(this.wind);
+    } else if (this.level.world === 'jungle') {
+      this.lights = new JungleLights(game);
+      this.world.addChild(this.lights);
+    } else if (this.level.world === 'ocean') {
+      this.bubbles = new OceanBubbles(game);
+      this.world.addChild(this.bubbles);
+    }
+    if (sim.lavaY !== null) {
+      this.lava = new LavaView(game);
+      this.world.addChild(this.lava);
+    }
+    this.world.addChild(this.items, this.guide, this.rig, this.miner, this.fx);
     this.world.pivot.set(960, 540);
     this.world.position.set(960, 540);
 
@@ -180,6 +220,7 @@ export class GameScene extends Scene {
     game.audio.playMusic(this.worldDef.music);
     if (sim.activeEffects.length) game.audio.sfx('item.activate');
     game.audio.sfx('round.start');
+    if (this.level.world === 'ice') game.audio.sfx('ice.crunch', { volume: 0.5 });
     this.tasks.tween(0.5, (p) => {
       this.banner.y = -200 + 600 * ease.outBack(p);
     });
@@ -250,11 +291,26 @@ export class GameScene extends Scene {
     const sim = this.sim;
     this.tasks.update(dt);
     this.bg.frame(dt);
+    this.lights?.update(dt);
+    this.wind?.update(dt);
+    this.bubbles?.update(dt);
+    if (this.lava && sim.lavaY !== null) {
+      this.lava.update(sim.lavaY, dt);
+      if (this.lava.visible && !this.warnedLava) {
+        this.warnedLava = true;
+        this.miner.say('talk.lava');
+        this.game.input.haptic([18, 24, 18]);
+        this.fx.floatText(t('fx.lava'), 960, 970, { size: 46, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 8 }, { rise: 72, pop: !this.game.settings.reducedMotion, dur: 1.4 });
+      }
+    }
+    if (this.ambienceId) {
+      this.game.audio.setAmbience(this.phase === 'over' ? null : this.ambienceId);
+    }
 
     const angle = lerp(sim.prevAngleDeg, sim.angleDeg, alpha);
     const len = lerp(sim.prevLen, sim.len, alpha);
     this.rig.update(angle, len, sim.grabbed ? 1 : 0, dt);
-    this.items.frame(alpha, dt);
+    this.items.frame(alpha, dt, sim.lavaY);
     this.fx.update(dt);
     this.hud.update(sim, dt);
     this.guide.update(sim, alpha, dt);
@@ -318,6 +374,20 @@ export class GameScene extends Scene {
   private beginPlay(): void {
     this.phase = 'play';
     this.sim.clockRunning = true;
+    if (this.level.world === 'temple') {
+      const drip = (): void => {
+        if (this.phase === 'play') this.game.audio.sfx('cave.drip', { volume: 0.45 });
+      };
+      drip();
+      this.tasks.every(7, drip);
+    }
+    if (this.level.world === 'jungle') {
+      const birds = (): void => {
+        if (this.phase === 'play') this.game.audio.sfx('jungle.birds', { volume: 0.36 });
+      };
+      birds();
+      this.tasks.every(13, birds);
+    }
     const label = this.goLabel;
     label.visible = true;
     label.alpha = 0;
@@ -350,6 +420,7 @@ export class GameScene extends Scene {
   }
 
   private handle(events: SimEvent[]): void {
+    let thawSound = false;
     for (const event of events) {
       switch (event.type) {
         case 'launch':
@@ -359,6 +430,21 @@ export class GameScene extends Scene {
           break;
         case 'miss':
           this.onMiss(event.x, event.y);
+          break;
+        case 'snag':
+          this.onSnag(event.item);
+          break;
+        case 'disarm':
+          this.onDisarm(event.items);
+          break;
+        case 'submerge':
+          this.items.onDestroyed(event.item);
+          this.fx.burst({ texture: 'fx/flame', x: event.item.x, y: event.item.y, count: 3, tint: 0xffc75a, speed: [30, 90], angle: [235, 305], size: [30, 54], life: [0.25, 0.45] });
+          break;
+        case 'thaw':
+          this.onThaw(event.item, event.cause === 'claw');
+          if (!thawSound) this.game.audio.sfx('ice.break');
+          thawSound = true;
           break;
         case 'grab':
           this.onGrab(event.item);
@@ -405,6 +491,39 @@ export class GameScene extends Scene {
     if (Math.random() < 0.25) this.miner.say('talk.miss', 1.6);
   }
 
+  private onSnag(plate: PlacedItem): void {
+    const { game } = this;
+    game.audio.sfx('winch.snap');
+    game.input.haptic([24, 28, 24]);
+    this.miner.react('scared', 0.65, 18);
+    this.miner.say('talk.spikes', 1.5);
+    if (!game.settings.reducedMotion) this.rig.kick(5);
+    this.fx.burst({ texture: 'fx/sparkle', x: plate.x, y: plate.y, count: 9, tint: 0xff924c, speed: [130, 290], size: [16, 32] });
+    this.fx.floatText(t('fx.snag', { n: TUNING.spikes.delay }), 960, 435, { size: 46, color: COLORS.red, stroke: COLORS.ink, strokeWidth: 8 }, { rise: 55, pop: !game.settings.reducedMotion, dur: 1.25 });
+  }
+
+  private onDisarm(plates: PlacedItem[]): void {
+    this.game.audio.sfx('item.activate');
+    for (const plate of plates) {
+      this.items.onDisarm(plate);
+      this.fx.burst({ texture: 'fx/sparkle', x: plate.x, y: plate.y, count: 5, tint: 0x84ffbf, speed: [50, 145], size: [16, 30] });
+    }
+    this.fx.floatText(t('fx.disarm', { n: plates.length }), 960, 480, { size: 46, color: COLORS.green, stroke: COLORS.ink, strokeWidth: 8 }, { rise: 60, pop: !this.game.settings.reducedMotion, dur: 1.5 });
+  }
+
+  private onThaw(item: PlacedItem, fromClaw: boolean): void {
+    this.items.onThaw(item);
+    const { x, y } = item;
+    this.fx.burst({ texture: 'fx/shard', x, y, count: 12, tint: 0x8aeaff, gravity: 660, speed: [100, 300], life: [0.22, 0.52], size: [13, 32], spin: 8 });
+    this.fx.burst({ texture: 'fx/cross', x, y, count: 5, tint: 0xeaffff, additive: true, speed: [60, 160], size: [20, 38] });
+    if (!fromClaw) return;
+    this.game.input.haptic([12, 18, 24]);
+    this.rig.bite();
+    this.miner.react('surprised', 0.5);
+    this.miner.say('talk.thaw', 1.9);
+    this.fx.floatText(t('fx.thaw'), Math.max(160, Math.min(1760, x)), y - item.r, { size: 37, color: COLORS.white, stroke: '#17628e', strokeWidth: 7 }, { pop: !this.game.settings.reducedMotion, rise: 66 });
+  }
+
   private onGrab(item: PlacedItem): void {
     const game = this.game;
     const { tag } = item.def;
@@ -426,7 +545,7 @@ export class GameScene extends Scene {
       game.audio.sfx('rock.hit');
       return;
     }
-    if (tag === 'gold' || tag === 'gem') {
+    if (tag === 'gold' || tag === 'gem' || tag === 'treasure') {
       this.fx.burst({ texture: 'fx/sparkle', x: b.x, y: b.y, count: tag === 'gem' ? 10 : 7, additive: true, tint: tag === 'gem' ? 0x9ff3ff : 0xffe27a, speed: [120, 320], life: [0.3, 0.55], size: [18, 40], spin: 3 });
       if (heavy) {
         game.hitstop(0.06);
@@ -439,7 +558,21 @@ export class GameScene extends Scene {
         this.fx.flash(0.18, 0.3);
         this.fx.burst({ texture: 'fx/cross', x: b.x, y: b.y, count: 4, additive: true, tint: 0xffffff, size: [50, 90], life: [0.4, 0.7], spin: 2, speed: [40, 120] });
         this.miner.react(item.def.value >= 1000 ? 'treasure' : 'surprised', 0.9, 40);
-        this.miner.say(item.def.value >= 1000 ? 'talk.giant' : 'talk.gem');
+        if (item.kind === 'amethyst') this.miner.say('talk.amethyst');
+        else if (item.kind === 'star-shard') this.miner.say('talk.starShard');
+        else if (item.kind === 'idol') this.miner.say('talk.idol');
+        else if (item.kind === 'crown') this.miner.say('talk.crown');
+        else if (item.kind === 'bullion') this.miner.say('talk.bullion');
+        else if (item.kind === 'hot-gold') this.miner.say('talk.hotGold');
+        else if (item.kind === 'ruby') this.miner.say('talk.ruby');
+        else if (item.kind === 'diamond-black') this.miner.say('talk.blackDiamond');
+        else if (item.kind === 'pearl') this.miner.say('talk.pearl');
+        else if (item.kind === 'chest') this.miner.say('talk.chest');
+        else if (item.kind === 'emerald') this.miner.say('talk.emerald');
+        else if (item.kind === 'ice-crystal') this.miner.say('talk.iceCrystal');
+        else if (item.kind === 'diamond-pink') this.miner.say('talk.pinkDiamond');
+        else if (item.kind === 'sun-crystal') this.miner.say('talk.sunCrystal');
+        else this.miner.say(tag === 'gem' ? 'talk.gem' : 'talk.giant');
         game.input.haptic([30, 40, 80]);
       } else if (item.def.value >= 500) {
         this.miner.react('excited', 0.6, 30);
@@ -483,6 +616,14 @@ export class GameScene extends Scene {
           this.miner.react('happy', 0.8, 20);
         }
         break;
+      case 'treasure':
+        game.audio.sfx(item.kind === 'chest' ? 'chest.open' : 'shop.upgrade', { rate: item.kind === 'star-shard' ? 1.25 : 1 });
+        text(`+${formatMoney(value)}$`, valueLook(60));
+        bank(8);
+        this.fx.burst({ texture: 'fx/sparkle', x: 960, y: 300, count: 18, additive: true, tint: 0xffd55b, speed: [160, 340], life: [0.45, 0.85], size: [23, 50], spin: 4 });
+        this.miner.react('proud', 1.2, 36);
+        game.input.haptic([20, 40, 70]);
+        break;
       case 'gem':
         game.audio.sfx('diamond.collect');
         text(`+${formatMoney(value)}$`, { size: 52, color: COLORS.white, stroke: '#1f7fb8', strokeWidth: 10 });
@@ -494,7 +635,7 @@ export class GameScene extends Scene {
         break;
       case 'rock':
         game.audio.sfx('rock.break');
-        text(`${t('fx.rock')} +${formatMoney(value)}$`, junkLook, false);
+        text(`${t(item.kind === 'meteor' ? 'talk.meteor' : 'fx.rock')} +${formatMoney(value)}$`, junkLook, false);
         game.input.haptic(10);
         this.miner.react('angry', 0.9);
         if (Math.random() < 0.4) this.miner.say('talk.rock');
@@ -504,6 +645,18 @@ export class GameScene extends Scene {
         text(`+${formatMoney(value)}$`, junkLook, false);
         this.miner.react('puzzled', 0.8);
         break;
+      case 'plant': {
+        const time = item.def.benefit === 'time';
+        const caption = time ? t('mystery.time', { n: TUNING.plants.time }) : t('fx.slowAim', { n: Math.ceil(this.sim.slowLeft) });
+        const x = time ? 1600 : 1200;
+        this.fx.floatText(caption, x, 245, { size: 42, color: time ? COLORS.goldLight : COLORS.green, stroke: COLORS.ink, strokeWidth: 7 }, { rise: 64, pop: !game.settings.reducedMotion });
+        this.fx.burst({ texture: 'fx/sparkle', x: 960, y: 302, count: 10, tint: time ? 0xffbada : 0xc0ff87, speed: [70, 190], life: [0.25, 0.55] });
+        game.audio.sfx('item.activate', { rate: time ? 1.15 : 0.82 });
+        game.input.haptic([12, 20, 12]);
+        this.miner.react('wink', 0.7);
+        this.miner.say(time ? 'talk.lotus' : 'talk.mushroom', 1.8);
+        break;
+      }
       case 'animal':
         game.audio.sfx('mouse.squeak');
         text(`+${formatMoney(value)}$`, valueLook(40));
@@ -528,7 +681,8 @@ export class GameScene extends Scene {
     const game = this.game;
     if (cause === 'dynamite') game.audio.sfx('tnt.ignite', { volume: 0.7 });
     game.audio.sfx('tnt.explode');
-    if (destroyed.some((item) => item.def.tag === 'tnt')) game.audio.sfx('tnt.chain', { volume: 0.8 });
+    if (destroyed.filter((item) => item.def.tag === 'tnt').length > 1) game.audio.sfx('tnt.chain', { volume: 0.8 });
+    if (destroyed.some((item) => item.kind === 'sea-mine')) this.miner.say('talk.mine', 1.6);
     this.fx.blast(x, y, cause === 'bomb' ? 300 : 340);
     this.fx.flash(cause === 'dynamite' ? 0.2 : 0.35, 0.3);
     this.fx.shake(cause === 'dynamite' ? 0.5 : 0.8);
@@ -663,7 +817,7 @@ export class GameScene extends Scene {
     const [report] = await Promise.all([settling, wait]);
     if (this.leaving || game.scene !== this) return;
     if (result === 'lose' && report && report.kind === 'lose' && report.livesAfter <= 0) {
-      game.setOverlay(new GameOverOverlay(game, { money: summary.money, target: summary.target }));
+      game.setOverlay(new GameOverOverlay(game, { money: summary.money, target: summary.target, worldId: this.level.world }));
       return;
     }
     if (report?.kind === 'win' || report?.kind === 'lose') summary.newBest = result === 'win' && report.newBest;

@@ -2,6 +2,7 @@ import type { Game } from '../core/Game';
 import type { SceneRouter } from '../core/router';
 import { t } from '../core/i18n';
 import { findLevel, SAMPLE_LEVEL } from '../config/levels';
+import { upcomingLevel } from '../campaign/rules';
 import { GameScene } from '../presentation/GameScene';
 import { MenuScene } from './MenuScene';
 import { WorldSelect } from './WorldSelect';
@@ -24,7 +25,7 @@ export function createRouter(game: Game): SceneRouter {
         return;
       }
       if (previous && !previous.level.hidden && game.save.campaign.lives === 0 && game.overlay?.id === 'pause') {
-        await levels();
+        await levels(previous.level.world);
         return;
       }
       await enter();
@@ -32,11 +33,12 @@ export function createRouter(game: Game): SceneRouter {
       navigating = false;
     }
   };
-  const levels = (worldId = 'meadow', summary = false) => game.go(() => new LevelSelect(game, worldId, summary));
+  const current = () => upcomingLevel(game.save.data) ?? SAMPLE_LEVEL;
+  const levels = (worldId = current().world, summary = false) => game.go(() => new LevelSelect(game, worldId, summary));
   return {
     boot: () => game.go(() => new MenuScene(game)),
     menu: () => visit(() => game.go(() => new MenuScene(game))),
-    game: (id = SAMPLE_LEVEL.id) => visit(async () => {
+    game: (id = current().id) => visit(async () => {
       const preset = findLevel(id);
       if (!preset || (preset.hidden && !game.debug)) return;
       if (preset.hidden) return game.go(() => new GameScene(game, id));

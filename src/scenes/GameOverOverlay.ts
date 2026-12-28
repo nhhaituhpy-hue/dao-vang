@@ -21,7 +21,7 @@ export class GameOverOverlay extends Overlay {
   private resume!: Button;
   private charms = -1;
 
-  constructor(game: Game, private readonly loss?: { money: number; target: number }) {
+  constructor(game: Game, private readonly loss?: { money: number; target: number; worldId?: string } | { worldId: string }) {
     super(game, 0.72);
   }
 
@@ -39,7 +39,7 @@ export class GameOverOverlay extends Overlay {
       this.content.addChild(label);
     };
     line(t('gameover.title'), 312, 74, COLORS.red);
-    const detail = this.loss ? `${t('result.money')} ${formatMoney(this.loss.money)}$ / ${formatMoney(this.loss.target)}$  ·  ${t('result.reward.loss')}` : t('gameover.body');
+    const detail = this.loss && 'money' in this.loss ? `${t('result.money')} ${formatMoney(this.loss.money)}$ / ${formatMoney(this.loss.target)}$  ·  ${t('result.reward.loss')}` : t('gameover.body');
     line(detail, 399, 32, COLORS.paper);
     this.resume = new Button(game, { skin: 'honey', width: 520, textSize: 44, labelKey: 'gameover.continue', vars: { n: 0 }, icon: 'shop/revival', iconSize: 64, onPress: () => void this.choose(true) });
     this.resume.position.set(960, 526);
@@ -66,7 +66,7 @@ export class GameOverOverlay extends Overlay {
   }
 
   private shop(): void {
-    if (!this.busy) void this.game.scenes.shop({ next: upcomingLevel(this.game.save.data)?.id });
+    if (!this.busy) void this.game.scenes.shop({ next: upcomingLevel(this.game.save.data, this.loss?.worldId)?.id });
   }
 
   private async choose(useCharm: boolean): Promise<void> {
@@ -88,7 +88,7 @@ export class GameOverOverlay extends Overlay {
   }
 
   close(): void {
-    void this.game.scenes.levels();
+    void this.game.scenes.levels(this.loss?.worldId);
   }
 
   override action(kind: ActionKind): boolean {

@@ -1,10 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { CAMPAIGN_LEVELS, findLevel, nextLevel } from '../../src/config/levels';
+import { CAMPAIGN_LEVELS, findLevel, levelCode, nextLevel, WORLDS, worldLevels } from '../../src/config/levels';
 import { ECONOMY, SHOP_ITEMS, shopItem } from '../../src/config/shop';
 import type { Carried, RunOutcome } from '../../src/campaign/rules';
-import { beginRun, buyItem, canPlay, cleared, levelUnlocked, purchaseBlock, revive, settleRun, startNewJourney, transactionId, upcomingLevel, worldComplete, worldStars, type RunTicket } from '../../src/campaign/rules';
+import { beginRun, buyItem, canPlay, cleared, levelUnlocked, purchaseBlock, revive, settleRun, startNewJourney, transactionId, upcomingLevel, worldComplete, worldStars, worldUnlocked, type RunTicket } from '../../src/campaign/rules';
 import { sanitizeSave, type SaveData } from '../../src/core/settings';
 
+const meadow = worldLevels('meadow');
+const desert = worldLevels('desert');
+const ice = worldLevels('ice');
+const jungle = worldLevels('jungle');
+const ocean = worldLevels('ocean');
+const volcano = worldLevels('volcano');
+const temple = worldLevels('temple');
+const space = worldLevels('space');
+const throughOcean = [...meadow, ...desert, ...ice, ...jungle, ...ocean];
+const throughVolcano = [...throughOcean, ...volcano];
+const throughTemple = [...throughVolcano, ...temple];
 const fresh = (): SaveData => sanitizeSave(null);
 const left = (overrides: Partial<Carried> = {}): Carried => ({ dynamite: 0, bomb: 0, magnet: 0, hourglass: 0, slowdown: 0, ...overrides });
 const win = (money: number, extra: Partial<RunOutcome> = {}): RunOutcome => ({ result: 'win', money, stars: 3, left: left(), ...extra });
@@ -27,7 +38,7 @@ const ticketFor = (data: SaveData, levelId = 'meadow-1'): RunTicket => {
 describe('unlocking', () => {
   it('opens the first level, then each next one only after the previous is cleared', () => {
     const data = fresh();
-    expect(CAMPAIGN_LEVELS.map((level) => level.id)).toEqual(['meadow-1', 'meadow-2', 'meadow-3', 'meadow-4', 'meadow-5', 'meadow-6', 'meadow-7']);
+    expect(meadow.map((level) => level.id)).toEqual(['meadow-1', 'meadow-2', 'meadow-3', 'meadow-4', 'meadow-5', 'meadow-6', 'meadow-7']);
     expect(levelUnlocked(data, 'meadow-1')).toBe(true);
     for (const level of CAMPAIGN_LEVELS.slice(1)) expect(levelUnlocked(data, level.id), level.id).toBe(false);
     expect(levelUnlocked(data, 'nope')).toBe(false);
@@ -42,14 +53,15 @@ describe('unlocking', () => {
   it('keeps the hidden practice level outside the campaign', () => {
     const demo = findLevel('meadow-demo') as { hidden: boolean };
     expect(demo.hidden).toBe(true);
-    expect(CAMPAIGN_LEVELS).toHaveLength(7);
+    expect(meadow).toHaveLength(7);
+    expect(CAMPAIGN_LEVELS).not.toContain(demo);
     expect(nextLevel('meadow-7')).toBeNull();
     expect(nextLevel('meadow-demo')).toBeNull();
   });
 
   it('reports the world as complete only once all seven levels are cleared, with the stars to show', () => {
     const data = fresh();
-    for (const level of CAMPAIGN_LEVELS.slice(0, -1)) {
+    for (const level of meadow.slice(0, -1)) {
       settleRun(data, ticketFor(data, level.id), win(2000, { stars: 2 }));
       expect(worldComplete(data, 'meadow'), level.id).toBe(false);
     }
@@ -58,6 +70,9 @@ describe('unlocking', () => {
     expect(result).toMatchObject({ kind: 'win', worldComplete: true, unlocked: null });
     expect(worldComplete(data, 'meadow')).toBe(true);
     expect(worldStars(data, 'meadow')).toBe(13);
+    expect(upcomingLevel(data)?.id).toBe('desert-1');
+    expect(canPlay(data, 'desert-1')).toBeNull();
+    expect(canPlay(data, 'desert-2')).toBe('locked');
   });
 
   it('points a "play next" button at the first open level that is not cleared yet', () => {
@@ -67,7 +82,279 @@ describe('unlocking', () => {
     expect(upcomingLevel(data)?.id).toBe('meadow-2');
     data.levels['meadow-2'] = { bestMoney: 900, bestStars: 1, plays: 1, wins: 1, rewarded: 900 };
     expect(upcomingLevel(data)?.id).toBe('meadow-3');
-    expect(upcomingLevel({ ...data, levels: Object.fromEntries(CAMPAIGN_LEVELS.map((level) => [level.id, { bestMoney: 1, bestStars: 3, plays: 1, wins: 1, rewarded: 1 }])) })?.id).toBe('meadow-7');
+    expect(upcomingLevel({ ...data, levels: Object.fromEntries(meadow.map((level) => [level.id, { bestMoney: 1, bestStars: 3, plays: 1, wins: 1, rewarded: 1 }])) }, 'meadow')?.id).toBe('meadow-7');
+  });
+});
+
+describe('campaign world gates', () => {
+  const legacySave = (levels = meadow) => sanitizeSave({
+    version: 1,
+    levels: Object.fromEntries(levels.map(({ id, target }) => [id, { bestMoney: target, bestStars: 1, plays: 1, wins: 1 }])),
+  });
+
+  it('requires a win in every Meadow level, not just 1-7, stars or stale Desert wins', () => {
+    for (const missing of meadow) {
+      const data = legacySave();
+      data.levels[missing.id].wins = 0;
+      data.levels['desert-1'] = { bestMoney: 3000, bestStars: 3, wins: 1, plays: 1, rewarded: 3000 };
+      data.campaign.inventory.dynamite = 2;
+      const before = structuredClone(data);
+      expect(worldUnlocked(data, 'meadow')).toBe(true);
+      expect(worldUnlocked(data, 'desert'), missing.id).toBe(false);
+      expect(upcomingLevel(data)?.id).toBe(missing.id);
+      expect(upcomingLevel(data, 'desert')).toBeNull();
+      for (const { id } of desert) {
+        expect(levelUnlocked(data, id)).toBe(false);
+        expect(canPlay(data, id)).toBe('locked');
+        expect(beginRun(data, id)).toEqual({ ok: false, reason: 'locked' });
+      }
+      expect(data).toEqual(before);
+    }
+  });
+
+  it('keeps all 56 published levels in campaign order through 8-7', () => {
+    expect(WORLDS.map(({ id }) => id)).toEqual(['meadow', 'desert', 'ice', 'jungle', 'ocean', 'volcano', 'temple', 'space']);
+    expect(CAMPAIGN_LEVELS).toHaveLength(56);
+    expect(desert.map(({ id }) => id)).toEqual(['desert-1', 'desert-2', 'desert-3', 'desert-4', 'desert-5', 'desert-6', 'desert-7']);
+    expect(ice.map(({ id }) => id)).toEqual(['ice-1', 'ice-2', 'ice-3', 'ice-4', 'ice-5', 'ice-6', 'ice-7']);
+    expect(jungle.map(({ id }) => id)).toEqual(['jungle-1', 'jungle-2', 'jungle-3', 'jungle-4', 'jungle-5', 'jungle-6', 'jungle-7']);
+    expect(ocean.map(({ id }) => id)).toEqual(['ocean-1', 'ocean-2', 'ocean-3', 'ocean-4', 'ocean-5', 'ocean-6', 'ocean-7']);
+    expect(ocean.map(levelCode)).toEqual(['5-1', '5-2', '5-3', '5-4', '5-5', '5-6', '5-7']);
+    expect(volcano.map(({ id }) => id)).toEqual(['volcano-1', 'volcano-2', 'volcano-3', 'volcano-4', 'volcano-5', 'volcano-6', 'volcano-7']);
+    expect(volcano.map(levelCode)).toEqual(['6-1', '6-2', '6-3', '6-4', '6-5', '6-6', '6-7']);
+    expect(temple.map(({ id }) => id)).toEqual(['temple-1', 'temple-2', 'temple-3', 'temple-4', 'temple-5', 'temple-6', 'temple-7']);
+    expect(temple.map(levelCode)).toEqual(['7-1', '7-2', '7-3', '7-4', '7-5', '7-6', '7-7']);
+    expect(space.map(({ id }) => id)).toEqual(['space-1', 'space-2', 'space-3', 'space-4', 'space-5', 'space-6', 'space-7']);
+    expect(space.map(levelCode)).toEqual(['8-1', '8-2', '8-3', '8-4', '8-5', '8-6', '8-7']);
+    expect(CAMPAIGN_LEVELS).toEqual([...throughTemple, ...space]);
+  });
+
+  it('opens 2-1 on loading a completed Meadow and unlocks Ice only after winning 2-7', () => {
+    const data = legacySave();
+    expect(worldUnlocked(data, 'desert')).toBe(true);
+    expect(worldStars(data, 'desert')).toBe(0);
+    expect(data.campaign.wallet).toBe(ECONOMY.startingPurse);
+    for (const [i, level] of desert.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'desert')?.id).toBe(level.id);
+      expect(worldComplete(data, 'desert')).toBe(false);
+      expect(worldUnlocked(data, 'ice')).toBe(false);
+      expect(upcomingLevel(data, 'ice')).toBeNull();
+      expect(canPlay(data, 'ice-1')).toBe('locked');
+      for (const later of desert.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: desert[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(nextLevel('desert-7')).toBeNull();
+    expect(worldComplete(data, 'desert')).toBe(true);
+    expect(worldStars(data, 'desert')).toBe(14);
+    expect(worldStars(data, 'meadow')).toBe(7);
+    expect(upcomingLevel(data)?.id).toBe('ice-1');
+    expect(upcomingLevel(data, 'meadow')?.id).toBe('meadow-7');
+    expect(upcomingLevel(data, 'desert')?.id).toBe('desert-7');
+    expect(worldUnlocked(data, 'ice')).toBe(true);
+    expect(worldComplete(data, 'ice')).toBe(false);
+    expect(canPlay(data, 'ice-1')).toBeNull();
+    expect(canPlay(data, 'ice-2')).toBe('locked');
+    expectSpaceLocked(data);
+  });
+
+  function expectSpaceLocked(data: SaveData): void {
+    expect(worldUnlocked(data, 'space')).toBe(false);
+    expect(worldComplete(data, 'space')).toBe(false);
+    expect(upcomingLevel(data, 'space')).toBeNull();
+    expect(canPlay(data, 'space-1')).toBe('locked');
+  }
+
+  const completedDesert = () => legacySave([...meadow, ...desert]);
+
+  it.each([
+    { world: 'ice', required: [...meadow, ...desert], count: 14 },
+    { world: 'jungle', required: [...meadow, ...desert, ...ice], count: 21 },
+    { world: 'ocean', required: [...meadow, ...desert, ...ice, ...jungle], count: 28 },
+    { world: 'volcano', required: throughOcean, count: 35 },
+    { world: 'temple', required: throughVolcano, count: 42 },
+    { world: 'space', required: throughTemple, count: 49 },
+  ])('refuses every $world level if any of the $count previous wins is missing, even with a stale win', ({ world, required, count }) => {
+    expect(required).toHaveLength(count);
+    expect(worldUnlocked(legacySave(required), world)).toBe(true);
+    for (const missing of required) {
+      const data = legacySave(required);
+      data.levels[missing.id].wins = 0;
+      data.levels[`${world}-1`] = { bestMoney: 3000, bestStars: 3, wins: 1, plays: 1, rewarded: 3000 };
+      const before = structuredClone(data);
+      expect(worldUnlocked(data, world), missing.id).toBe(false);
+      expect(upcomingLevel(data)?.id).toBe(missing.id);
+      expect(upcomingLevel(data, world)).toBeNull();
+      for (const { id } of worldLevels(world)) {
+        expect(levelUnlocked(data, id)).toBe(false);
+        expect(canPlay(data, id)).toBe('locked');
+        expect(beginRun(data, id)).toEqual({ ok: false, reason: 'locked' });
+      }
+      expect(data).toEqual(before);
+    }
+  });
+
+  it('opens 3-1 from an old Desert save and unlocks Jungle only after winning 3-7', () => {
+    const data = completedDesert();
+    expect(worldStars(data, 'ice')).toBe(0);
+    for (const [i, level] of ice.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'ice')?.id).toBe(level.id);
+      expect(worldComplete(data, 'ice')).toBe(false);
+      expect(worldUnlocked(data, 'jungle')).toBe(false);
+      expect(upcomingLevel(data, 'jungle')).toBeNull();
+      expect(canPlay(data, 'jungle-1')).toBe('locked');
+      for (const later of ice.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: ice[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(nextLevel('ice-7')).toBeNull();
+    expect(worldComplete(data, 'ice')).toBe(true);
+    expect(worldStars(data, 'ice')).toBe(14);
+    expect(worldStars(data, 'desert')).toBe(7);
+    expect(upcomingLevel(data, 'ice')?.id).toBe('ice-7');
+    expect(upcomingLevel(data)?.id).toBe('jungle-1');
+    expect(worldUnlocked(data, 'jungle')).toBe(true);
+    expect(canPlay(data, 'jungle-1')).toBeNull();
+    expect(canPlay(data, 'jungle-2')).toBe('locked');
+    expectSpaceLocked(data);
+  });
+
+  it('opens 4-1 from a completed Ice save and unlocks Ocean only after winning 4-7', () => {
+    const data = legacySave([...meadow, ...desert, ...ice]);
+    expect(worldStars(data, 'jungle')).toBe(0);
+    for (const [i, level] of jungle.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'jungle')?.id).toBe(level.id);
+      expect(worldComplete(data, 'jungle')).toBe(false);
+      expect(worldUnlocked(data, 'ocean')).toBe(false);
+      expect(upcomingLevel(data, 'ocean')).toBeNull();
+      expect(canPlay(data, 'ocean-1')).toBe('locked');
+      for (const later of jungle.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: jungle[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(nextLevel('jungle-7')).toBeNull();
+    expect(worldComplete(data, 'jungle')).toBe(true);
+    expect(worldStars(data, 'jungle')).toBe(14);
+    expect(upcomingLevel(data, 'jungle')?.id).toBe('jungle-7');
+    expect(upcomingLevel(data)?.id).toBe('ocean-1');
+    expect(worldUnlocked(data, 'ocean')).toBe(true);
+    expect(canPlay(data, 'ocean-1')).toBeNull();
+    expect(canPlay(data, 'ocean-2')).toBe('locked');
+    expectSpaceLocked(data);
+  });
+
+  it('opens 5-1 from a completed Jungle save and unlocks Volcano only after winning 5-7', () => {
+    const data = legacySave([...meadow, ...desert, ...ice, ...jungle]);
+    expect(worldStars(data, 'ocean')).toBe(0);
+    for (const [i, level] of ocean.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'ocean')?.id).toBe(level.id);
+      expect(worldComplete(data, 'ocean')).toBe(false);
+      expect(worldUnlocked(data, 'volcano')).toBe(false);
+      expect(upcomingLevel(data, 'volcano')).toBeNull();
+      expect(canPlay(data, 'volcano-1')).toBe('locked');
+      for (const later of ocean.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: ocean[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(nextLevel('ocean-7')).toBeNull();
+    expect(worldComplete(data, 'ocean')).toBe(true);
+    expect(worldStars(data, 'ocean')).toBe(14);
+    expect(upcomingLevel(data, 'ocean')?.id).toBe('ocean-7');
+    expect(upcomingLevel(data)?.id).toBe('volcano-1');
+    expect(worldUnlocked(data, 'volcano')).toBe(true);
+    expect(canPlay(data, 'volcano-1')).toBeNull();
+    expect(canPlay(data, 'volcano-2')).toBe('locked');
+    expectSpaceLocked(data);
+  });
+
+  it('opens 6-1 from a completed Ocean save and unlocks Temple only after winning 6-7', () => {
+    const data = legacySave(throughOcean);
+    expect(worldStars(data, 'volcano')).toBe(0);
+    for (const [i, level] of volcano.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'volcano')?.id).toBe(level.id);
+      expect(worldComplete(data, 'volcano')).toBe(false);
+      expect(worldUnlocked(data, 'temple')).toBe(false);
+      expect(upcomingLevel(data, 'temple')).toBeNull();
+      expect(canPlay(data, 'temple-1')).toBe('locked');
+      for (const later of volcano.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: volcano[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(nextLevel('volcano-7')).toBeNull();
+    expect(worldComplete(data, 'volcano')).toBe(true);
+    expect(worldStars(data, 'volcano')).toBe(14);
+    expect(upcomingLevel(data, 'volcano')?.id).toBe('volcano-7');
+    expect(upcomingLevel(data)?.id).toBe('temple-1');
+    expect(worldUnlocked(data, 'temple')).toBe(true);
+    expect(canPlay(data, 'temple-1')).toBeNull();
+    expect(canPlay(data, 'temple-2')).toBe('locked');
+    expectSpaceLocked(data);
+  });
+
+  it('opens 7-1 from a completed Volcano save and unlocks Space only after winning 7-7', () => {
+    const data = legacySave(throughVolcano);
+    expect(worldStars(data, 'temple')).toBe(0);
+    for (const [i, level] of temple.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'temple')?.id).toBe(level.id);
+      expect(worldComplete(data, 'temple')).toBe(false);
+      expectSpaceLocked(data);
+      for (const later of temple.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: temple[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(nextLevel('temple-7')).toBeNull();
+    expect(worldComplete(data, 'temple')).toBe(true);
+    expect(worldStars(data, 'temple')).toBe(14);
+    expect(upcomingLevel(data, 'temple')?.id).toBe('temple-7');
+    expect(upcomingLevel(data)?.id).toBe('space-1');
+    expect(worldUnlocked(data, 'space')).toBe(true);
+    expect(canPlay(data, 'space-1')).toBeNull();
+    expect(canPlay(data, 'space-2')).toBe('locked');
+  });
+
+  it('advances a 49-clear save through Space and ends the campaign at 8-7', () => {
+    const data = legacySave(throughTemple);
+    expect(worldStars(data, 'space')).toBe(0);
+    for (const [i, level] of space.entries()) {
+      expect(upcomingLevel(data)?.id).toBe(level.id);
+      expect(upcomingLevel(data, 'space')?.id).toBe(level.id);
+      expect(worldComplete(data, 'space')).toBe(false);
+      for (const later of space.slice(i + 1)) expect(canPlay(data, later.id)).toBe('locked');
+      const result = settleRun(data, ticketFor(data, level.id), win(level.target, { stars: 2 }));
+      expect(result).toMatchObject({ kind: 'win', unlocked: space[i + 1]?.id ?? null, worldComplete: i === 6 });
+    }
+    expect(Object.keys(data.levels)).toHaveLength(56);
+    for (const { id } of WORLDS) expect(worldComplete(data, id), id).toBe(true);
+    expect(worldStars(data, 'space')).toBe(14);
+    expect(upcomingLevel(data)?.id).toBe('space-7');
+    expect(upcomingLevel(data, 'space')?.id).toBe('space-7');
+    expect(nextLevel('space-7')).toBeNull();
+    expect(findLevel('space-8')).toBeUndefined();
+    expect(canPlay(data, 'space-8')).toBe('locked');
+  });
+
+  it('keeps the next Desert level on loss, revival, reload and a new journey', () => {
+    const data = legacySave();
+    settleRun(data, ticketFor(data, 'desert-1'), win(3000));
+    data.campaign.inventory.revival = 1;
+    data.campaign.lives = 1;
+    settleRun(data, ticketFor(data, 'desert-2'), lose(0));
+    expect(canPlay(data, 'desert-2')).toBe('no-lives');
+    expect(canPlay(data, 'desert-3')).toBe('locked');
+    expect(upcomingLevel(data)?.id).toBe('desert-2');
+    expect(revive(data).ok).toBe(true);
+    const reloaded = sanitizeSave(data);
+    expect(canPlay(reloaded, 'desert-2')).toBeNull();
+    reloaded.campaign.lives = 0;
+    startNewJourney(reloaded);
+    expect(upcomingLevel(reloaded)?.id).toBe('desert-2');
+    expect(rewardOf(settleRun(reloaded, ticketFor(reloaded, 'desert-1'), win(3000)))).toBe(0);
   });
 });
 

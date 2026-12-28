@@ -157,6 +157,7 @@ export class Game {
     const old = this.scene;
     this.scene = null;
     this.audio.setLoop(null);
+    this.audio.setAmbience(null);
     if (old) {
       old.removeFromParent();
       old.dispose();
@@ -249,7 +250,10 @@ export class Game {
 
   private syncDialogAudio(): void {
     this.audio.setDucked(this.blocked);
-    if (this.blocked) this.audio.setLoop(null);
+    if (this.blocked) {
+      this.audio.setLoop(null);
+      this.audio.setAmbience(null);
+    }
   }
 
   get blocked(): boolean {
@@ -260,6 +264,7 @@ export class Game {
     this.paused = true;
     this.audio.setDucked(true);
     this.audio.setLoop(null);
+    this.audio.setAmbience(null);
   }
 
   resume(): void {

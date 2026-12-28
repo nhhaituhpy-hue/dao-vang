@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS, type LevelPreset } from '../../src/config/levels';
+import { LEVELS, worldLevels, type LevelPreset } from '../../src/config/levels';
 import { PIVOT, TUNING } from '../../src/config/tuning';
 import { Rng } from '../../src/gameplay/rng';
 import { LevelSim, pullSpeedFor } from '../../src/gameplay/level';
-import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, isInTheOpen, tntChain, validate, type PlacedItem } from '../../src/gameplay/generate';
+import { MYSTERY_EXPECTED_VALUE, aimSpan, exposedValue, firstHit, generateLevel, isInTheOpen, tntChain, validate, type PlacedItem } from '../../src/gameplay/generate';
 import { playBot } from '../bots';
 
 const STEP = 1 / 60;
@@ -33,13 +33,13 @@ function firstLive(sim: LevelSim): PlacedItem | null {
  * A patient, competent player: never aims at TNT or junk, releases when the claw points at
  * something worth its time, and gets more willing to settle as the clock runs down.
  */
-function play(preset: LevelPreset, seedBase?: number): { sim: LevelSim; end: 'win' | 'lose' } {
-  const { items } = generateLevel(preset, seedBase);
+function play(preset: LevelPreset, seedBase?: number): { sim: LevelSim; end: 'win' | 'lose'; seed: number } {
+  const { items, seed } = generateLevel(preset, seedBase);
   const sim = new LevelSim(preset, items);
   for (let i = 0; i < 60 * 90 && !sim.result; i++) {
     if (sim.state === 'swing') {
       const target = firstLive(sim);
-      if (target && target.def.tag !== 'tnt' && target.def.tag !== 'rock' && target.def.tag !== 'junk') {
+      if (target && !['tnt', 'rock', 'junk', 'trap'].includes(target.def.tag)) {
         const value = worth(target);
         const needed = Math.max(0, preset.target - sim.money);
         const requiredRate = needed / Math.max(1, sim.timeLeft);
@@ -49,7 +49,7 @@ function play(preset: LevelPreset, seedBase?: number): { sim: LevelSim; end: 'wi
     }
     sim.step(STEP);
   }
-  return { sim, end: sim.result ?? 'lose' };
+  return { sim, end: sim.result ?? 'lose', seed };
 }
 
 describe('published layouts', () => {
@@ -64,16 +64,206 @@ describe('published layouts', () => {
       expect(two).toBeGreaterThan(one);
       expect(three).toBeGreaterThan(two);
     }
-    if (level.id === 'meadow-5') {
-      const crates = items.filter((item) => item.kind === 'tnt');
+    if (level.rules?.includes('tnt-chain')) {
+      const crates = items.filter((item) => item.def.tag === 'tnt');
       expect(crates.some((crate) => isInTheOpen(items, crate) && crates.some((other) => tntChain([crate, other])))).toBe(true);
     }
-    // Animals may move across a line of sight before the first input is accepted.
+    // Animals and drifting coins may cross a line of sight before the first input is accepted.
     const sim = new LevelSim(level, items, { seed: seed + 101 });
     sim.clockRunning = false;
     for (let tick = 0; tick < 132; tick++) sim.step(STEP);
-    const exposed = items.filter((item) => ['gold', 'gem'].includes(item.def.tag) && isInTheOpen(items, item));
-    expect(exposed.reduce((sum, item) => sum + item.def.value, 0)).toBeGreaterThanOrEqual(level.target);
+    expect(exposedValue(items)).toBeGreaterThanOrEqual(level.target);
+    if (level.world === 'ice') {
+      const crystals = items.filter((item) => item.kind === 'ice-crystal');
+      expect(sim.frozen).toEqual(new Set(crystals.map((item) => item.uid)));
+      expect(crystals.some((item) => isInTheOpen(items, item))).toBe(true);
+    }
+    if (level.world === 'jungle') {
+      expect(items.some((item) => item.kind === 'emerald' && isInTheOpen(items, item))).toBe(true);
+    }
+    if (level.world === 'ocean') {
+      expect(items.some((item) => item.kind === 'pearl' && isInTheOpen(items, item))).toBe(true);
+      expect(items.some((item) => item.kind === 'sea-coin')).toBe(true);
+      expect(items.some((item) => item.kind === 'chest')).toBe(true);
+    }
+    if (level.world === 'volcano') {
+      expect(items.some((item) => item.kind === 'hot-gold')).toBe(true);
+      expect(items.some((item) => item.kind === 'obsidian')).toBe(true);
+      expect(items.some((item) => item.kind === 'ruby' && isInTheOpen(items, item))).toBe(true);
+      expect(items.some((item) => item.def.tag === 'animal')).toBe(false);
+      if (level.index > 1) {
+        expect(items.some((item) => item.kind === 'diamond-black' && isInTheOpen(items, item))).toBe(true);
+      }
+    }
+    if (level.world === 'temple') {
+      const idols = items.filter((item) => item.kind === 'idol');
+      expect(idols).toHaveLength(1);
+      expect(isInTheOpen(items, idols[0]!)).toBe(true);
+      expect(items.some((item) => item.kind === 'crown' && isInTheOpen(items, item))).toBe(true);
+      expect(items.some((item) => item.kind === 'bullion')).toBe(true);
+      expect(items.some((item) => item.kind === 'chest')).toBe(true);
+      expect(items.some((item) => item.def.tag === 'animal')).toBe(false);
+      const spikes = items.filter((item) => item.kind === 'spikes');
+      expect(spikes.some((item) => isInTheOpen(items, item))).toBe(true);
+      if (level.index === 1) {
+        const trap = firstHit(items, 125)!;
+        expect(trap.kind).toBe('spikes');
+        expect(aimSpan(items, trap)).toBeGreaterThanOrEqual(15);
+      } else {
+        // Removing only the spikes (not the idol) must open a blocked treasure shot.
+        const clear = items.filter((item) => item.kind !== 'spikes');
+        const treasure = items.filter((item) => ['crown', 'bullion', 'chest'].includes(item.kind));
+        expect(treasure.some((item) => aimSpan(items, item) === 0 && isInTheOpen(clear, item))).toBe(true);
+      }
+    }
+    if (level.world === 'space') {
+      const open = items.filter((item) => isInTheOpen(items, item));
+      for (const kind of ['amethyst', 'diamond-black', 'star-shard', 'meteor']) {
+        expect(open.some((item) => item.kind === kind), kind).toBe(true);
+      }
+      // Enough stationary gems even without waiting for a shard or clearing a meteor.
+      const gems = open.filter((item) => item.kind === 'amethyst' || item.kind === 'diamond-black');
+      expect(gems.reduce((sum, item) => sum + item.def.value, 0)).toBeGreaterThanOrEqual(level.target);
+      const gold = open.filter((item) => item.def.tag === 'gold');
+      expect(exposedValue(items)).toBe([...gems, ...gold].reduce((sum, item) => sum + item.def.value, 0));
+    }
+    if (['ocean', 'volcano', 'temple', 'space'].includes(level.world)) {
+      const mines = items.filter((item) => item.def.tag === 'tnt');
+      if (level.index < 3) {
+        expect(mines).toHaveLength(0);
+      } else {
+        expect(level.rules).toContain('open-tnt');
+        const openMines = mines.filter((mine) => isInTheOpen(items, mine));
+        expect(openMines.length).toBeGreaterThan(0);
+        if (level.index === 5) {
+          expect(level.rules).toContain('tnt-chain');
+          expect(tntChain(openMines)).not.toBeNull();
+        }
+      }
+    }
+  });
+
+  it('opens Ice with a wide shot that can be repeated immediately after cracking the shell', () => {
+    const level = worldLevels('ice')[0];
+    const { items } = generateLevel(level);
+    const sim = new LevelSim(level, items);
+    sim.clockRunning = false;
+    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    sim.clockRunning = true;
+    const crystal = firstLive(sim)!;
+    expect(crystal.kind).toBe('ice-crystal');
+    expect(aimSpan(items, crystal)).toBeGreaterThanOrEqual(20);
+    for (let shot = 1; shot <= 2; shot++) {
+      expect(firstLive(sim)).toBe(crystal);
+      sim.press();
+      while (sim.state !== 'swing' && !sim.result) sim.step(STEP);
+      expect(sim.frozen.has(crystal.uid)).toBe(false);
+      expect(sim.gone.has(crystal.uid)).toBe(shot === 2);
+      expect(sim.money).toBe(shot === 1 ? 0 : 1100);
+    }
+  });
+
+  it('opens Jungle with a wide lotus shot that adds four seconds and no money', () => {
+    const level = worldLevels('jungle')[0];
+    const { items } = generateLevel(level);
+    expect(items.some((item) => item.def.tag === 'animal' || item.def.tag === 'tnt')).toBe(false);
+    expect(items.some((item) => item.kind === 'mushroom' && isInTheOpen(items, item))).toBe(true);
+    const sim = new LevelSim(level, items);
+    sim.clockRunning = false;
+    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    sim.clockRunning = true;
+    const lotus = firstLive(sim)!;
+    expect(lotus.kind).toBe('lotus');
+    expect(aimSpan(items, lotus)).toBeGreaterThanOrEqual(30);
+    sim.press();
+    let ticks = 0;
+    while (sim.state !== 'swing' && !sim.result) {
+      sim.step(STEP);
+      ticks++;
+    }
+    expect(sim.gone.has(lotus.uid)).toBe(true);
+    expect(sim.timeLeft).toBeCloseTo(level.time + 4 - ticks * STEP);
+    expect(sim.money).toBe(0);
+  });
+
+  it.each([
+    { world: 'ocean', kind: 'chest', value: 1800 },
+    { world: 'volcano', kind: 'hot-gold', value: 1900 },
+    { world: 'temple', kind: 'idol', value: 1500 },
+    { world: 'space', kind: 'amethyst', value: 2600, minSpan: 30 },
+  ])('opens $world with a wide $kind shot straight down after the intro', ({ world, kind, value, minSpan = 40 }) => {
+    const level = worldLevels(world)[0];
+    const { items } = generateLevel(level);
+    const sim = new LevelSim(level, items);
+    sim.clockRunning = false;
+    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    sim.clockRunning = true;
+    expect(sim.angleDeg).toBeCloseTo(90);
+    const target = firstLive(sim)!;
+    expect(target.kind).toBe(kind);
+    expect(aimSpan(items, target)).toBeGreaterThanOrEqual(minSpan);
+    sim.press();
+    while (sim.state !== 'swing' && !sim.result) sim.step(STEP);
+    expect(sim.gone.has(target.uid)).toBe(true);
+    expect(sim.money).toBe(value);
+    if (world === 'temple') {
+      expect(sim.armedTraps).toBe(0);
+    }
+  });
+
+  it('the opening shot in Temple 7-5 chains two crates and destroys the idol without disarming all spikes', () => {
+    const level = worldLevels('temple')[4]!;
+    const { items } = generateLevel(level);
+    const sim = new LevelSim(level, items);
+    sim.clockRunning = false;
+    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    sim.clockRunning = true;
+    expect(firstLive(sim)?.kind).toBe('tnt');
+    sim.press();
+    while (sim.state !== 'swing' && !sim.result) sim.step(STEP);
+    const destroyed = items.filter((item) => sim.gone.has(item.uid));
+    expect(destroyed.filter((item) => item.kind === 'tnt')).toHaveLength(2);
+    expect(destroyed.some((item) => item.kind === 'idol')).toBe(true);
+    expect(sim.armedTraps).toBeGreaterThan(0);
+    expect(sim.money).toBe(0);
+  });
+
+  it.each([
+    { index: 1, wait: 9, kind: 'star-shard', value: 3000 },
+    { index: 1, wait: 84, kind: 'meteor', value: 80 },
+    { index: 5, wait: 0, kind: 'tnt', value: 0 },
+  ])('can hit $kind on the first drop in Space 8-$index', ({ index, wait, kind, value }) => {
+    const level = worldLevels('space')[index - 1]!;
+    const { items } = generateLevel(level);
+    const sim = new LevelSim(level, items);
+    sim.clockRunning = false;
+    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    sim.clockRunning = true;
+    for (let tick = 0; tick < wait; tick++) sim.step(STEP);
+    const target = firstLive(sim)!;
+    expect(target.kind).toBe(kind);
+    const openCrates = items.filter((item) => item.kind === 'tnt' && isInTheOpen(items, item));
+    sim.press();
+    while (sim.state !== 'swing' && !sim.result) sim.step(STEP);
+    expect(sim.gone.has(target.uid)).toBe(true);
+    expect(sim.money).toBe(value);
+    if (kind === 'tnt') {
+      const destroyed = openCrates.filter((item) => sim.gone.has(item.uid));
+      expect(destroyed).toContain(target);
+      expect(tntChain(destroyed)).not.toBeNull();
+    }
+  });
+
+  it.each(['desert', 'ice', 'jungle', 'ocean', 'volcano', 'temple', 'space'])('allows three stars without shop items on every published %s layout', (world) => {
+    const levels = worldLevels(world);
+    expect(levels).toHaveLength(7);
+    for (const level of levels) {
+      let best = 0;
+      for (let seed = 1; seed <= 250 && best < 3; seed++) {
+        best = Math.max(best, playBot(level, 'aimed', false, seed).sim.stars);
+      }
+      expect(best, level.id).toBe(3);
+    }
   });
 
   it('varies only the aimed input stream, not the map or bag RNG, and replays it exactly', () => {
@@ -107,6 +297,22 @@ describe('sample levels against a competent player', () => {
       expect(wins).toBeGreaterThanOrEqual(Math.ceil(runs * 0.9));
     });
   }
+
+  // Successive i * 7919 starts can fall back to the same seed. Also test 30 distinct maps per level.
+  it.each(['jungle', 'ocean', 'volcano', 'temple', 'space'].flatMap(worldLevels))('$id: clears the same thresholds on 30 distinct layouts', (level) => {
+    const scores: number[] = [];
+    let wins = 0;
+    let base = 0;
+    for (let i = 0; i < 30; i++) {
+      const { sim, end, seed } = play(level, base);
+      expect(seed).toBeGreaterThanOrEqual(base);
+      base = seed + 1;
+      if (end === 'win') wins++;
+      scores.push(sim.money);
+    }
+    expect(scores.sort((a, b) => a - b)[15]).toBeGreaterThan(level.target * 1.3);
+    expect(wins).toBeGreaterThanOrEqual(27);
+  });
 
   it('the documented seed is among the winnable layouts', () => {
     for (const level of LEVELS) {

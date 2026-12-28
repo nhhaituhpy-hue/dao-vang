@@ -378,7 +378,11 @@ export class ShopScene extends Scene {
     this.game.audio.sfx(level ? 'ui.open' : 'ui.back');
     try {
       if (level) await this.game.scenes.game(level.id);
-      else await this.game.scenes.levels();
+      else {
+        // With no lives, upcoming() is deliberately null but the return world still matters.
+        const target = this.context.next ? findLevel(this.context.next) : undefined;
+        await this.game.scenes.levels(target?.world);
+      }
     } finally {
       // The router may refuse a launch (e.g. another tab spent the last life).
       if (!this.destroyed) {

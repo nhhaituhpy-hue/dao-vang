@@ -1,7 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { CAMPAIGN_LEVELS, worldLevels } from '../../src/config/levels';
+import { playBot } from '../bots';
 import { ECONOMY, shopItem } from '../../src/config/shop';
 import { Campaign } from '../../src/campaign/Campaign';
-import { beginRun, buyItem, settleRun, transactionId, type BeginResult, type Carried, type RunOutcome, type RunTicket } from '../../src/campaign/rules';
+import { beginRun, campaignSummary, buyItem, settleRun, transactionId, upcomingLevel, worldComplete, type BeginResult, type Carried, type RunOutcome, type RunTicket } from '../../src/campaign/rules';
 import { SAVE_BACKUP_KEY, SAVE_KEY, SAVE_VERSION, SaveStore, sanitizeSave, type SaveData } from '../../src/core/settings';
 
 class MemoryStorage implements Storage {
@@ -592,5 +594,194 @@ describe('the campaign service', () => {
     expect(await campaign.buy('revival')).toMatchObject({ ok: true });
     await campaign.settle(lose());
     expect(await campaign.buy('strength')).toMatchObject({ ok: true });
+  });
+});
+
+describe('campaign progress across reloads', () => {
+  const throughJungle = CAMPAIGN_LEVELS.slice(0, 28);
+  const throughOcean = CAMPAIGN_LEVELS.slice(0, 35);
+  const throughVolcano = CAMPAIGN_LEVELS.slice(0, 42);
+  const throughTemple = CAMPAIGN_LEVELS.slice(0, 49);
+
+  it('can earn and retain access to the first 28 levels from an empty save without purchases', async () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('sessionStorage', new MemoryStorage());
+    let wallet: number = ECONOMY.startingPurse;
+    const expected = ['meadow', 'desert', 'ice', 'jungle'].flatMap((world) =>
+      Array.from({ length: 7 }, (_, i) => `${world}-${i + 1}`));
+    expect(throughJungle.map((level) => level.id)).toEqual(expected);
+    for (const level of throughJungle) {
+      const campaign = new Campaign(new SaveStore(storage));
+      expect(await campaign.recover()).toBeNull();
+      expect(upcomingLevel(campaign.data)?.id).toBe(level.id);
+      const start = await campaign.begin(level.id);
+      if (!start.ok) throw new Error(`${level.id}: ${start.reason}`);
+      expect(start.loadout.passives).toEqual([]);
+      campaign.markLaunched();
+      // Real fixed-step run; no edits to the clock, score or progress records.
+      const { sim } = playBot(level, 'aimed', false, 1);
+      if (sim.result !== 'win') throw new Error(`${level.id}: ${sim.money}/${level.target}`);
+      const result = await campaign.settle({ result: sim.result, money: sim.money, stars: sim.stars, left: none() });
+      wallet += sim.money;
+      expect(result).toMatchObject({ kind: 'win', firstClear: true, reward: sim.money, walletAfter: wallet });
+      expect(campaign.data.campaign.lives).toBe(ECONOMY.maxLives);
+      expect(campaign.data.campaign.runs).toEqual({});
+      expect(worldComplete(campaign.data, level.world)).toBe(level.index === 7);
+    }
+    const replay = new Campaign(new SaveStore(storage));
+    expect(Object.keys(replay.data.levels)).toEqual(expected);
+    expect(replay.data.campaign.wallet).toBe(wallet);
+    const last = throughJungle.at(-1)!;
+    expect((await replay.begin(last.id)).ok).toBe(true);
+    const { sim } = playBot(last, 'aimed', false, 1);
+    expect(await replay.settle({ result: 'win', money: sim.money, stars: sim.stars, left: none() })).toMatchObject({ reward: 0, firstClear: false });
+    expect(stored(storage).campaign.wallet).toBe(wallet);
+  });
+
+  it.each([
+    { count: 35, levels: throughOcean, last: 'ocean-7', world: 'ocean' },
+    { count: 42, levels: throughVolcano, last: 'volcano-7', world: 'volcano' },
+    { count: 49, levels: throughTemple, last: 'temple-7', world: 'temple' },
+  ])('plays $count levels on one wallet, reloading after every real win or loss', async ({ count, levels, last, world }) => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('sessionStorage', new MemoryStorage());
+    let wallet: number = ECONOMY.startingPurse;
+    let lives: number = ECONOMY.maxLives;
+    expect(levels.at(-1)?.id).toBe(last);
+    for (const level of levels) {
+      let cleared = false;
+      for (let seed = 1; !cleared && lives > 0; seed++) {
+        const campaign = new Campaign(new SaveStore(storage));
+        expect(upcomingLevel(campaign.data)?.id).toBe(level.id);
+        const start = await campaign.begin(level.id);
+        if (!start.ok) throw new Error(`${level.id}: ${start.reason}`);
+        expect(start.loadout.passives).toEqual([]);
+        campaign.markLaunched();
+        const { sim } = playBot(level, 'aimed', false, seed);
+        if (!sim.result) throw new Error(`${level.id}: unfinished simulation`);
+        cleared = sim.result === 'win';
+        if (cleared) wallet += sim.money;
+        else lives--;
+        expect(await campaign.settle({ result: sim.result, money: sim.money, stars: sim.stars, left: none() })).toMatchObject({
+          kind: sim.result, firstClear: cleared, reward: cleared ? sim.money : 0, walletAfter: wallet, livesAfter: lives,
+        });
+        expect(stored(storage).levels[level.id]).toMatchObject({ plays: seed, wins: cleared ? 1 : 0 });
+      }
+      expect(cleared, level.id).toBe(true);
+    }
+    const final = new SaveStore(storage).data;
+    expect(final.campaign.runs).toEqual({});
+    expect(final.campaign.inventory).toEqual({});
+    expect(final.campaign.wallet).toBe(wallet);
+    expect(Object.keys(final.levels)).toHaveLength(count);
+    expect(worldComplete(final, world)).toBe(true);
+  });
+
+  it.each([1, 2])('finishes all eight worlds with real bot outcomes, recovering at Game Over if needed (seed %i)', async (initial) => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('sessionStorage', new MemoryStorage());
+    let wallet: number = ECONOMY.startingPurse;
+    let lives: number = ECONOMY.maxLives;
+    let revivals = 0;
+    let attempts = 0;
+    for (const level of CAMPAIGN_LEVELS) {
+      let won = false;
+      for (let seed = initial; !won && seed < initial + 6; seed++) {
+        const game = new Campaign(new SaveStore(storage));
+        expect(campaignSummary(game.data).complete).toBe(false);
+        expect(upcomingLevel(game.data)?.id).toBe(level.id);
+        if (!lives) {
+          expect((await game.begin(level.id))).toEqual({ ok: false, reason: 'no-lives' });
+          expect((await game.buy('revival')).ok).toBe(true);
+          wallet -= shopItem('revival').price;
+          expect(await game.useRevival()).toMatchObject({ ok: true, charms: 0, wallet });
+          lives = ECONOMY.reviveLives;
+          revivals++;
+        }
+        const start = await game.begin(level.id);
+        if (!start.ok) throw new Error(`${level.id}: ${start.reason}`);
+        game.markLaunched();
+        const { sim } = playBot(level, 'aimed', false, seed);
+        if (!sim.result) throw new Error(`${level.id}: unfinished simulation`);
+        attempts++;
+        won = sim.result === 'win';
+        if (won) wallet += sim.money;
+        else lives--;
+        expect(await game.settle({ result: sim.result, money: sim.money, stars: sim.stars, left: none() })).toMatchObject({
+          kind: sim.result, reward: won ? sim.money : 0, walletAfter: wallet, livesAfter: lives,
+        });
+      }
+      expect(won, level.id).toBe(true);
+    }
+    const saved = new SaveStore(storage).data;
+    const summary = campaignSummary(saved);
+    expect(summary).toMatchObject({ complete: true, total: 56, cleared: 56, maxStars: 168 });
+    expect(summary.bestMoney).toBe(wallet - ECONOMY.startingPurse + revivals * shopItem('revival').price);
+    expect(Object.values(saved.levels).reduce((sum, record) => sum + record.plays, 0)).toBe(attempts);
+    expect(saved.campaign).toMatchObject({ lives, wallet, inventory: {}, runs: {} });
+    expect(revivals).toBe(initial === 1 ? 1 : 0);
+  });
+
+  it('retains 168 earned stars and pays nothing for replaying the same 56 scores after journal rollover', async () => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('sessionStorage', new MemoryStorage());
+    let bestMoney = 0;
+    const seeds = new Map<string, number>();
+    for (const replay of [false, true]) {
+      for (const level of CAMPAIGN_LEVELS) {
+        // Select a winning input stream per level, not a fabricated score or a random player sample.
+        let seed = seeds.get(level.id) ?? 1;
+        let { sim } = playBot(level, 'aimed', false, seed);
+        while (!replay && sim.stars !== 3 && seed < 250) sim = playBot(level, 'aimed', false, ++seed).sim;
+        expect(sim.stars, level.id).toBe(3);
+        seeds.set(level.id, seed);
+        const game = new Campaign(new SaveStore(storage));
+        expect((await game.begin(level.id)).ok).toBe(true);
+        game.markLaunched();
+        if (!replay) bestMoney += sim.money;
+        expect(await game.settle(win(sim.money))).toMatchObject({
+          firstClear: !replay, reward: replay ? 0 : sim.money, walletAfter: ECONOMY.startingPurse + bestMoney,
+        });
+      }
+      const saved = new SaveStore(storage).data;
+      expect(campaignSummary(saved)).toMatchObject({ complete: true, stars: 168, bestMoney });
+      expect(saved.campaign.journal).toHaveLength(ECONOMY.journal);
+      expect(saved.campaign.runs).toEqual({});
+    }
+  });
+
+  it.each([
+    { count: 28, cleared: throughJungle, world: 'ocean', last: '5-7' },
+    { count: 35, cleared: throughOcean, world: 'volcano', last: '6-7' },
+    { count: 42, cleared: throughVolcano, world: 'temple', last: '7-7' },
+    { count: 49, cleared: throughTemple, world: 'space', last: '8-7' },
+  ])('continues a $count-clear save through $last without re-granting rewards across reloads', async ({ count, cleared, world }) => {
+    const storage = new MemoryStorage();
+    vi.stubGlobal('sessionStorage', new MemoryStorage());
+    let wallet = 950;
+    expect(cleared).toHaveLength(count);
+    const previous = Object.fromEntries(cleared.map(({ id, target }) =>
+      [id, { bestMoney: target, bestStars: 1, plays: 1, wins: 1, rewarded: target }]));
+    storage.setItem(KEY, JSON.stringify(sanitizeSave({ campaign: { wallet }, levels: previous })));
+    const levels = worldLevels(world);
+    expect(levels).toHaveLength(7);
+    for (const level of levels) {
+      const campaign = new Campaign(new SaveStore(storage));
+      expect(await campaign.recover()).toBeNull();
+      expect(campaign.data.campaign.wallet).toBe(wallet);
+      expect(upcomingLevel(campaign.data)?.id).toBe(level.id);
+      expect((await campaign.begin(level.id)).ok).toBe(true);
+      campaign.markLaunched();
+      wallet += level.target;
+      expect(await campaign.settle(win(level.target))).toMatchObject({ kind: 'win', firstClear: true, reward: level.target, walletAfter: wallet });
+      expect(stored(storage).levels[level.id]).toMatchObject({ plays: 1, wins: 1, rewarded: level.target });
+    }
+    const replay = new Campaign(new SaveStore(storage));
+    expect(Object.keys(replay.data.levels)).toHaveLength(count + 7);
+    expect(replay.data.levels).toMatchObject(previous);
+    expect(worldComplete(replay.data, world)).toBe(true);
+    expect((await replay.begin(`${world}-7`)).ok).toBe(true);
+    expect(await replay.settle(win(levels[6].target))).toMatchObject({ reward: 0, firstClear: false });
+    expect(stored(storage).campaign.wallet).toBe(wallet);
   });
 });

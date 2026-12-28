@@ -1,6 +1,7 @@
 import { Container, Rectangle, type Text } from 'pixi.js';
-import { worldStars } from '../campaign/rules';
+import { upcomingLevel, worldStars, worldUnlocked } from '../campaign/rules';
 import { SAMPLE_LEVEL, WORLDS, worldLevels } from '../config/levels';
+import type { Game } from '../core/Game';
 import { Scene } from '../core/Scene';
 import type { LoadTarget, ManifestWorld } from '../core/assets';
 import { getLang, langChanged, t } from '../core/i18n';
@@ -13,8 +14,10 @@ import { icon, sized } from '../ui/sprites';
 import { COLORS, makeLabel, makeText } from '../ui/text';
 import { ROTATE_TARGETS } from './RotateHint';
 
-/** Both selectors sit in the Meadow, with the same live purse and navigation. */
+/** Shared purse and navigation. The world map keeps the menu theme. */
 export abstract class SelectScene extends Scene {
+  private readonly backdrop: ManifestWorld;
+  private readonly music: string;
   private background!: WorldBackground;
   private badge!: WalletBadge;
   private back!: Button;
@@ -24,27 +27,29 @@ export abstract class SelectScene extends Scene {
     return this.game.assets.manifest!.worlds;
   }
 
-  private get meadow(): ManifestWorld {
-    return this.worlds.find((world) => world.id === SAMPLE_LEVEL.world)!;
+  constructor(game: Game, worldId?: string) {
+    super(game);
+    this.backdrop = this.worlds.find((world) => world.id === (worldId ?? SAMPLE_LEVEL.world))!;
+    this.music = worldId ? this.backdrop.music : 'music/menu';
   }
 
   protected async loadSelector(targets: LoadTarget[], events: string[] = []): Promise<void> {
     const { assets, audio } = this.game;
     const cues = ['ui.back', 'ui.confirm', 'ui.hover', 'ui.tab', ...events];
     await Promise.all([
-      ...this.meadow.layers.map((id) => assets.getLayer(id)),
+      ...this.backdrop.layers.map((id) => assets.getLayer(id)),
       assets.load([
         ...WALLET_TARGETS, ...ROTATE_TARGETS, ...targets,
         sized('ui/round-slate', 128), sized('ui/icon-back', 64), sized('ui/ribbon', 760),
         sized('ui/pin', 78), sized('ui/icon-lock', 84),
       ]),
-      audio.preload(['music/menu', ...cues.flatMap((event) => audio.idsFor(event))]),
+      audio.preload([this.music, ...cues.flatMap((event) => audio.idsFor(event))]),
     ]);
   }
 
   protected buildSelector(titleKey: TextKey, onBack: () => void): void {
     const game = this.game;
-    this.background = new WorldBackground(game, this.meadow.layers.map((id) => game.assets.layer(id)));
+    this.background = new WorldBackground(game, this.backdrop.layers.map((id) => game.assets.layer(id)));
     this.badge = new WalletBadge(game);
     this.back = new Button(game, { skin: 'slate', round: true, width: 128, icon: 'ui/icon-back', iconSize: 64, onPress: onBack });
     this.back.position.set(1810, 100);
@@ -58,11 +63,11 @@ export abstract class SelectScene extends Scene {
     this.hint.position.set(960, 1022);
     this.addChild(this.background, this.badge, this.back, banner, title, this.hint);
     this.on('destroyed', game.save.changed.on('change', () => {
-      if (game.settings.lang !== getLang()) game.applySettings();
+      game.applySettings();
       this.refresh();
     }));
     this.on('destroyed', langChanged.on('change', () => this.refreshLabels()));
-    game.audio.playMusic('music/menu');
+    game.audio.playMusic(this.music);
   }
 
   protected refresh(): void {
@@ -88,11 +93,18 @@ export abstract class SelectScene extends Scene {
   }
 }
 
+function lockedHint(worldId: string): string {
+  const previous = WORLDS[WORLDS.findIndex((world) => world.id === worldId) - 1];
+  return previous && worldLevels(worldId).length > 0
+    ? t('worlds.lockedHint', { world: t(previous.nameKey) })
+    : t('worlds.soon');
+}
+
 /** All manifest cards are visible, but only worlds with official levels can be entered. */
 export class WorldSelect extends SelectScene {
   readonly id = 'worlds';
   private readonly cards: Container[] = [];
-  private readonly progress = new Map<string, Text>();
+  private readonly refreshCards: (() => void)[] = [];
   private selected = 0;
   private pin!: Container;
 
@@ -108,42 +120,47 @@ export class WorldSelect extends SelectScene {
     this.worlds.forEach((world, i) => this.addCard(world, i));
     this.pin = icon(this.game, 'ui/pin', 78);
     this.addChild(this.pin);
+    const current = upcomingLevel(this.game.save.data)?.world;
+    this.selected = Math.max(0, this.worlds.findIndex((world) => world.id === current));
     this.focusCard(this.selected);
     this.refresh();
   }
 
   private addCard(world: ManifestWorld, index: number): void {
     const game = this.game;
-    const open = worldLevels(world.id).length > 0;
     const card = new Container();
     card.position.set(300 + (index % 4) * 440, 400 + Math.floor(index / 4) * 360);
     const frame = icon(game, 'ui/panel', 408);
     const picture = icon(game, world.card, 378);
     picture.y = -25;
-    if (!open) {
-      picture.tint = 0xaaa4ba;
-      frame.tint = 0xd1c3ce;
-    }
-    const state = icon(game, open ? 'ui/icon-play' : 'ui/icon-lock', 84);
+    const state = icon(game, 'ui/icon-lock', 84);
     state.y = -32;
     const name = makeLabel(game, WORLDS.find((entry) => entry.id === world.id)!.nameKey, {
-      size: 42, weight: '800', color: open ? COLORS.goldLight : COLORS.paper, stroke: COLORS.ink, strokeWidth: 8,
+      size: 42, weight: '800', color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 8,
     });
     name.anchor.set(0.5);
     name.y = 46;
-    card.addChild(frame, picture, state, name);
-    const status = makeText(game, '', { size: 30, color: open ? COLORS.gold : COLORS.cream, stroke: COLORS.ink, strokeWidth: 5 });
+    const status = makeText(game, '', { size: 30, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 5 });
     status.anchor.set(0.5);
-    status.position.set(open ? 20 : 0, 106);
-    if (open) {
-      const star = icon(game, 'ui/star', 38);
-      star.position.set(-85, 105);
-      card.addChild(star);
-    }
-    card.addChild(status);
-    this.progress.set(world.id, status);
+    const star = icon(game, 'ui/star', 38);
+    star.position.set(-85, 105);
+    card.addChild(frame, picture, state, name, star, status);
+    // Recheck both the artwork and the action when another tab clears the last level.
+    this.refreshCards.push(() => {
+      const open = worldUnlocked(game.save.data, world.id);
+      picture.tint = open ? 0xffffff : 0xaaa4ba;
+      frame.tint = open ? 0xffffff : 0xd1c3ce;
+      state.texture = game.assets.texture(open ? 'ui/icon-play' : 'ui/icon-lock', 84);
+      star.visible = open;
+      name.style.fill = open ? COLORS.goldLight : COLORS.paper;
+      status.style.fill = open ? COLORS.gold : COLORS.cream;
+      status.position.set(open ? 20 : 0, 106);
+      status.text = open ? t('worlds.stars', { n: worldStars(game.save.data, world.id) }) : lockedHint(world.id);
+      status.scale.set(1);
+      if (status.width > 352) status.scale.set(352 / status.width);
+      card.cursor = open ? 'pointer' : 'not-allowed';
+    });
     card.eventMode = 'static';
-    card.cursor = open ? 'pointer' : 'not-allowed';
     card.hitArea = new Rectangle(-204, -146, 408, 292);
     card.on('pointerover', () => {
       if (!game.input.coarse) this.focusCard(index);
@@ -157,9 +174,7 @@ export class WorldSelect extends SelectScene {
   }
 
   protected refreshLabels(): void {
-    for (const [id, label] of this.progress) {
-      label.text = worldLevels(id).length ? t('worlds.stars', { n: worldStars(this.game.save.data, id) }) : t('worlds.soon');
-    }
+    for (const refresh of this.refreshCards) refresh();
     const vi = getLang() === 'vi';
     this.hint.text = this.game.input.coarse
       ? (vi ? 'Chạm vào thẻ để chọn thế giới' : 'Tap a card to choose a world')
@@ -177,9 +192,9 @@ export class WorldSelect extends SelectScene {
 
   private enter(): void {
     const world = this.worlds[this.selected];
-    if (!worldLevels(world.id).length) {
+    if (!worldUnlocked(this.game.save.data, world.id)) {
       this.game.audio.sfx('ui.back');
-      this.game.toast(t('toast.lockedWorld'));
+      this.game.toast(lockedHint(world.id));
       return;
     }
     this.game.audio.sfx('ui.confirm');

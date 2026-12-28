@@ -190,7 +190,15 @@ export class AssetStore {
     // world layers on small viewports. Keep this floor local to the six backgrounds.
     const scale = Math.max(0.75, Math.ceil(this.pixelRatio * 4 - 1e-6) / 4);
     const hit = this.layers.get(id);
-    if (hit) return hit;
+    if (hit && hit.scale === scale) return hit;
+    // Game.go has already detached the previous scene. Drop its large canvases
+    // before decoding the next world, retaining only matching layers at this DPR.
+    const world = this.manifest?.worlds.find((entry) => entry.layers.includes(id));
+    for (const [key, layer] of this.layers) {
+      if (layer.scale === scale && world?.layers.includes(key)) continue;
+      layer.texture.destroy(true);
+      this.layers.delete(key);
+    }
     return this.lane(async () => {
       const again = this.layers.get(id);
       if (again) return again;
@@ -272,6 +280,10 @@ export class AssetStore {
         return response.text();
       });
       this.svgText.set(id, text);
+      // A transient fetch failure must not poison later attempts in this tab.
+      void text.catch(() => {
+        if (this.svgText.get(id) === text) this.svgText.delete(id);
+      });
     }
     // Give the root element the target pixel size so the browser renders the vectors at that resolution.
     const sized = (await text).replace(/<svg\b[^>]*>/, (tag) => tag.replace(/\swidth="[^"]*"/, ` width="${w}"`).replace(/\sheight="[^"]*"/, ` height="${h}"`));

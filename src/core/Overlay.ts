@@ -47,6 +47,11 @@ export abstract class Overlay extends Container {
   show(): void {
     this.content.pivot.set(960, 540);
     this.content.position.set(960, 540);
+    if (this.game.settings.reducedMotion) {
+      this.content.alpha = 1;
+      this.content.scale.set(1);
+      return;
+    }
     this.content.alpha = 0;
     this.content.scale.set(0.9);
     this.tasks.tween(0.14, (t) => {

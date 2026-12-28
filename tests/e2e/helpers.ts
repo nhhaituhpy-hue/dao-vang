@@ -90,8 +90,16 @@ export function waitState(page: Page, predicate: (state: SimState) => boolean, t
 
 export const overlayName = (page: Page): Promise<string | null> => page.evaluate(() => window.__game?.game.overlay?.id ?? null);
 
-export function waitOverlay(page: Page, name: string | null, timeout = 30_000): Promise<void> {
-  return expect.poll(() => overlayName(page), { timeout }).toBe(name);
+export async function waitOverlay(page: Page, name: string | null, timeout = 30_000): Promise<void> {
+  await expect.poll(() => overlayName(page), { timeout }).toBe(name);
+  if (name && name !== 'rotate') {
+    // An overlay can have its id before Pixi has drawn the first interactive frame.
+    await page.waitForFunction((id) => {
+      const overlay = window.__game?.game.overlay as { id: string; content: { alpha: number } } | null;
+      return overlay?.id === id && overlay.content.alpha === 1;
+    }, name, { timeout });
+    await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())));
+  }
 }
 
 /** Console problems, page errors and failed requests seen from now on. */

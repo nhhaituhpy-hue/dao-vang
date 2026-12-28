@@ -48,6 +48,14 @@ export const TUNING = {
   combo: { valuableMin: 100 },
 
   tnt: { radius: 190 },
+  /** Extra rearm time after hitting a temple spike plate. */
+  spikes: { delay: 1 },
+  /** Sea coins drift within the open space around their original positions. */
+  current: { amplitude: 48, period: 4.4 },
+  /** Free-floating objects follow a figure eight within their original clearance. */
+  orbit: { amplitude: 62, period: 4.4 },
+  /** Hot front rises on elapsed play time, independently of bonus seconds. */
+  lava: { delay: 3, baseY: 840, risePerLevel: 20, warningDistance: 60 },
 
   /* Shop items. Design numbers for phase 2: each is covered by unit tests and the balance report. */
   /** Mining bomb: dropped from the claw. Cracks rock, junk and TNT crates inside the circle;
@@ -59,6 +67,8 @@ export const TUNING = {
   hourglass: { seconds: 10 },
   /** Slowdown: the pendulum swings slower for this long; the level clock keeps its pace. */
   slowdown: { seconds: 8, max: 12, swingScale: 2 },
+  /** Jungle plants grant slower aim or extra round time, in seconds. */
+  plants: { slowdown: 6, time: 4 },
   /** Oil: the winch pays out and rewinds an empty claw faster. Pulling power is unchanged. */
   oil: { speed: 1.35 },
   /** Double hook: after the first bite the claw may travel this far for a second item. */

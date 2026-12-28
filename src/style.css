@@ -38,6 +38,14 @@ body {
   outline: none;
 }
 
+/* Clip camera overscan and the part of the lava sheet below the pit to the FIT frame.
+   Portrait uses the full canvas for the rotation hint. */
+@media (min-aspect-ratio: 1/1) {
+  #app canvas {
+    clip-path: inset(max(0px, 50vh - 28.125vw) max(0px, 50vw - 800vh / 9));
+  }
+}
+
 /* Shown while the bundle loads; removed once the first scene is ready. */
 #splash {
   position: fixed;

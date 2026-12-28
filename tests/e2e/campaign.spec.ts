@@ -1,81 +1,8 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { CAMPAIGN_LEVELS } from '../../src/config/levels';
 import { ECONOMY, shopItem } from '../../src/config/shop';
-import { SAVE_KEY, sanitizeSave, type SaveData } from '../../src/core/settings';
-import { aimAt, boot, canvasSize, designPoint, hideDebugLayer, readState, waitOverlay, waitScene, waitState, watch } from './helpers';
-
-const save = (page: Page): Promise<SaveData> => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), SAVE_KEY);
-
-async function seed(page: Page, prepare: (data: SaveData) => void): Promise<void> {
-  const data = sanitizeSave(null);
-  prepare(data);
-  await page.addInitScript(([key, text]) => {
-    if (!localStorage.getItem(key)) localStorage.setItem(key, text);
-  }, [SAVE_KEY, JSON.stringify(data)]);
-}
-
-async function click(page: Page, x: number, y: number, touch = false): Promise<void> {
-  const point = await designPoint(page, x, y);
-  if (touch) await page.touchscreen.tap(point.x, point.y);
-  else await page.mouse.click(point.x, point.y);
-}
-
-async function rotate(page: Page, overlay: string | null = null): Promise<void> {
-  const size = page.viewportSize()!;
-  await page.setViewportSize({ width: 390, height: 844 });
-  await waitOverlay(page, 'rotate');
-  await page.keyboard.press('Enter');
-  await page.setViewportSize(size);
-  await waitOverlay(page, overlay);
-}
-
-/** Read the actual Pixi hit areas in screen coordinates, not just the design anchors. */
-async function layout(page: Page, info: TestInfo, name: string, publish = false): Promise<void> {
-  await hideDebugLayer(page);
-  await page.mouse.move(1, 1);
-  await page.waitForTimeout(550);
-  const result = await page.evaluate(() => {
-    type Node = { visible: boolean; children?: Node[]; hitArea?: DOMRect; text?: string; toGlobal(p: { x: number; y: number }): { x: number; y: number } };
-    const errors: string[] = [];
-    let controls = 0;
-    const visit = (node: Node) => {
-      if (!node.visible) return;
-      if (node.text && /\{\w+\}/.test(node.text)) errors.push(node.text);
-      const area = node.hitArea;
-      if (area && area.width > 0 && area.width < 1800) {
-        controls++;
-        for (const x of [area.x, area.x + area.width]) for (const y of [area.y, area.y + area.height]) {
-          const p = node.toGlobal({ x, y });
-          if (p.x < -1 || p.x > innerWidth + 1 || p.y < -1 || p.y > innerHeight + 1) errors.push(`${p.x},${p.y}`);
-        }
-      }
-      node.children?.forEach(visit);
-    };
-    const game = window.__game!.game;
-    visit((game.overlay ?? game.scene) as unknown as Node);
-    const canvas = document.querySelector('canvas')!;
-    const gl = canvas.getContext('webgl2') ?? canvas.getContext('webgl');
-    return { errors, controls, lost: gl?.isContextLost() };
-  });
-  expect(result.lost).toBe(false);
-  expect(result.controls).toBeGreaterThan(0);
-  expect(result.errors, name).toEqual([]);
-  const path = publish && process.env.CAMPAIGN_SHOTS === '1' ? `docs/media/${name}.jpg` : info.outputPath(`${name}.jpg`);
-  await page.screenshot({ path, type: 'jpeg', quality: 88 });
-}
-
-async function openMap(page: Page): Promise<void> {
-  await click(page, 960, 880);
-  await waitScene(page, 'worlds');
-  await click(page, 300, 400);
-  await waitScene(page, 'levels');
-}
-
-async function expire(page: Page, overlay = 'result'): Promise<void> {
-  await page.evaluate(() => window.__game!.setTime(0.12));
-  await waitOverlay(page, overlay);
-  await page.waitForTimeout(400);
-}
+import { click, expire, layout, openMap, rotate, save, seed } from './campaign-helpers';
+import { aimAt, boot, canvasSize, designPoint, readState, waitOverlay, waitScene, waitState, watch } from './helpers';
 
 test('campaign: locked world, first clear, payout, purchase, use, reload and replay', async ({ page }, info) => {
   const problems = watch(page);
@@ -84,7 +11,7 @@ test('campaign: locked world, first clear, payout, purchase, use, reload and rep
   await layout(page, info, 'campaign-menu', true);
   await click(page, 960, 880);
   await waitScene(page, 'worlds');
-  await layout(page, info, 'worlds', true);
+  await layout(page, info, 'campaign-worlds', true);
   await click(page, 740, 400);
   await rotate(page);
   await waitScene(page, 'worlds');
@@ -232,10 +159,18 @@ test('world finale: skip the shop, win 1-7, rotate the summary and return', asyn
   await waitScene(page, 'levels');
   await waitOverlay(page, 'complete');
   await rotate(page, 'complete');
-  await layout(page, info, 'complete', true);
+  await layout(page, info, 'meadow-unlocked', true);
   await click(page, 1170, 820);
   await waitOverlay(page, null);
   expect(Object.keys((await save(page)).levels)).toHaveLength(7);
+  await click(page, 1510, 100);
+  await waitOverlay(page, 'complete');
+  await page.waitForTimeout(450);
+  await click(page, 960, 700);
+  await waitOverlay(page, null);
+  await waitScene(page, 'levels');
+  await click(page, 1200, 916);
+  await waitState(page, (s) => s.level === 'desert-1' && s.phase === 'play');
   expect(problems()).toEqual([]);
 });
 
