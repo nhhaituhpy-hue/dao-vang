@@ -3,6 +3,8 @@ import { sprite } from '../ui/sprites';
 import { COLORS, makeText } from '../ui/text';
 import { DESIGN, TUNING } from '../config/tuning';
 import { AssetStore } from './assets';
+import { offline } from '../pwa/client';
+import { showLoadError } from './loadError';
 import { AudioEngine } from './audio';
 import { Emitter } from './events';
 import { Input, type ActionKind } from './input';
@@ -33,6 +35,9 @@ export type SceneFactory = () => Scene;
 export class Game {
   readonly app = new Application();
   readonly assets = new AssetStore();
+  readonly offline = offline;
+  readonly showLoadError = showLoadError;
+  private updateAnnounced = false;
   readonly save = new SaveStore();
   /** Wallet, lives, bag and the open run, committed through the save's transactions. */
   readonly campaign = new Campaign(this.save);
@@ -107,7 +112,9 @@ export class Game {
     const resolution = Math.min(window.devicePixelRatio || 1, TIER_CAP[this.tier]);
     await this.app.init({
       resizeTo: window,
-      antialias: true,
+      // SVGs and text are antialiased at raster time. Avoid a second full-screen
+      // MSAA pass, including its framebuffer resolve on software WebGL.
+      antialias: false,
       resolution,
       autoDensity: true,
       background: CURTAIN_COLOR,
@@ -134,6 +141,7 @@ export class Game {
     // A run this tab left open (reload, crash) is abandoned before anything else happens.
     await this.campaign.recover();
     this.applySettings();
+    offline.subscribe(() => this.announceUpdate());
     this.input.hapticsEnabled = () => this.save.settings.haptics;
     this.input.actions.on('action', (kind) => this.onAction(kind));
     this.input.gestures.on('gesture', () => this.audio.unlock());
@@ -147,10 +155,17 @@ export class Game {
     this.onResize();
   }
 
+  private announceUpdate(): void {
+    if (!this.updateAnnounced && offline.state.update && this.scene?.id === 'menu' && !this.blocked && !this.loading) {
+      this.updateAnnounced = true;
+      this.toast(t('offline.new'), 5);
+    }
+  }
+
   /** Swap to a new scene behind the loading curtain. */
-  async go(factory: SceneFactory, purgeTextures = false): Promise<void> {
+  async go(factory: SceneFactory, purgeTextures = false, beforeStart?: () => Promise<void>): Promise<void> {
     this.sceneFactory = factory;
-    await this.fadeTo(1, 0.22);
+    if (this.curtain.alpha < 1) await this.fadeTo(1, this.settings.reducedMotion ? 0 : 0.14);
     this.rotateHint?.destroy({ children: true });
     this.rotateHint = null;
     this.setOverlay(null);
@@ -177,10 +192,12 @@ export class Game {
     this.setCurtainLoading(true);
     try {
       await next.preload();
+      // Only commit a paid loadout or a daily attempt after all required art is ready.
+      await beforeStart?.();
     } catch (error) {
-      console.error(error);
-      this.curtainLabel.text = t('boot.error');
-      this.curtainBar.visible = false;
+      this.assets.cancelLayers();
+      next.dispose();
+      this.setCurtainLoading(false);
       throw error;
     }
     this.setCurtainLoading(false);
@@ -188,7 +205,8 @@ export class Game {
     this.scene = next;
     next.start?.();
     this.syncOrientation();
-    await this.fadeTo(0, 0.3);
+    await this.fadeTo(0, this.settings.reducedMotion ? 0 : 0.18);
+    this.announceUpdate();
   }
 
   private notice: Container | null = null;
@@ -227,7 +245,7 @@ export class Game {
   reloadScene(purgeTextures = true): Promise<void> {
     const factory = this.sceneFactory;
     if (!factory) return Promise.resolve();
-    return this.go(factory, purgeTextures);
+    return this.go(factory, purgeTextures).catch(showLoadError);
   }
 
   setOverlay(overlay: Overlay | null): void {

@@ -93,6 +93,23 @@ npm run preview    # xem bản build ở http://localhost:4173
 
 **Công cụ chẩn đoán** chỉ bật khi thêm `?debug=1` vào địa chỉ (`http://localhost:5173/?debug=1`): lớp FPS ở góc dưới và `window.__game` với các hàm `start(levelId)`, `press()`, `dynamite()`, `setTime(s)`, `state()`, `setQuality(q)`. Lượt chơi bình thường không có các hàm này. `window.__dao` (luôn có, chỉ đọc) cho biết game đã tải và đang ở scene nào, dùng cho smoke test.
 
+## Cài đặt và chơi ngoại tuyến
+
+Bản production chạy qua HTTPS hoặc localhost. Thử bằng `npm run build`, sau đó `npm run preview`. Dev server không đăng ký Service Worker. Dùng cổng riêng cho dev và preview để tránh worker cũ kiểm soát bản đang phát triển.
+
+1. Tại menu chọn **Cài đặt → Ngoại tuyến** (hoặc `Esc` rồi `O`). Chrome có thể cho phép cài ngay từ hộp thoại. Trên iPhone/iPad, mở Safari → Chia sẻ → Thêm vào Màn hình chính. Nếu dùng ứng dụng đã cài, hãy mở ứng dụng đó rồi tải gói ngay trong ứng dụng.
+2. **Cài ứng dụng không đồng nghĩa đã tải đủ game.** Chọn **Tải để chơi ngoại tuyến** khi mạng ổn định. Gói đầy đủ khoảng 30 MB trước nén, chưa tính chi phí lưu của trình duyệt. Có thể tạm dừng, tiếp tục hoặc thử lại. Đợi thông báo **Sẵn sàng chơi ngoại tuyến** trước khi tắt mạng.
+3. Muốn kiểm tra lại, đóng tất cả cửa sổ game, tắt mạng và mở game từ cùng trình duyệt, địa chỉ và hồ sơ đã tải. Nếu cache bị dọn hoặc tải thiếu, kết nối lại và tải phần còn thiếu trong Cài đặt. Không xóa dữ liệu trang để sửa cache: thao tác đó có thể xóa cả tiến trình.
+4. **Gỡ gói ngoại tuyến** có bước xác nhận và giữ phần khởi động, không xóa bản lưu hoặc dữ liệu ứng dụng khác. Có thể xuất JSON ở Hồ sơ (`F`) trước khi gỡ ứng dụng, chuyển thiết bị hay dọn dữ liệu trình duyệt.
+
+| Trước khi tải đủ | Gói đầy đủ |
+|---|---|
+| ![Cài đặt ngoại tuyến](docs/media/offline-start.jpg) | ![Gói đã tải](docs/media/offline-ready.jpg) |
+
+**Cập nhật:** quay lại menu rồi kiểm tra phiên bản. Khi có bản mới, hoàn tất ván và đóng **tất cả** tab/cửa sổ ứng dụng game để trình duyệt kích hoạt bản đang chờ. Không ép làm mới giữa ván. Nếu trước đó đã tải đủ, worker chuẩn bị gói mới đầy đủ ngay khi cài bản cập nhật, tái sử dụng các tệp không đổi. Cần chỗ trống tạm thời cho cả hai bản. Nếu không đủ dung lượng hoặc mạng lỗi, bản đang hoạt động được giữ lại. Sau khi cập nhật, kiểm tra trạng thái trước khi tắt mạng.
+
+**Dành cho người triển khai:** xem [hướng dẫn phát hành và quay lui](docs/PR-6-RESULTS.md) và [kế hoạch PR #6](docs/PR-6.md). Không chạy chồng các bộ kiểm thử. Vitest và Playwright mặc định dùng một worker và dừng ở lỗi đầu. Đo riêng từng độ phân giải trên GPU phần cứng, không dùng SwiftShader thay thế.
+
 ## Hồ sơ thợ mỏ
 
 Bấm **F** hoặc chọn biểu tượng người bên trái nút cài đặt trên menu. Hồ sơ hiển thị kỹ năng, chiến lợi phẩm, tiến trình chiến dịch và số trận thắng Đấu Đôi. Có thể mở 20 thành tựu tại đây mà không cần qua màn chọn chế độ.
@@ -409,7 +426,7 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## Phạm vi
 
-Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính cả Kinh Điển, 20 thành tựu và bảng xếp hạng cục bộ. Hồ sơ gồm bộ sưu tập 38 loại vật, 9 ngoại hình và xuất/nhập tệp JSON. Không có chế độ đấu trực tuyến. Cài đặt PWA chưa thuộc phạm vi này.
+Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính cả Kinh Điển, 20 thành tựu và bảng xếp hạng cục bộ. Hồ sơ gồm bộ sưu tập 38 loại vật, 9 ngoại hình và xuất/nhập tệp JSON. Không có chế độ đấu trực tuyến. Bản production hỗ trợ cài PWA và tải trọn bộ ngoại tuyến trên trình duyệt tương thích; xem [hướng dẫn PWA](#cài-đặt-và-chơi-ngoại-tuyến).
 
 `npm run e2e -- modes.spec.ts` kiểm tra riêng các chế độ, bao gồm hai tiếp xúc đồng thời trên thiết bị mô phỏng, thử thách ngày giữa hai tab và bản lưu đã hết mạng. Bài kiểm tra dùng dữ liệu thiết lập sẵn, tự ngắm hoặc rút ngắn thời gian chờ ở một số bước; không thay thế thử nghiệm trên máy thật. `CAMPAIGN_SHOTS=1 npm run e2e -- modes.spec.ts` chụp ảnh minh họa (Git Bash).
 

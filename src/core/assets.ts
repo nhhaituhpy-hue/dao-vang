@@ -83,8 +83,12 @@ function loadImage(url: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     image.decoding = 'async';
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error(`Could not decode image: ${url}`));
+    const timeout = setTimeout(() => {
+      image.src = '';
+      reject(new Error('Image load timed out'));
+    }, 15000);
+    image.onload = () => { clearTimeout(timeout); resolve(image); };
+    image.onerror = () => { clearTimeout(timeout); reject(new Error(`Could not decode image: ${url}`)); };
     image.src = url;
   });
 }
@@ -104,6 +108,7 @@ export class AssetStore {
   private readonly svgText = new Map<string, Promise<string>>();
   private readonly cache = new Map<string, Texture>();
   private readonly layers = new Map<string, LayerTexture>();
+  private layerGroup = 0;
   private costume: CostumeBatch | null = null;
   private active = 0;
   private readonly waiting: (() => void)[] = [];
@@ -112,7 +117,7 @@ export class AssetStore {
 
   async init(): Promise<Manifest> {
     const url = new URL('assets/manifest.json', document.baseURI);
-    const response = await fetch(url);
+    const response = await fetch(url, { signal: AbortSignal.timeout?.(15000) });
     if (!response.ok) throw new Error(`manifest.json: HTTP ${response.status}`);
     const manifest = (await response.json()) as Manifest;
     if (!manifest.images || !manifest.audio || !manifest.worlds) throw new Error('manifest.json is incomplete');
@@ -263,12 +268,14 @@ export class AssetStore {
       layer.texture.destroy(true);
       this.layers.delete(key);
     }
+    const group = this.layerGroup;
     return this.lane(async () => {
       const again = this.layers.get(id);
       if (again) return again;
       const w = Math.round(image.width * scale);
       const h = Math.round(image.height * scale);
       const full = await this.rasterSvg(await this.svgSource(id), w, h);
+      if (group !== this.layerGroup) throw new Error('Scene load was cancelled');
       const { canvas, x, y } = trimCanvas(full);
       // Layers are drawn 1:1, so mipmaps would only cost memory (about a third more).
       const layer: LayerTexture = { texture: this.fromCanvas(canvas, false), x: x / scale, y: y / scale, w: canvas.width / scale, h: canvas.height / scale, scale };
@@ -309,7 +316,10 @@ export class AssetStore {
   }
 
   /** Frees every texture. Call before re-rasterizing at another pixel ratio. */
+  cancelLayers(): void { this.layerGroup++; }
+
   dispose(): void {
+    this.cancelLayers();
     this.clearCostume();
     for (const texture of this.cache.values()) texture.destroy(true);
     for (const layer of this.layers.values()) layer.texture.destroy(true);
@@ -341,7 +351,7 @@ export class AssetStore {
     let text = this.svgText.get(id);
     if (!text) {
       const image = this.image(id);
-      text = fetch(this.url(image.path)).then(async (response) => {
+      text = fetch(this.url(image.path), { signal: AbortSignal.timeout?.(15000) }).then(async (response) => {
         if (!response.ok) throw new Error(`${image.path}: HTTP ${response.status}`);
         return response.text();
       });

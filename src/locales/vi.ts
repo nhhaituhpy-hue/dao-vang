@@ -3,6 +3,8 @@ export const vi = {
   'app.name': 'Đào Vàng',
   'app.tagline': 'Kho Báu Đại Địa',
   'boot.loading': 'Đang tải',
+  'offline.failed': 'Thiếu dữ liệu. Kết nối lại hoặc tải gói trong Cài đặt.',
+  'offline.new': 'Có bản mới. Mở Cài đặt → Ngoại tuyến.',
   'boot.error': 'Không tải được tài nguyên. Kiểm tra kết nối rồi tải lại trang.',
   'boot.tip': 'Mẹo: kim cương nhỏ nhưng rất đáng giá.',
   'menu.play': 'CHƠI',

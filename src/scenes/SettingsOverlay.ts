@@ -1,4 +1,4 @@
-import { Container } from 'pixi.js';
+import { Container, Rectangle } from 'pixi.js';
 import { Overlay } from '../core/Overlay';
 import type { Game } from '../core/Game';
 import type { ActionKind } from '../core/input';
@@ -9,6 +9,7 @@ import { Slider } from '../ui/ProgressBar';
 import { icon, sized, sprite } from '../ui/sprites';
 import { COLORS, makeLabel } from '../ui/text';
 import type { TextKey } from '../locales/vi';
+import { OfflineOverlay, OFFLINE_TARGETS } from './OfflineOverlay';
 
 const SLIDER_WIDTH = 360;
 
@@ -28,6 +29,9 @@ export const SETTINGS_TARGETS: (string | readonly [string, number])[] = [
   sized('ui/icon-bolt', 44),
   sized('ui/icon-pause', 44),
   sized('ui/icon-full', 44),
+  sized('ui/button-mint', 300),
+  sized('ui/icon-bag', 44),
+  ...OFFLINE_TARGETS,
 ];
 
 const QUALITY_OPTIONS: readonly (readonly [Quality, TextKey])[] = [
@@ -145,7 +149,15 @@ export class SettingsOverlay extends Overlay {
     const note = makeLabel(game, 'settings.qualityNote', { size: 22, color: COLORS.cream, alpha: 0.8 });
     note.anchor.set(0.5);
     note.position.set(960, 818);
-    this.content.addChild(panel, title, close, note);
+    const caption = () => getLang() === 'vi' ? 'Ngoại tuyến (O)' : 'Offline (O)';
+    const offlineButton = new Button(game, {
+      skin: 'mint', width: 300, icon: 'ui/icon-bag', iconSize: 44, label: caption(), textSize: 31,
+      onPress: () => this.openOffline(),
+    });
+    offlineButton.hitArea = new Rectangle(-150, -58, 300, 116);
+    offlineButton.position.set(650, 250);
+    offlineButton.on('destroyed', langChanged.on('change', () => offlineButton.setCaption(caption())));
+    this.content.addChild(panel, title, close, note, offlineButton);
 
     const applyVolumes = (): void => {
       const { music, sfx } = game.save.settings;
@@ -184,8 +196,14 @@ export class SettingsOverlay extends Overlay {
     this.onBack();
   }
 
+  private openOffline(): void {
+    const { game, onBack } = this;
+    game.setOverlay(new OfflineOverlay(game, () => game.setOverlay(new SettingsOverlay(game, onBack))));
+  }
+
   override action(kind: ActionKind): boolean {
-    if (kind === 'pause' || kind === 'back' || kind === 'confirm') this.close();
+    if (kind === 'shop') this.openOffline(); // O
+    else if (kind === 'pause' || kind === 'back' || kind === 'confirm') this.close();
     return true;
   }
 

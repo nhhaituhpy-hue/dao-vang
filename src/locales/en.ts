@@ -5,6 +5,8 @@ export const en: Record<TextKey, string> = {
   'app.name': 'Gold Miner',
   'app.tagline': 'Treasures of the Deep Earth',
   'boot.loading': 'Loading',
+  'offline.failed': 'Missing files. Reconnect or download in Settings.',
+  'offline.new': 'Update available. See Settings → Offline.',
   'boot.error': 'Could not load the game files. Check your connection and reload.',
   'boot.tip': 'Tip: diamonds are small but very valuable.',
   'menu.play': 'PLAY',

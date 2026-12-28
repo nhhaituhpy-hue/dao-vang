@@ -12,6 +12,8 @@ import '@fontsource/be-vietnam-pro/latin-700.css';
 import '@fontsource/be-vietnam-pro/vietnamese-700.css';
 import './style.css';
 import { Game } from './core/Game';
+import { offline } from './pwa/client';
+import { showLoadError } from './core/loadError';
 import { createRouter } from './scenes/router';
 
 const FONT_FACES = [
@@ -33,20 +35,6 @@ async function loadFonts(): Promise<void> {
   await Promise.race([Promise.all(loads).then(() => document.fonts.ready.then(() => undefined)), timeout]);
 }
 
-function showFatal(): void {
-  const message = 'Không tải được game. Vui lòng tải lại trang.';
-  const splash = document.getElementById('splash');
-  if (splash) {
-    splash.textContent = message;
-    return;
-  }
-  const notice = document.createElement('div');
-  notice.id = 'splash';
-  notice.setAttribute('role', 'alert');
-  notice.textContent = message;
-  document.body.appendChild(notice);
-}
-
 async function boot(): Promise<void> {
   try {
     await loadFonts();
@@ -65,9 +53,10 @@ async function boot(): Promise<void> {
     // so the loading and the fade into the first scene are actually seen.
     document.getElementById('splash')?.remove();
     await game.scenes.boot();
+    void offline.start();
   } catch (error) {
     console.error(error);
-    showFatal();
+    showLoadError();
   }
 }
 

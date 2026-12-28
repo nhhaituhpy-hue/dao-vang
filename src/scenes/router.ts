@@ -2,7 +2,7 @@ import type { Game } from '../core/Game';
 import type { SceneRouter } from '../core/router';
 import { t } from '../core/i18n';
 import { findLevel, SAMPLE_LEVEL } from '../config/levels';
-import { upcomingLevel } from '../campaign/rules';
+import { canPlay, upcomingLevel } from '../campaign/rules';
 import { GameScene } from '../presentation/GameScene';
 import { MenuScene } from './MenuScene';
 import { WorldSelect } from './WorldSelect';
@@ -12,13 +12,20 @@ import { ModesScene } from './ModesScene';
 import { ProfileScene } from './ProfileScene';
 import { VersusScene } from './VersusScene';
 import { SoloRun } from '../modes/solo';
-import { beginDaily, vietnamDay } from '../modes/records';
+import { beginDaily, dailyInfo, vietnamDay } from '../modes/records';
 
 /** Navigation between the menu, the campaign screens and levels (installed on Game by main.ts). */
 export function createRouter(game: Game): SceneRouter {
   const level = (): GameScene | null => (game.scene instanceof GameScene ? game.scene : null);
   // The input barrier starts before awaiting storage, not just at the fade.
   let navigating = false;
+  class Unavailable extends Error {}
+  const checkWorld = async (id: string) => {
+    const world = game.assets.manifest?.worlds.find((w) => w.id === id);
+    if (world && (await game.offline.missing(world.layers.map((layer) => `assets/${game.assets.image(layer).path}`))).length) {
+      throw new Unavailable(t('offline.failed'));
+    }
+  };
   const visit = async (enter: () => Promise<void>): Promise<void> => {
     if (navigating || game.loading) return;
     navigating = true;
@@ -34,6 +41,14 @@ export function createRouter(game: Game): SceneRouter {
         return;
       }
       await enter();
+    } catch (error) {
+      // The menu is part of the startup cache. Do not strand the player behind the curtain.
+      try {
+        await game.go(() => new MenuScene(game));
+        game.toast(error instanceof Unavailable ? error.message : t('offline.failed'));
+      } catch {
+        game.showLoadError();
+      }
     } finally {
       navigating = false;
     }
@@ -47,13 +62,14 @@ export function createRouter(game: Game): SceneRouter {
       const preset = findLevel(id);
       if (!preset || (preset.hidden && !game.debug)) return;
       if (preset.hidden) return game.go(() => new GameScene(game, id));
-      const run = await game.campaign.begin(id);
-      if (!run.ok) {
-        if (run.reason === 'storage') game.toast(t('save.failed'));
-        else await levels(preset.world);
-        return;
-      }
-      await game.go(() => new GameScene(game, id, run));
+      if (canPlay(game.save.data, id)) return levels(preset.world);
+      await checkWorld(preset.world);
+      const scene = new GameScene(game, id);
+      await game.go(() => scene, false, async () => {
+        const run = await game.campaign.begin(id);
+        if (!run.ok) throw new Unavailable(t(run.reason === 'storage' ? 'save.failed' : 'gameover.title'));
+        scene.attachRun(run);
+      });
     }),
     modes: () => visit(() => game.go(() => new ModesScene(game))),
     profile: () => visit(() => game.go(() => new ProfileScene(game))),
@@ -62,17 +78,27 @@ export function createRouter(game: Game): SceneRouter {
       if (config.mode !== 'daily') {
         return game.go(() => new GameScene(game, undefined, undefined, new SoloRun(config)));
       }
-      // Every launch, including a restart, must obtain a fresh ticket under the save lock.
-      const entry = await game.save.transact((data) => {
-        const day = vietnamDay();
-        return { day, ticket: beginDaily(data, day) };
-      });
-      if (!entry?.ticket) {
-        game.toast(t(entry ? 'modes.exhausted' : 'save.failed'));
+      const day = vietnamDay();
+      if (!dailyInfo(game.save.data, day).remaining) {
+        game.toast(t('modes.exhausted'));
         return;
       }
-      const run = new SoloRun({ mode: 'daily', day: entry.day, ticket: entry.ticket });
-      await game.go(() => new GameScene(game, undefined, undefined, run));
+      const daily = { mode: 'daily' as const, day, ticket: '' };
+      const run = new SoloRun(daily);
+      await checkWorld(run.level.world);
+      try {
+        await game.go(() => new GameScene(game, undefined, undefined, run), false, async () => {
+          const entry = await game.save.transact((data) => ({
+            ticket: day === vietnamDay() ? beginDaily(data, day) : null,
+          }));
+          if (!entry?.ticket) throw new Unavailable(t(!entry ? 'save.failed' : day !== vietnamDay() ? 'modes.expired' : 'modes.exhausted'));
+          daily.ticket = entry.ticket;
+        });
+      } catch (error) {
+        if (!(error instanceof Unavailable)) throw error;
+        await game.go(() => new ModesScene(game));
+        game.toast(error.message);
+      }
     }),
     worlds: () => visit(() => game.go(() => new WorldSelect(game))),
     levels: (world, summary) => visit(() => levels(world, summary)),
