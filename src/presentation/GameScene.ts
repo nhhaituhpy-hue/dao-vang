@@ -42,12 +42,12 @@ const CORE_EVENTS = [
   'economy.coin', 'economy.payout', 'claw.launch', 'claw.close', 'claw.miss', 'claw.release', 'winch.stop',
   'rock.hit', 'rock.break', 'gold.small', 'gold.large', 'diamond.collect', 'bag.open', 'mouse.squeak', 'bone.collect',
   'item.activate', 'tnt.ignite', 'tnt.explode', 'tnt.chain', 'combo.2', 'combo.3', 'combo.max',
-  'timer.tenSeconds', 'timer.tick', 'timer.end', 'round.start', 'round.clear', 'round.fail', 'game.victory',
-  'result.star1', 'result.star2', 'result.star3', 'tnt.fuse', 'magnet.active', 'shop.upgrade',
+  'round.start', 'tnt.fuse', 'magnet.active', 'shop.upgrade',
 ];
 const CORE_LOOPS = ['sfx/winch-loop', 'sfx/winch-heavy-loop'] as const;
 const LATER_EVENTS = [
-  'winch.tension', 'shop.buy', 'shop.insufficient',
+  'timer.tenSeconds', 'timer.tick', 'timer.end', 'round.clear', 'round.fail', 'game.victory',
+  'result.star1', 'result.star2', 'result.star3',
 ];
 
 const SHARD_TINT: Record<string, number> = {
@@ -86,6 +86,7 @@ export class GameScene extends Scene {
 
   private worldDef!: ManifestWorld;
   private sim!: LevelSim;
+  private rewardSeed = 0;
   private layers: LayerTexture[] = [];
   private world!: Container;
   private bg!: WorldBackground;
@@ -120,9 +121,18 @@ export class GameScene extends Scene {
   private readonly feats = { diamonds: 0, giants: 0, blasts: 0, noMiss: false, lastSecond: false, rare: false };
   private readonly discovery = new RunDiscovery();
 
-  constructor(game: Game, levelId = SAMPLE_LEVEL.id, private readonly run?: Extract<BeginResult, { ok: true }>, readonly solo?: SoloRun) {
+  constructor(game: Game, levelId = SAMPLE_LEVEL.id, private run?: Extract<BeginResult, { ok: true }>, readonly solo?: SoloRun) {
     super(game);
     this.level = solo?.level ?? findLevel(levelId) ?? SAMPLE_LEVEL;
+  }
+
+  /** The save lock can produce a different loadout than the one visible before loading. */
+  attachRun(run: Extract<BeginResult, { ok: true }>): void {
+    this.run = run;
+    this.sim = new LevelSim(this.level, this.sim.items, {
+      ...optionsFromLoadout(run.loadout, this.level), seed: this.rewardSeed,
+      traditional: this.game.settings.traditional,
+    });
   }
 
   /** Read-only state for tests and the debug overlay. */
@@ -144,8 +154,9 @@ export class GameScene extends Scene {
     if (this.solo) this.sim = this.solo.sim;
     else {
       const generated = generateLevel(this.level);
+      this.rewardSeed = generated.seed + 101;
       const options = this.run ? optionsFromLoadout(this.run.loadout, this.level) : {};
-      this.sim = new LevelSim(this.level, generated.items, { ...options, seed: generated.seed + 101, traditional: !!this.run && game.settings.traditional });
+      this.sim = new LevelSim(this.level, generated.items, { ...options, seed: this.rewardSeed, traditional: !!this.run && game.settings.traditional });
     }
 
     if (world.id === 'desert') this.ambienceId = game.audio.idsFor('weather.wind')[0] ?? null;
@@ -162,13 +173,26 @@ export class GameScene extends Scene {
     await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
     this.skin = await loadMinerSkin(this.game);
     this.layers = world.layers.map((id) => game.assets.layer(id));
-    const cues = [...CORE_EVENTS];
+    const counts = this.level.counts;
+    const cues = CORE_EVENTS.filter((cue) => {
+      if (cue === 'tnt.chain') return (counts.tnt ?? 0) + (counts['sea-mine'] ?? 0) > 1;
+      if (cue === 'mouse.squeak') return counts.mole || counts['mole-gem'];
+      if (cue === 'bag.open') return counts['mystery-bag'];
+      if (cue === 'bone.collect') return counts.bone || counts['dino-skull'];
+      return true;
+    });
     if (world.id === 'ice') cues.push('ice.break', 'ice.crunch');
     if (world.id === 'jungle') cues.push('jungle.birds');
     if (world.id === 'ocean' || world.id === 'temple') cues.push('chest.open');
     if (world.id === 'temple') cues.push('cave.drip', 'winch.snap');
     await game.audio.preload([world.music, ...(this.ambienceId ? [this.ambienceId] : []), ...CORE_LOOPS, ...cues.flatMap((event) => game.audio.idsFor(event))]);
-    void game.audio.preload(LATER_EVENTS.flatMap((event) => game.audio.idsFor(event)));
+    // A puzzle can end with the first drop. Timed rounds can fetch their result cues later.
+    if (this.solo?.config.mode === 'puzzle') this.preloadResults();
+  }
+
+  private preloadResults(): void {
+    const audio = this.game.audio;
+    void audio.preload(LATER_EVENTS.flatMap((event) => audio.idsFor(event)));
   }
 
   override start(): void {
@@ -407,6 +431,7 @@ export class GameScene extends Scene {
 
   private beginPlay(): void {
     this.phase = 'play';
+    if (this.sim.preset.time > 0) this.tasks.after(1, () => this.preloadResults());
     if (!this.solo) this.sim.clockRunning = true;
     if (this.level.world === 'temple') {
       const drip = (): void => {

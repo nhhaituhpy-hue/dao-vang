@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "name": "Đào Vàng · Kho Báu Đại Địa",
+  "short_name": "Đào Vàng",
+  "description": "Khai thác kho báu qua 8 thế giới, chơi một mình hoặc đấu đôi trên cùng thiết bị.",
+  "lang": "vi",
+  "display": "standalone",
+  "orientation": "landscape",
+  "theme_color": "#21162a",
+  "background_color": "#21162a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

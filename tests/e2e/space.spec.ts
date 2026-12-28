@@ -253,6 +253,8 @@ test('8-7 clears the campaign once, opens the grand finale and permits a replay 
 test('an unavailable finale badge leaves the world recap usable and retries in place', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // Page routing cannot intercept a worker fetch. Exercise direct online retry without Cache Storage.
+  await page.addInitScript(() => { Reflect.deleteProperty(window, 'caches'); });
   let requests = 0;
   await page.route('**/badges/18-meteor.svg', async (route) => {
     if (++requests === 1) await route.fulfill({ status: 503, body: '' });

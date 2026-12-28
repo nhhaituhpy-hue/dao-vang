@@ -271,10 +271,16 @@ export class AudioEngine {
 
   private buffer(id: string): Promise<AudioBuffer | null> {
     const hit = this.buffers.get(id);
-    if (hit) return Promise.resolve(hit);
+    if (hit) {
+      if (id.startsWith('music/')) {
+        this.buffers.delete(id);
+        this.buffers.set(id, hit);
+      }
+      return Promise.resolve(hit);
+    }
     let pending = this.pending.get(id);
     if (!pending) {
-      pending = this.load(id).catch(() => null);
+      pending = this.load(id).catch(() => null).finally(() => this.pending.delete(id));
       this.pending.set(id, pending);
     }
     return pending;
@@ -284,11 +290,17 @@ export class AudioEngine {
     const ctx = this.ensure();
     if (!ctx) throw new Error('Web Audio is not available');
     const meta = this.assets.audio(id);
-    const response = await fetch(this.assets.url(meta.path));
+    const response = await fetch(this.assets.url(meta.path), { signal: AbortSignal.timeout?.(12000) });
     if (!response.ok) throw new Error(`${meta.path}: HTTP ${response.status}`);
     const data = await response.arrayBuffer();
     const decoded = await ctx.decodeAudioData(data);
     this.buffers.set(id, decoded);
+    // Playing sources retain their own buffer through a crossfade. Do not pin all eleven
+    // decoded tracks (tens of MB each) after the player visits every world.
+    if (id.startsWith('music/')) {
+      const music = [...this.buffers.keys()].filter((key) => key.startsWith('music/'));
+      if (music.length > 3) this.buffers.delete(music[0]);
+    }
     return decoded;
   }
 }
