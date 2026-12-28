@@ -10,6 +10,8 @@ export const SURFACE_Y = 270;
 export const TUNING = {
   /** Fixed simulation step in seconds; rendering interpolates between steps. */
   simStep: 1 / 60,
+  /** Opening swing: 2.2 s at 60 Hz, independent of how many steps a frame batches. */
+  introTicks: 132,
 
   swing: {
     minDeg: 25,

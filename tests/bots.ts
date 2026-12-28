@@ -5,7 +5,7 @@ import { LevelSim, optionsFromLoadout, pullSpeedFor, type Loadout } from '../src
 import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, type PlacedItem } from '../src/gameplay/generate';
 
 const STEP = TUNING.simStep;
-const INTRO_TICKS = Math.round(2.2 / STEP);
+const INTRO_TICKS = TUNING.introTicks;
 
 /** Affordable after even a one-star tutorial. No extra dynamite or revival. */
 const SHOP_LOADOUT: Loadout = { passives: ['strength'], hourglass: 1 };

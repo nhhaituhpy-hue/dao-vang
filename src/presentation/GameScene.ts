@@ -104,6 +104,7 @@ export class GameScene extends Scene {
   /** The bomb on its fuse, if one is out. */
   private bomb: Sprite | null = null;
   private phase: Phase = 'intro';
+  private introTicks = 0;
   private elapsed = 0;
   private time = 0;
   private coinIndex = 0;
@@ -227,7 +228,6 @@ export class GameScene extends Scene {
     this.tasks.after(1.8, () => this.tasks.tween(0.3, (p) => {
       this.banner.y = 400 - 620 * ease.inQuad(p);
     }));
-    this.tasks.after(2.2, () => this.beginPlay());
   }
 
   override onInterrupt(): void {
@@ -283,6 +283,7 @@ export class GameScene extends Scene {
     if (this.leaving) return;
     const events = this.sim.step(dt);
     if (this.phase === 'play') this.elapsed += dt;
+    else if (this.phase === 'intro' && ++this.introTicks === TUNING.introTicks) this.beginPlay();
     if (events.length) this.handle(events);
   }
 

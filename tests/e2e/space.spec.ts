@@ -119,6 +119,44 @@ async function playFinalRound(page: Page) {
   return state;
 }
 
+test('8-7 starts after exactly 132 fixed steps even when a frame spans several ticks', async ({ page }) => {
+  const problems = watch(page);
+  await enterSpace(page, 55);
+  for (const batch of [1, 5]) {
+    const result = await page.evaluate(async (batch) => {
+      const api = window.__game!;
+      await api.start('space-7');
+      const scene = api.game.scene as unknown as {
+        sim: { phase: number; period: number; timeLeft: number; money: number };
+        fixedUpdate(dt: number): void;
+        frame(alpha: number, dt: number): void;
+      };
+      // Complete the intro synchronously so the real ticker cannot interleave with our input stream.
+      const sim = scene.sim;
+      let steps = Math.round(sim.phase * sim.period * 60);
+      if (api.state().phase !== 'intro') throw new Error('Expected the opening swing');
+      let start = -1;
+      let time = -1;
+      let played = 0;
+      while (steps < 600) {
+        for (let i = 0; i < batch; i++) {
+          if (api.state().phase === 'play') {
+            if (start < 0) { start = steps; time = sim.timeLeft; }
+            if ([3, 64, 234, 313].includes(played)) api.press();
+            played++;
+          }
+          scene.fixedUpdate(1 / 60);
+          steps++;
+        }
+        scene.frame(0, batch / 60);
+      }
+      return { start, time, money: sim.money };
+    }, batch);
+    expect(result).toEqual({ start: 132, time: 17, money: 10400 });
+  }
+  expect(problems()).toEqual([]);
+});
+
 test.describe('Space at 4K', () => {
   test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
   test('space unlocks 8-1 only, orbits freeze on pause, resume and never leak to the menu', async ({ page }, info) => {
