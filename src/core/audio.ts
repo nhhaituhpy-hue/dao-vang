@@ -26,6 +26,7 @@ export class AudioEngine {
   private music: LoopVoice | null = null;
   private musicRequest = 0;
   private winch: LoopVoice | null = null;
+  private ambience: LoopVoice | null = null;
   private voices = 0;
   private volumes = { music: 0.7, sfx: 0.85 };
   private ducked = false;
@@ -204,12 +205,23 @@ export class AudioEngine {
     this.winch = this.startLoop(id, buffer, this.sfxBus, fade);
   }
 
+  /** A separate SFX voice: weather must never displace the winch. */
+  setAmbience(id: string | null): void {
+    if ((this.ambience?.id ?? null) === id) return;
+    if (this.ambience) this.fadeOut(this.ambience, 0.12);
+    this.ambience = null;
+    if (!id || !this.unlocked || !this.sfxBus) return;
+    const buffer = this.buffers.get(id);
+    if (buffer) this.ambience = this.startLoop(id, buffer, this.sfxBus, 0.5, 0.24);
+  }
+
   stopAll(): void {
+    this.setAmbience(null);
     this.setLoop(null, 0.05);
     this.playMusic(null, 0.2);
   }
 
-  private startLoop(id: string, buffer: AudioBuffer, bus: AudioNode, fade = 0.8): LoopVoice | null {
+  private startLoop(id: string, buffer: AudioBuffer, bus: AudioNode, fade = 0.8, volume = 1): LoopVoice | null {
     const ctx = this.ctx;
     if (!ctx) return null;
     const source = ctx.createBufferSource();
@@ -220,7 +232,7 @@ export class AudioEngine {
     source.loopEnd = end;
     const gain = ctx.createGain();
     gain.gain.value = 0;
-    gain.gain.setTargetAtTime(1, ctx.currentTime, fade / 3);
+    gain.gain.setTargetAtTime(volume, ctx.currentTime, fade / 3);
     source.connect(gain);
     gain.connect(bus);
     source.start(0, start);

@@ -1,11 +1,15 @@
-import { CAMPAIGN_LEVELS, levelCode } from '../src/config/levels';
+import { CAMPAIGN_LEVELS, levelCode, worldLevels } from '../src/config/levels';
 import { exposedValue, generateLevel } from '../src/gameplay/generate';
 import { playBot } from './bots';
 
+// npm run balance -- desert (node -e puts the first argument at argv[1]).
+const world = process.argv[1];
+const levels = world ? worldLevels(world) : CAMPAIGN_LEVELS;
+if (!levels.length) throw new Error(`No campaign levels for world: ${world}`);
 const runs = 250;
 console.log('| Màn | Seed | Mục tiêu | Ngắm thẳng | Cách chơi | Đồ | Lượt | Chuỗi bấm khác nhau | Thắng | 0 / 1 / 2 / 3 sao | Trung vị ($) |');
 console.log('|---|---:|---:|---:|---|---|---:|---:|---:|---:|---:|');
-for (const level of CAMPAIGN_LEVELS) {
+for (const level of levels) {
   const { seed, items } = generateLevel(level, level.seed, 1);
   const open = exposedValue(items);
   for (const mode of ['random', 'aimed'] as const) {

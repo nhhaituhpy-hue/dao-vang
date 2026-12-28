@@ -195,6 +195,7 @@ export class ResultOverlay extends Overlay {
 
     const next = win ? nextLevel(level.id) : null;
     const complete = win && !next && worldComplete(game.save.data, level.world);
+    const finale = complete && level.world === 'space';
     const nextReady = !!next && canPlay(game.save.data, next.id) === null;
     this.primary = () => {
       if (win && complete) void game.scenes.levels(level.world, true);
@@ -204,7 +205,7 @@ export class ResultOverlay extends Overlay {
     const primary = new Button(game, {
       skin: 'honey',
       width: 300,
-      labelKey: win ? (complete ? 'result.summary' : nextReady ? 'result.next' : 'result.retry') : 'result.retry',
+      labelKey: finale ? 'finale.action' : complete ? 'result.summary' : nextReady ? 'result.next' : 'result.retry',
       textSize: complete ? 26 : 31,
       icon: complete ? undefined : nextReady ? 'ui/icon-next' : 'ui/icon-restart',
       iconSize: 44,
@@ -237,7 +238,7 @@ export class ResultOverlay extends Overlay {
     if (kind === 'drop' || kind === 'confirm') this.primary?.();
     else if (kind === 'pause' || kind === 'back') this.close();
     else if (kind === 'shop' && !this.scene.level.hidden) void this.game.scenes.shop({ next: this.upcoming(), mood: this.result });
-    else if (kind === 'campaign') void this.game.scenes.levels();
+    else if (kind === 'campaign') void this.game.scenes.levels(this.scene.level.world);
     return true;
   }
 }

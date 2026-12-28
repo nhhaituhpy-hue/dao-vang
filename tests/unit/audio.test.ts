@@ -29,7 +29,7 @@ function setup() {
   const buffers = new Map<ArrayBuffer, object>();
   vi.stubGlobal('window', Object.assign(new EventTarget(), { AudioContext: class { constructor() { return ctx; } } }));
   vi.stubGlobal('fetch', async (path: string) => {
-    const meta = [normal, heavy].find((entry) => entry.path === path);
+    const meta = [normal, heavy, manifest.audio['sfx/wind-loop']].find((entry) => entry.path === path);
     if (!meta) return { ok: false, status: 404 };
     const bytes = new Uint8Array(readFileSync(resolve(root, path))).buffer;
     buffers.set(bytes, { path, sampleRate: meta.sampleRate, length: meta.samples, duration: meta.duration });
@@ -69,6 +69,25 @@ describe('game audio', () => {
     sim.state = 'swing';
     scene.frame(0, 0);
     expect(ctx.createBufferSource.mock.results[1].value.stop).toHaveBeenCalledOnce();
+  });
+
+  it('keeps desert ambience on the SFX bus, independent of both winch loops', async () => {
+    const { audio, ctx } = setup();
+    const [wind] = audio.idsFor('weather.wind');
+    expect(wind).toBe('sfx/wind-loop');
+    await audio.preload([wind, 'sfx/winch-loop', 'sfx/winch-heavy-loop']);
+    audio.unlock();
+    audio.setAmbience(wind);
+    audio.setAmbience(wind);
+    audio.setLoop('sfx/winch-loop');
+    audio.setLoop('sfx/winch-heavy-loop');
+    expect(ctx.createBufferSource).toHaveBeenCalledTimes(3);
+    const source = ctx.createBufferSource.mock.results[0].value;
+    expect(source).toMatchObject({ loop: true, loopEnd: manifest.audio[wind].duration });
+    expect(source.stop).not.toHaveBeenCalled();
+    expect(ctx.createGain.mock.results[3].value.connect).toHaveBeenCalledWith(ctx.createGain.mock.results[2].value);
+    audio.stopAll();
+    for (const { value } of ctx.createBufferSource.mock.results) expect(value.stop).toHaveBeenCalledOnce();
   });
 
   it('starts both buses at zero when muted before the audio context exists', async () => {

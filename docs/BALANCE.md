@@ -1,6 +1,6 @@
 # Cân bằng Meadow — 7.000 lượt mô phỏng
 
-Chạy `npm run balance` từ thư mục dự án để in lại bảng dưới đây. Chạy `npm test -- tests/unit/bot.test.ts tests/unit/level.test.ts` để kiểm tra seed, vật cản, mốc sao và bot nền. Các mốc mới là lựa chọn thiết kế, không phải số liệu đã duyệt hay tỷ lệ thắng của người thật.
+Chạy `npm run balance -- meadow` từ thư mục dự án để in lại bảng dưới đây. Chạy `npm test -- tests/unit/bot.test.ts tests/unit/level.test.ts` để kiểm tra seed, vật cản, mốc sao và bot nền. Các mốc mới là lựa chọn thiết kế, không phải số liệu đã duyệt hay tỷ lệ thắng của người thật.
 
 **Kết quả chính:** Không mua đồ, tỷ lệ thắng khi bấm ngẫu nhiên giảm từ 100% ở 1-1 xuống 31,6% ở 1-7. Cũng ở 1-7, bot có ngắm thắng 235/250 lượt không đồ và 242/250 lượt có đồ. Vật phẩm giúp lấy thêm sao nhưng không bắt buộc để qua màn.
 

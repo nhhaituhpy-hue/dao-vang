@@ -2,17 +2,49 @@
 
 Game đào vàng cổ điển chơi trên trình duyệt: **TypeScript · PixiJS v8 · Vite**. Màn hình ngang 16:9, chạm hoặc bàn phím, đồ họa vector cartoon raster theo độ phân giải thật của màn hình (sắc nét ở 4K), âm thanh gốc.
 
-**Giai đoạn 2 — Đồng Xanh**: 7 màn chính thức, 16 món cửa hàng, ví, kho, mạng sống và lưu chiến dịch. Chọn **Chiến dịch → Đồng Xanh → màn → Chơi** hoặc ghé cửa hàng. Sau khi thắng, chọn màn tiếp theo để chơi ngay, hoặc mua đồ trước. Nút **Chơi** trên menu vẫn vào nhanh 1-1. Xem [yêu cầu PR #2](docs/PR-2.md) và [báo cáo 7.000 lượt mô phỏng](docs/BALANCE.md).
+**56 màn chính thức · 8 thế giới · 168 sao · 16 món cửa hàng**. Chọn **Chiến dịch → Đồng Xanh → màn → Chơi**, hoặc ghé cửa hàng trước khi xuống mỏ. Thắng đủ 7 màn của mỗi thế giới để mở thế giới kế tiếp. Nút **Chơi** trên menu vẫn vào nhanh 1-1.
+
+Báo cáo 56.000 lượt mô phỏng: [Đồng Xanh](docs/BALANCE.md) · [Sa Mạc](docs/BALANCE-DESERT.md) · [Hang Băng](docs/BALANCE-ICE.md) · [Rừng Sâu](docs/BALANCE-JUNGLE.md) · [Đáy Biển](docs/BALANCE-OCEAN.md) · [Núi Lửa](docs/BALANCE-VOLCANO.md) · [Đền Cổ](docs/BALANCE-TEMPLE.md) · [Không Gian](docs/BALANCE-SPACE.md).
 
 | Menu | Chọn thế giới |
 |---|---|
-| ![Menu chiến dịch](docs/media/campaign-menu.jpg) | ![Tám thế giới](docs/media/worlds.jpg) |
+| ![Menu chiến dịch](docs/media/campaign-menu.jpg) | ![Tám thế giới](docs/media/campaign-worlds.jpg) |
 | Chọn màn | Kết quả và tiền về ví |
 | ![Đồng Xanh](docs/media/levels.jpg) | ![Kết quả](docs/media/campaign-result.jpg) |
 | Cửa hàng | Tồn kho sau mua |
 | ![Trang 1](docs/media/shop.jpg) | ![Trang 2](docs/media/shop-bag.jpg) |
 | Hết mạng | Tổng kết thế giới |
-| ![Hồi sinh](docs/media/gameover.jpg) | ![Tổng kết](docs/media/complete.jpg) |
+| ![Hồi sinh](docs/media/gameover.jpg) | ![Tổng kết Đồng Xanh](docs/media/meadow-unlocked.jpg) |
+
+| Chọn màn Sa Mạc | Mỏ dưới đồi cát |
+|---|---|
+| ![Chọn màn thế giới 2](docs/media/desert-levels.jpg) | ![Cảnh Sa Mạc](docs/media/desert.jpg) |
+
+| Chọn màn Hang Băng | Kho báu sau lớp băng |
+|---|---|
+| ![Chọn màn thế giới 3](docs/media/ice-levels.jpg) | ![Hang Băng](docs/media/ice-cave.jpg) |
+
+| Chọn màn Rừng Sâu | Đầm sen đầu rừng |
+|---|---|
+| ![Chọn màn thế giới 4](docs/media/jungle-levels.jpg) | ![Rừng Sâu](docs/media/jungle.jpg) |
+
+| Chọn màn Đáy Biển | Kho báu dưới biển |
+|---|---|
+| ![Chọn màn thế giới 5](docs/media/ocean-levels.jpg) | ![Đáy Biển](docs/media/ocean.jpg) |
+
+| Chọn màn Núi Lửa | Dung nham dâng |
+|---|---|
+| ![Chọn màn thế giới 6](docs/media/volcano-levels.jpg) | ![Núi Lửa](docs/media/volcano.jpg) |
+
+| Chọn màn Đền Cổ | Bẫy gai và tượng thần |
+|---|---|
+| ![Chọn màn thế giới 7](docs/media/temple-levels.jpg) | ![Đền Cổ](docs/media/temple.jpg) |
+
+| Chọn màn Không Gian | Mảnh sao và thiên thạch |
+|---|---|
+| ![Chọn màn thế giới 8](docs/media/space-levels.jpg) | ![Không Gian](docs/media/space.jpg) |
+| Tổng kết 8-7 | Đại kết thúc |
+| ![Tổng kết Không Gian](docs/media/space-complete.jpg) | ![Kết quả 56 màn](docs/media/finale.jpg) |
 
 ## Chạy và chơi
 
@@ -44,7 +76,9 @@ Các lệnh khác:
 ```bash
 npm test           # bài kiểm tra đơn vị (Vitest)
 npm run e2e        # kiểm thử đầu-cuối trên bản build (Playwright + Chrome)
-npm run balance    # 7 màn × 4 nhóm × 250 lượt
+npm run balance    # 56 màn × 4 nhóm × 250 lượt
+npm run balance -- space # chỉ Không Gian; thay space bằng meadow, desert, ice, jungle, ocean, volcano hoặc temple
+npm run journeys   # 2 nhóm × 250 hành trình liên tiếp từ ví ban đầu
 npm run check      # typecheck + unit + build
 npm run build      # typecheck rồi đóng gói vào dist/
 npm run preview    # xem bản build ở http://localhost:4173
@@ -56,11 +90,119 @@ npm run preview    # xem bản build ở http://localhost:4173
 
 ## Chiến dịch, ví và mạng
 
-Các con số mới là **lựa chọn thiết kế của PR #2**, đặt tại `src/config/shop.ts`, `src/config/levels.ts` và `src/config/tuning.ts`. [Báo cáo từng màn](docs/BALANCE.md) ghi seed, thời gian và các mốc sao. Màn 1-2 giới thiệu đồ nghề, 1-3 nhiều đá, 1-4 có chuột, 1-5 có cụm TNT, 1-6 có ngọc và túi, 1-7 tổng hợp. Hoàn thành 1-7 để xem tổng kết; có thể mở lại từ màn chọn. Bảy thế giới còn lại chỉ hiện thẻ khóa.
+Các thông số kinh tế và màn mới là **lựa chọn thiết kế để thử nghiệm**, đặt tại `src/config/shop.ts`, `src/config/levels.ts` và `src/config/tuning.ts`. [Báo cáo từng màn](docs/BALANCE.md) ghi seed, thời gian và các mốc sao. Màn 1-2 giới thiệu đồ nghề, 1-3 nhiều đá, 1-4 có chuột, 1-5 có cụm TNT, 1-6 có ngọc và túi, 1-7 tổng hợp. Hoàn thành 1-7 để xem tổng kết; có thể mở lại từ màn chọn. Thẻ cuối mở khi đã thắng đủ 49 màn trước, kể cả khi dùng bản lưu cũ.
 
 - Ví ban đầu **100$**, mỗi lượt bắt đầu với tiền đào bằng 0. Đạt chỉ tiêu lần đầu nhận toàn bộ tiền đào; lần sau chỉ nhận phần vượt số đã thưởng của màn. Ví dụ 1.000 → 800 → 1.300 trả lần lượt 1.000, 0 và 300. Thua không thưởng, vẫn lưu kỷ lục. Mỗi lần qua màn mở khóa màn kế tiếp vĩnh viễn.
 - **5 mạng**. Thua mất một mạng. Bỏ lượt, tải lại hoặc chơi lại giữa chừng sau khi thả càng mất một mạng; trước lần thả đầu thì không mất mạng. Rời màn kết quả không trừ lần nữa. Chuyển tab chỉ tạm dừng. Xoay dọc che hộp thoại chứ không đóng nó.
 - Game Over: một bùa trả **3 mạng**, không cấp lại tiền, không khôi phục vật đã tiêu. Có thể mua bùa nếu ví đủ. **Hành trình mới** đặt lại 5 mạng, 100$ và túi trống, giữ màn đã mở, sao, kỷ lục, số đã thưởng, hướng dẫn, thống kê và cài đặt. Không thể dùng reset để nhận lại thưởng của màn cũ.
+
+### Thế giới 2 — Sa Mạc
+
+- Bản lưu cũ đã thắng 1-1 đến 1-7 tự mở 2-1, không phát lại tiền. Ở tổng kết Đồng Xanh chọn **Sa Mạc**, hoặc chọn thẻ thứ hai trên bản đồ. Tiếp tục mở tuần tự đến 2-7. Mỗi thế giới có bảng tổng kết riêng với tối đa 21 sao; ví, kho và mạng dùng chung.
+- **Vàng cổ** (750$, nặng 5) được tăng giá bởi sách vàng. **Pha lê mặt trời** (850$, nặng 1) nhận hiệu lực nước rửa kim cương. **Hóa thạch** (40$, nặng 5) tính như đá và **sọ khủng long** (20$, nặng 3) tính như xương. Bom khai mỏ dọn hóa thạch và sọ, không trực tiếp phá vàng cổ hoặc pha lê.
+- Gió cát là hiệu ứng trên mặt đất, không đổi hướng móc, đường ngắm hay tốc độ đồng hồ. Giảm chuyển động ẩn gió; âm lượng gió thuộc kênh hiệu ứng, độc lập với tiếng tời. Game giải phóng lớp nền của thế giới cũ trước khi tải bộ mới.
+- [Thông số và 7.000 lượt mô phỏng Sa Mạc](docs/BALANCE-DESERT.md) · [Ảnh tổng kết 2-7](docs/media/desert-complete.jpg).
+
+### Thế giới 3 — Hang Băng
+
+Bản lưu đã thắng đủ 14 màn trước tự mở 3-1. Nhấn **Hang Băng** trên bảng tổng kết 2-7 hoặc chọn thẻ thứ ba trên bản đồ. Mỗi màn có bộ đếm giờ và ba mốc sao riêng. Khi hết mạng, có thể mua bùa và tiếp tục ở đúng thế giới.
+
+| Vật | Giá | Trọng lượng | Cách lấy |
+|---|---:|---:|---|
+| Pha lê băng | 1.100$ | 2 | Nhắm cùng một viên hai lần: phá lớp băng, sau đó kéo ngọc. |
+| Kim cương hồng | 950$ | 1 | Kéo một lần. |
+| Opal | 700$ | 1 | Kéo một lần. |
+
+- Cú phá băng trúng đích nhưng không trả tiền, ngắt combo nếu càng về rỗng. Nếu hàm thứ hai của móc đôi chạm băng, hàm đầu vẫn giữ món đã kẹp. Chơi lại sẽ tạo vỏ băng mới.
+- Nam châm chỉ hút viên đã phá vỏ. Bom khai mỏ phá mọi vỏ trong vùng, không tự thu ngọc. TNT có thể phá hủy cả ngọc và vỏ, trừ khi được khiên bảo vệ. Nước rửa kim cương nhân giá cả ba loại ngọc khi kéo về.
+- Vật còn vỏ cản đường ngắm, nhưng không được tính vào tiền ngắm thẳng khi kiểm định màn. [Chi tiết 7.000 lượt mô phỏng Hang Băng](docs/BALANCE-ICE.md) · [Ảnh tổng kết 3-7](docs/media/ice-complete.jpg).
+
+### Thế giới 4 — Rừng Sâu
+
+Bản lưu có chiến thắng ở **tất cả 21 màn trước** tự mở 4-1. Chọn **Rừng Sâu** ở tổng kết 3-7 hoặc bấm thẻ thứ tư trên bản đồ. Không cần khởi tạo lại ví, kho hay hành trình. Thế giới dùng nền sáu lớp `jungle`, nhạc `music/jungle` và tiếng chim `jungle.birds` ở kênh hiệu ứng. Đom đóm chỉ xuất hiện phía trên mỏ; bật Giảm chuyển động hoặc chọn đồ họa thấp để ẩn.
+
+| Vật | Hiệu lực khi kéo về tời |
+|---|---|
+| Ngọc lục bảo | 1.200$, nặng 1. Nước rửa kim cương tăng giá lên 1.800$. |
+| Hoa sen | Thêm 4 giây. Nếu càng đã kẹp sen khi hết giờ, kéo về xong có thể thả tiếp. |
+| Nấm | Giảm một nửa nhịp đung đưa trong 6 giây, không làm chậm đồng hồ. Cộng với thuốc làm chậm tới tối đa 12 giây. |
+
+Ở 4-1, nhắm thẳng xuống để lấy sen. Dùng nấm khi cần ngắm chính xác, hoặc bỏ qua để giữ combo. Sen và nấm không trả tiền, ngắt combo kể cả khi đi cùng ngọc trên móc đôi, không trừ đồ đã mua và không cất vào kho. Nam châm không hút cây. Cây bị nổ hoặc bỏ đi không có hiệu lực. Không tính cây hay chuột ngọc vào giá trị ngắm thẳng khi kiểm định màn.
+
+[Thông số 4-1 đến 4-7 và kết quả 7.000 lượt mô phỏng](docs/BALANCE-JUNGLE.md) · [Ảnh tổng kết Rừng Sâu](docs/media/jungle-complete.jpg).
+
+### Thế giới 5 — Đáy Biển
+
+Bản lưu đã thắng **đủ 28 màn trước** tự mở 5-1. Bấm **Đáy Biển** ở tổng kết 4-7 hoặc chọn thẻ đầu tiên hàng dưới trên bản đồ. Chỉ cần một sao mỗi màn. Mỗi lần ghé lại vẫn giữ ví, kho và kỷ lục các thế giới trước.
+
+| Vật | Giá | Trọng lượng | Luật |
+|---|---:|---:|---|
+| Ngọc trai | 1.500$ | 1 | Đứng yên, nhẹ. Nước rửa kim cương nâng giá lên 2.250$. |
+| Xu cổ | 450$ | 1 | Trôi theo dòng nước. Sách vàng nâng giá lên 563$ sau làm tròn. |
+| Rương kho báu | 1.800$ | 5 | Mở khi về tới tời. Sức kéo có tác dụng, nhưng sách vàng, nước rửa và nam châm không tác động lên rương. |
+| Thủy lôi | 0$ | — | Nổ khi chạm hoặc bị bom kích nổ, lan theo luật TNT. Một khiên chặn một chuỗi nổ. |
+
+- Ở 5-1, thả khi càng hướng thẳng xuống để lấy rương. Dùng góc ngắm rộng để đón xu. Máy dò chỉ vị trí hiện tại; xu có thể trôi trước khi càng chạm. Kính thấu thị hiển thị giá sau khi áp dụng đồ đã mua.
+- Xu trôi ngang theo chu kỳ 4,4 giây, lệch tối đa 48 đơn vị thiết kế mỗi bên. Gần thành mỏ và vật cản, quãng trôi tự thu hẹp. Khi bị nam châm hút hoặc bị kẹp, xu rời quỹ đạo. Hệ thống không tính xu và rương vào số tiền vàng/ngọc tĩnh có thể ngắm thẳng để qua màn.
+- Nút Giảm chuyển động ẩn bong bóng trang trí, không đổi quỹ đạo xu. Nhạc `music/ocean`, tiếng bong bóng `ocean.bubbles` và tiếng tời phát độc lập. Tạm dừng sẽ dừng hai vòng âm hiệu ứng.
+
+[Thông số và 7.000 lượt mô phỏng Đáy Biển](docs/BALANCE-OCEAN.md) · [Ảnh tổng kết 5-7](docs/media/ocean-complete.jpg).
+
+### Thế giới 6 — Núi Lửa
+
+Thắng đủ 35 màn trước để mở 6-1. Vào **Núi Lửa** từ tổng kết Đáy Biển hoặc chọn thẻ thứ hai hàng dưới trên bản đồ. Ví và trang bị dùng chung, không cần tạo lại hành trình. Màn đầu có vàng nóng ngay dưới tời; các màn sau cần ưu tiên ngọc nằm sâu trước khi bị ngập.
+
+| Vật | Giá | Nặng | Hiệu lực của đồ mua |
+|---|---:|---:|---|
+| Vàng nóng | 1.900$ | 5 | Sách vàng nâng giá lên 2.375$. |
+| Hồng ngọc | 1.700$ | 1 | Nước rửa nâng giá lên 2.550$. |
+| Kim cương đen | 2.200$ | 2 | Nước rửa nâng giá lên 3.300$. |
+| Hắc diện thạch | 60$ | 5 | Sách đá nâng giá lên 180$, đủ giữ combo. |
+
+- **Ba giây đầu** tính từ lúc đồng hồ chạy là thời gian an toàn. Sau đó mặt dung nham dâng từ đáy lên theo thời gian mô phỏng. Vật chưa kẹp đổi màu khi tâm nằm cách mặt dung nham không quá 60 đơn vị. Tâm bị ngập thì vật biến mất, không trả tiền, không ngắt combo và không kích nổ TNT.
+- Càng dừng ở mặt dung nham. Đã kẹp thì vẫn kéo được, kể cả hai món trên móc đôi và lượt kéo nốt khi hết giờ. Khiên chỉ chặn nổ. Tăng giờ không hạ dung nham; hết thời lượng gốc, dung nham giữ mực cuối trong thời gian cộng thêm. Thuốc làm chậm chỉ thay đổi nhịp ngắm.
+- **Giảm chuyển động** ẩn tàn lửa và thay nhấp nháy bằng màu cảnh báo tĩnh, không ẩn ranh giới nguy hiểm. Tiếng dung nham phát độc lập với nhạc và tời, dừng khi tạm dừng hoặc thoát. Chơi lại khôi phục vật và đặt lại dung nham.
+
+[Thông số, mốc ngập và 7.000 lượt mô phỏng Núi Lửa](docs/BALANCE-VOLCANO.md) · [Tổng kết 6-7](docs/media/volcano-complete.jpg).
+
+### Thế giới 7 — Đền Cổ
+
+Thắng đủ 42 màn trước để mở **Đền Cổ**. Bấm nút trên bảng tổng kết 6-7 hoặc chọn thẻ thứ ba ở hàng dưới. Không cần chơi lại các màn đã thắng. Ở 7-1, nhắm thẳng xuống để lấy tượng trước khi săn vương miện.
+
+| Vật | Giá | Trọng lượng | Tác dụng |
+|---|---:|---:|---|
+| Tượng thần | 1.500$ | 4 | Hạ tất cả bẫy gai còn hoạt động khi về tới tời. Không vô hiệu hóa TNT. |
+| Vương miện | 2.400$ | 2 | Tính như ngọc, nước rửa kim cương tăng giá lên 3.600$. |
+| Vàng thỏi | 2.100$ | 3 | Sách vàng tăng giá lên 2.625$. |
+| Rương cổ | 1.800$ | 5 | Không có hiệu lực hạ bẫy; dùng lại rương từ Đáy Biển. |
+| Bẫy gai | 0$ | — | Chặn đường thả, ngắt combo và làm tời chờ thêm 1 giây. Không nổ lan hay trừ mạng. |
+
+- **Hạ bẫy:** bẫy không tự biến mất khi chạm. Đưa tượng về tới tời để hạ toàn bộ gai còn lại, kể cả khi kéo quá giờ. Nếu tượng bị phá, gai ngoài vùng nổ vẫn hoạt động. Bom khai mỏ phá được gai trong vùng. Thuốc nổ cầm tay chỉ bỏ món kẹp; khiên chống nổ không ngăn kẹt tời.
+- **Móc đôi:** nếu hàm thứ hai chạm gai, món đầu vẫn được kéo về và tính tiền, nhưng không tăng combo. Dầu giúp tăng tốc tời rỗng chứ không rút ngắn hình phạt. Máy dò đánh dấu gai màu đỏ, tượng màu xanh lá. Kính thấu thị ghi rõ thời gian chờ và giá sau khi dùng đồ. Bộ đếm trên HUD luôn hiển thị số bẫy còn hoạt động.
+- Mỗi lượt chơi lại khôi phục bẫy và tượng. Tiền ngắm thẳng để kiểm định chỉ tính vàng và ngọc thấy được **trước khi** hạ gai, không tính giá trị tượng hoặc rương.
+
+[Thông số và 7.000 lượt mô phỏng Đền Cổ](docs/BALANCE-TEMPLE.md) · [Ảnh tổng kết 7-7](docs/media/temple-complete.jpg).
+
+### Thế giới 8 — Không Gian
+
+Chọn **Không Gian** ở tổng kết 7-7 hoặc thẻ cuối hàng dưới trên bản đồ. Ở 8-1, thả thẳng xuống để lấy thạch anh tím. Đến 8-7, càng hướng vào thiên thạch ngay khi màn bắt đầu. Hãy đợi càng quét qua rồi nhắm ngọc: bốn viên tím vừa đủ chỉ tiêu 10.400$ trong 17 giây.
+
+| Vật | Giá | Trọng lượng | Cách lấy và hiệu lực trang bị |
+|---|---:|---:|---|
+| Thạch anh tím | 2.600$ | 1 | Đứng yên, nước rửa kim cương tăng lên 3.900$. |
+| Kim cương đen | 2.200$ | 2 | Đứng yên, nước rửa tăng lên 3.300$. |
+| Mảnh sao | 3.000$ | 2 | Ngắm đón đầu. Nam châm không hút, sách và nước rửa không đổi giá. |
+| Thiên thạch | 80$ | 5 | Trôi và cản đường ngắm. Sách đá tăng lên 240$, đủ giữ combo. |
+
+Mảnh sao và thiên thạch trôi theo hình số 8, chu kỳ 4,4 giây. Quỹ đạo nằm trong bán kính tối đa 62 đơn vị thiết kế và thu nhỏ khi gần thành mỏ hoặc vật khác. Vật đã kẹp đi theo càng. Thuốc làm chậm chỉ đổi nhịp càng; Giảm chuyển động tắt hiệu ứng xoay trang trí, không dừng quỹ đạo. Không cần thu vật trôi để qua màn.
+
+[Thông số và 7.000 lượt mô phỏng Không Gian](docs/BALANCE-SPACE.md) · [Ảnh tổng kết 8-7](docs/media/space-complete.jpg).
+
+### Đại kết thúc
+
+Thắng đủ **56 màn**, chọn **Đại kết thúc** ở kết quả 8-7 để xem số sao từng thế giới, số sao còn thiếu và tổng kỷ lục. Mỗi thế giới tối đa 21 sao, cả chiến dịch **168 sao**. Không cần đủ ba sao để xem kết thúc. Màn thử không được tính.
+
+**Tổng kỷ lục** là tổng điểm cao nhất của từng màn đã thắng, không phải số dư ví. Xem lại từ **Không Gian → Tổng kết → Đại kết thúc** không phát thưởng. Chọn **Tổng kết 8** (`Esc`) để xem từng màn, **Bản đồ** (`C`) để chơi lại hoặc **Về menu** để thoát. Chơi lại vẫn chỉ thưởng phần vượt số tiền đã nhận. Nếu tải ảnh huy hiệu thất bại, bảng tổng kết thế giới vẫn dùng được; khi có mạng trở lại, bấm **Đại kết thúc** để tải lại ảnh mà không cần chơi lại 8-7.
 
 ### Cửa hàng
 
@@ -72,19 +214,19 @@ Mỗi giá tính cho **một đơn vị**. Giới hạn là sức chứa theo m�
 |---|---:|---|
 | Thuốc nổ | 60$ / 5 | D khi kẹp hoặc kéo: bỏ đúng món đầu, giữ món thứ hai nếu có, không nổ lan. |
 | Cỏ may mắn | 180$ / 1 | Cả màn, chuyển sang bảng túi may mắn. |
-| Nước rửa kim cương | 220$ / 1 | Cả màn, kim cương ×1,5. |
+| Nước rửa kim cương | 220$ / 1 | Cả màn, mọi loại ngọc ×1,5. |
 | Nước tăng lực | 200$ / 1 | Cả màn, sức kéo ×1,5 trong giới hạn tốc độ. |
 | Sách vàng | 260$ / 1 | Cả màn, vàng ×1,25; làm tròn từng món. |
 | Sách đá | 150$ / 1 | Cả màn, giá đá ×3. |
-| Bom khai mỏ | 280$ / 3 | B khi thả/kẹp/kéo, nổ sau 0,6 giây tại chỗ thả. Phá đá, xương, kích TNT trong vùng 240 px cộng 60% bán kính vật. TNT vẫn có thể phá vàng. |
-| Nam châm | 240$ / 3 | M lúc đung đưa; lượt thả kế tiếp hút vàng/ngọc trong 150 px với tốc độ 520 px/s. |
+| Bom khai mỏ | 280$ / 3 | B khi thả/kẹp/kéo, nổ sau 0,6 giây tại chỗ thả. Phá đá, xương, gai, vỏ băng và kích TNT trong vùng 240 px cộng 60% bán kính vật. TNT vẫn có thể phá vàng. |
+| Nam châm | 240$ / 3 | M lúc đung đưa; lượt thả kế tiếp hút vàng/ngọc không còn vỏ băng trong 150 px với tốc độ 520 px/s. |
 | Đồng hồ cát | 200$ / 2 | H cộng 10 giây/lần, kể cả lúc kéo quá giờ. |
-| Kính thấu thị | 160$ / 1 | Cả màn, hiện giá vàng/ngọc và phần thưởng đã bốc cố định cho từng túi. |
+| Kính thấu thị | 160$ / 1 | Cả màn, hiện giá vàng/ngọc/rương, công dụng của nấm và sen, cùng phần thưởng đã bốc cố định cho từng túi. |
 | Móc đôi | 650$ / 1 | Cả màn, đi tiếp tối đa 145 px sau cú kẹp đầu; gặp TNT vẫn nổ. Cộng trọng lượng và tiền, chỉ tính combo một lần; túi không tiền ngắt combo. |
 | Dầu bôi trơn | 180$ / 1 | Cả màn, thả, thu rỗng và chuẩn bị lại nhanh ×1,35; không đổi lực kéo có tải. |
-| Khiên chống nổ | 230$ / 1 | Bảo vệ vật xung quanh khỏi một chuỗi TNT trong màn, không cứu món đang kẹp. |
+| Khiên chống nổ | 230$ / 1 | Bảo vệ vật xung quanh khỏi một chuỗi TNT hoặc thủy lôi trong màn, không cứu món đang kẹp. |
 | Thuốc làm chậm | 140$ / 3 | S giảm một nửa nhịp đung đưa trong 8 giây, cộng dồn tối đa 12 giây, không làm chậm đồng hồ. |
-| Máy dò | 120$ / 1 | Cả màn, chỉ đường ngắm và vật đầu tiên theo vị trí hiện tại; chuột và vật bị hút có thể di chuyển. |
+| Máy dò | 120$ / 1 | Cả màn, chỉ đường ngắm và vật đầu tiên theo vị trí hiện tại (vòng xanh nhạt khi còn băng); chuột, xu cổ, thiên thạch, mảnh sao và vật bị hút có thể di chuyển. |
 | Bùa hồi sinh | 500$ / 2 | Giữ trong túi tới khi chọn tiếp tục ở Game Over, mỗi lần tiêu một bùa. |
 
 Giá 60$ cho phép thử thuốc nổ ngay. Cặp tăng lực + đồng hồ giá 400$ mua được sau lần qua 1-1 tối thiểu; móc đôi 650$ là lựa chọn thay vì mua nhiều món rẻ. Không bắt buộc mua vật phẩm để qua màn.
@@ -116,7 +258,7 @@ Mỗi màn sinh bố cục **xác định theo seed** (cùng seed → cùng bố
 ```
 src/
   campaign/      rules.ts (luật thuần) · Campaign.ts (giao dịch và phục hồi lượt)
-  config/        shop.ts (giá, giới hạn) · tuning.ts (hằng số cảm giác) · items.ts (13 loại vật) · levels.ts (màn)
+  config/        shop.ts (giá, giới hạn) · tuning.ts (hằng số cảm giác) · items.ts (38 loại vật) · levels.ts (màn)
   gameplay/      thuần TypeScript, không PixiJS, không DOM
                  rng.ts · geometry.ts · generate.ts (sinh + kiểm định màn) · level.ts (LevelSim)
   core/          Game.ts (vòng lặp, scene, overlay, màn che) · Scene · Overlay · router
@@ -135,7 +277,7 @@ public/assets/   GÓI BÀN GIAO hình + âm thanh (xem ASSETS.md) — không s�
 
 Nguyên tắc chính:
 
-- **Mô phỏng bước cố định 1/60 s**, tách khỏi render; render nội suy giữa hai bước. Tốc độ game không phụ thuộc FPS, và toàn bộ luật chơi chạy được trong bài kiểm tra đơn vị.
+- **Mô phỏng bước cố định 1/60 s**, tách khỏi render; render nội suy giữa hai bước. Cả game và bot đều chạy đúng 132 bước mở đầu trước khi tính giờ, kể cả khi một khung hình gộp nhiều bước. Bài Chrome 8-7 phát lại chuỗi thả 3, 64, 234, 313 trên cảnh thật với một hoặc năm bước mỗi khung hình.
 - **Không gian thiết kế 1920×1080**, đặt vừa (letterbox) vào mọi cửa sổ. Canvas có backing store theo thiết bị: 3840×2160 trên màn 4K.
 - **SVG raster đúng kích thước cần dùng** theo `pixelRatio = độ phân giải render × tỉ lệ phóng` (giới hạn theo tầng chất lượng), rồi cắt theo biên hình. Không phóng texture 1× lên 4K.
 - **Ba tầng chất lượng** cao/vừa/thấp: giới hạn pixel 3/1,5/1, tỉ lệ hạt, parallax, glow, rung màn. Tự chọn: điện thoại → vừa, máy ít RAM → thấp. Đổi chất lượng ở menu sẽ nạp lại hình ảnh. Trong màn chơi, độ phân giải canvas và hiệu ứng đổi ngay khi bấm, còn tài nguyên hình ảnh được raster lại ở lần chuyển màn kế tiếp để giữ nguyên lượt kéo.
@@ -148,14 +290,39 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## Kiểm thử và giới hạn
 
-- `npm run check`: kiểu TypeScript, Vitest và build production. `npm run e2e`: toàn bộ kiểm thử Chrome, gồm 15 tình huống nền và các luồng chiến dịch. `npm run e2e -- campaign.spec.ts` chạy riêng các luồng mới. Chụp lại ảnh README từ bản build bằng `CAMPAIGN_SHOTS=1 npm run e2e -- campaign.spec.ts` (Git Bash). Ảnh không dùng làm nền game.
-- Các bài chiến dịch dùng nút trên canvas, chuột, chạm và phím. Test tự ngắm và rút ngắn phần chờ hết giờ bằng `?debug=1`; một số bài nạp dữ liệu thiết lập trước để vào mạng cuối hoặc 1-7. Kiểm tra nguồn âm Web Audio đang phát, lỗi console/HTTP, vùng bấm và canvas ở 720p, 1080p, 3840×2160, điện thoại ngang mô phỏng. Đây không phải thử nghe trực tiếp hay thử rung trên thiết bị thật.
-- `npm run balance`: trong 250 lượt 1-7 mỗi nhóm, không đồ bấm ngẫu nhiên thắng 31,6%, có ngắm thắng 94%; có ngắm và mua cặp hỗ trợ thắng 96,8%. Xem [đủ 28 nhóm và phương pháp](docs/BALANCE.md). Đây là mô phỏng, không phải khảo sát người chơi.
+- `npm run check`: kiểu TypeScript, Vitest và build production. `npm run e2e`: toàn bộ kiểm thử Chrome, gồm 15 tình huống nền và các luồng chiến dịch. `npm run e2e -- campaign.spec.ts desert.spec.ts ice.spec.ts jungle.spec.ts ocean.spec.ts volcano.spec.ts temple.spec.ts space.spec.ts` chạy riêng các luồng mới. Chụp lại ảnh README từ bản build bằng `CAMPAIGN_SHOTS=1 npm run e2e -- campaign.spec.ts desert.spec.ts ice.spec.ts jungle.spec.ts ocean.spec.ts volcano.spec.ts temple.spec.ts space.spec.ts` (Git Bash). Ảnh không dùng làm nền game.
+- `npm test -- tests/unit/save-v2.test.ts -t "campaign progress across reloads"` kiểm tra lưu tiến trình. Từ bản lưu trống đến 4-7, bot dùng seed hành vi 1, không mua đồ, ghi kết quả vào bộ lưu thử và tạo lại dịch vụ sau từng màn. Ba bài tiếp theo chơi liên tiếp 35, 42 và 49 màn, tăng seed sau mỗi lần thua và kiểm tra số dư, số mạng qua từng lượt. Hai bài chơi đủ 56 màn từ đầu: seed hành vi 1 mua một bùa và hồi sinh khi hết mạng, seed 2 không cần mua đồ. Các bài riêng khởi tạo bản lưu đủ 28, 35, 42 hoặc 49 chiến thắng, kiểm tra thế giới kế tiếp và chơi lại màn cuối để xác minh ví không nhận tiền trùng. Bài kiểm tra 168 sao chọn một chuỗi bấm đạt ba sao cho mỗi màn, sau đó phát lại cả 56 chuỗi trên cùng bản lưu. Ví không tăng lần hai dù nhật ký chỉ giữ 48 mã giao dịch gần nhất. Đây là các bài thử mô phỏng và lưu dữ liệu, không phải một lượt chơi qua giao diện.
+- Các bài chiến dịch trên Chrome dùng nút trên canvas, chuột, chạm và phím. Một số bài tự ngắm và rút ngắn phần chờ hết giờ bằng `?debug=1`, hoặc nạp trước bản lưu để vào mạng cuối hay màn cuối. Bài 8-7 nạp sẵn 55 chiến thắng, tự ngắm và gửi phím thả, không sửa điểm hay đồng hồ. Bài 168 sao dùng bản lưu đã đạt đủ sao để kiểm tra giao diện tiếng Anh. Kiểm tra nguồn âm Web Audio đang phát, lỗi console/HTTP, vùng bấm và canvas ở 720p, 1080p, 3840×2160, điện thoại ngang mô phỏng. Đây không phải thử nghe trực tiếp hay thử rung trên thiết bị thật.
+- `npm run balance`: mỗi màn có 4 nhóm × 250 chuỗi bấm khác nhau trong từng nhóm. Tám báo cáo ở đầu trang có đủ 224 nhóm. Bot có ngắm, không mua đồ đạt ba sao ít nhất một lần ở từng màn. Đây là kết quả mô phỏng, không phải khảo sát người chơi.
 - Lưu cục bộ theo trình duyệt, không có máy chủ đồng bộ. Bản dự phòng là lần ghi tốt trước đó nên có thể thiếu giao dịch cuối nếu bản chính hỏng. Nếu trình duyệt bị đóng cưỡng bức và mất cả dữ liệu phiên, không bảo đảm phục hồi đồ đang mang. Co giãn giữa chừng không raster lại toàn bộ hình đến khi chuyển màn. Cần người chơi rà mỹ thuật, bản dịch, nghe âm thanh, thử rung Android và máy 4K thật.
+
+### Kết quả mô phỏng toàn chiến dịch
+
+| Cách chơi | Số lượt | Thắng | Đạt 3 sao |
+|---|---:|---:|---:|
+| Ngẫu nhiên, không đồ | 14.000 | 4.209 | 48 |
+| Ngẫu nhiên, tăng lực + đồng hồ | 14.000 | 9.098 | 448 |
+| Có ngắm, không đồ | 14.000 | 12.703 | 1.866 |
+| Có ngắm, tăng lực + đồng hồ | 14.000 | 13.905 | 8.759 |
+
+Đây là các lượt chơi riêng lẻ. Lệnh `npm run journeys` đo riêng 500 hành trình, mỗi hành trình bắt đầu với 100$ và 5 mạng, không hồi sinh. Bot có ngắm dùng seed ban đầu 1–250, giữ seed khi thắng, tăng một sau mỗi lần thua. Khi không mua đồ, **108/250** hành trình hoàn thành, trung vị 53 màn và 89 sao. Khi mua tăng lực + đồng hồ trước mỗi lượt đủ tiền, **250/250** hoàn thành, trung vị 144 sao. Phép đo dùng luật mua và quyết toán của game, không chạy qua giao diện hay mô phỏng sai sót mua hàng. Cần chơi thử để đánh giá liệu cặp hỗ trợ 400$ có lấn át các món khác hay không.
+
+### Tỷ lệ thắng ở màn cuối mỗi thế giới
+
+| Màn | Ngẫu nhiên, không đồ | Có ngắm, không đồ | Có ngắm, tăng lực + đồng hồ |
+|---|---:|---:|---:|
+| 1-7 | 31,6% | 94,0% | 96,8% |
+| 2-7 | 13,6% | 88,0% | 97,6% |
+| 3-7 | 8,0% | 88,4% | 99,2% |
+| 4-7 | 7,6% | 85,2% | 99,2% |
+| 5-7 | 9,6% | 69,2% | 99,2% |
+| 6-7 | 3,2% | 68,4% | 89,2% |
+| 7-7 | 6,0% | 62,4% | 99,2% |
+| 8-7 | 4,4% | 72,4% | 98,0% |
 
 ## Phạm vi
 
-Đã triển khai 7/56 màn chính thức. Chưa triển khai 49 màn ở 7 thế giới còn lại, 6 chế độ bổ sung, thành tựu hoặc bảng xếp hạng. Kho hình và âm thanh dành cho các phần đó vẫn giữ nguyên.
+Chiến dịch có đủ **56/56 màn chính thức** và đại kết thúc. Kinh Điển là một trong sáu chế độ của V2.0. Chưa triển khai năm chế độ còn lại (Đấu Đôi, Đua Thời Gian, Giải Đố, Thử Thách Ngày, Thư Giãn), hệ thống thành tựu hoặc bảng xếp hạng. Tám huy hiệu ở đại kết thúc minh họa từng thế giới. Kho hình và âm thanh dành cho các phần khác vẫn giữ nguyên.
 
 ## Gói tài nguyên
 
@@ -163,4 +330,4 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## English summary
 
-Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). This branch delivers the seven-level Meadow campaign, sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.
+Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.

@@ -3,7 +3,7 @@ import type { Game } from '../core/Game';
 import { levelCode, type LevelPreset } from '../config/levels';
 import { ECONOMY, PASSIVE_ITEMS, type PassiveItemId } from '../config/shop';
 import type { ActiveUse, LevelSim } from '../gameplay/level';
-import { formatMoney, formatTime } from '../core/i18n';
+import { formatMoney, formatTime, t } from '../core/i18n';
 import { Tasks, damp, ease } from '../core/tasks';
 import { ProgressBar } from '../ui/ProgressBar';
 import { Button } from '../ui/Button';
@@ -73,6 +73,8 @@ export class Hud extends Container {
   private readonly target: Text;
   private readonly bar: ProgressBar;
   private readonly timer: Text;
+  private readonly slowTimer: Text;
+  private readonly trapCount?: Text;
   private readonly dynamite: Button;
   private readonly dynamiteCount: Text;
   private readonly itemButtons = new Map<ActiveUse, { button: Button; count: Text }>();
@@ -125,6 +127,10 @@ export class Hud extends Container {
     this.timer = makeText(game, '0:00', { size: 38, color: COLORS.paper, align: 'left', stroke: COLORS.ink, strokeWidth: 6 });
     this.timer.anchor.set(0, 0.5);
     this.timer.position.set(1525, 89);
+    // A mushroom can slow the swing even when there is no potion button.
+    this.slowTimer = makeText(game, '', { size: 34, color: COLORS.green, stroke: COLORS.ink, strokeWidth: 6 });
+    this.slowTimer.anchor.set(0.5);
+    this.slowTimer.position.set(1603, 200);
     const levelTag = makeText(game, levelCode(preset), { size: 28, color: COLORS.gold, stroke: COLORS.ink, strokeWidth: 5 });
     levelTag.anchor.set(0.5);
     levelTag.position.set(1656, 92);
@@ -160,6 +166,15 @@ export class Hud extends Container {
       effectNodes.push(effect);
     }
 
+    if (preset.world === 'temple') {
+      const badge = icon(game, 'items/spikes', 62);
+      badge.position.set(484, 202);
+      this.trapCount = makeText(game, '', { size: 32, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 6 });
+      this.trapCount.anchor.set(0, 0.5);
+      this.trapCount.position.set(520, 204);
+      this.addChild(badge, this.trapCount);
+    }
+
     this.reachedBanner = new Container();
     const ribbon = sprite(game, 'ui/ribbon', 560);
     ribbon.anchor.set(0.5);
@@ -170,7 +185,7 @@ export class Hud extends Container {
     this.reachedBanner.position.set(960, 352);
     this.reachedBanner.visible = false;
 
-    this.addChild(left, this.coin, this.money, this.target, this.bar, ...this.hearts, right, clockIcon, this.timer, levelTag, pause, this.dynamite, this.dynamiteCount, ...itemNodes, ...effectNodes, this.reachedBanner);
+    this.addChild(left, this.coin, this.money, this.target, this.bar, ...this.hearts, right, clockIcon, this.timer, this.slowTimer, levelTag, pause, this.dynamite, this.dynamiteCount, ...itemNodes, ...effectNodes, this.reachedBanner);
 
     if (!game.input.coarse) {
       const hint = makeLabel(game, 'hint.keys', { size: 24, color: COLORS.cream, alpha: 0.85, align: 'right', stroke: COLORS.ink, strokeWidth: 4 });
@@ -210,7 +225,14 @@ export class Hud extends Container {
     this.target.x = this.money.x + this.money.width + 12;
     this.bar.set(sim.money / sim.preset.target);
 
+    if (this.trapCount) {
+      const armed = sim.armedTraps;
+      this.trapCount.text = t('trap.count', { n: armed });
+      this.trapCount.style.fill = armed ? COLORS.cream : COLORS.green;
+    }
     this.timer.text = formatTime(sim.timeLeft);
+    this.slowTimer.visible = sim.slowLeft > 0 && !sim.result;
+    if (this.slowTimer.visible) this.slowTimer.text = t('fx.slowAim', { n: Math.ceil(sim.slowLeft) });
     const urgent = sim.timeLeft <= 10 && !sim.result;
     const seconds = Math.max(0, Math.ceil(sim.timeLeft));
     this.timerPop = Math.max(0, this.timerPop - dt * 3);
@@ -251,7 +273,6 @@ export class Hud extends Container {
       button.alpha = left ? 1 : 0.45;
       const live = (item === 'magnet' && sim.magnetArmed) || (item === 'slowdown' && sim.slowLeft > 0);
       if (live) button.alpha = 1;
-      if (item === 'slowdown' && live) count.text = `${Math.ceil(sim.slowLeft)}s`;
       button.scale.set(live && !this.game.settings.reducedMotion ? 1 + 0.06 * Math.sin(this.clock * 9) : 1);
     }
 

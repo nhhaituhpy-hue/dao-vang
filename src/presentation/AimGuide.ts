@@ -44,7 +44,8 @@ export class AimGuide extends Container {
     const dy = Math.sin(rad);
     const live = sim.items.filter((item) => !sim.gone.has(item.uid));
     const hit = firstHit(live, angle);
-    const reach = hit ? Math.hypot(hit.x - PIVOT.x, hit.y - PIVOT.y) - hit.r - TUNING.jawRadius : this.toBounds(dx, dy) - TUNING.jawOffset;
+    const limit = sim.lavaY === null ? Infinity : (sim.lavaY - PIVOT.y) / dy;
+    const reach = Math.min(limit, hit ? Math.hypot(hit.x - PIVOT.x, hit.y - PIVOT.y) - hit.r - TUNING.jawRadius : this.toBounds(dx, dy) - TUNING.jawOffset);
     this.line.clear();
     // Dots every 26 px along the rope, starting below the resting claw.
     for (let d = TUNING.idleLength + 36; d < reach; d += 26) {
@@ -53,15 +54,18 @@ export class AimGuide extends Container {
     this.ring.clear();
     if (hit) {
       const pulse = 1 + 0.08 * Math.sin(this.clock * 8);
-      this.ring.circle(hit.x, hit.y, (hit.r + TUNING.jawRadius) * pulse).stroke({ width: 5, color: this.tintFor(hit), alpha: 0.85 });
+      this.ring.circle(hit.x, hit.y, (hit.r + TUNING.jawRadius) * pulse).stroke({ width: 5, color: sim.frozen.has(hit.uid) ? 0x93eeff : hit.kind === 'idol' ? 0x8df08a : this.tintFor(hit), alpha: 0.85 });
     }
   }
 
   /** The item's own colour, so junk and traps read at a glance. */
   private tintFor(item: PlacedItem): number {
     switch (item.def.tag) {
+      case 'trap':
       case 'tnt':
         return 0xff5a47;
+      case 'plant':
+        return 0x9bf887;
       case 'rock':
       case 'junk':
         return 0xc9d6e8;

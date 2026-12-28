@@ -1,4 +1,4 @@
-import { findLevel, nextLevel, worldLevels, type LevelPreset } from '../config/levels';
+import { CAMPAIGN_LEVELS, findLevel, nextLevel, WORLDS, worldLevels, type LevelPreset } from '../config/levels';
 import { ACTIVE_ITEMS, ECONOMY, PASSIVE_ITEMS, SHOP_ITEMS, shopItem, type PassiveItemId, type ShopItemDef } from '../config/shop';
 import type { Loadout } from '../gameplay/level';
 import type { SaveData } from '../core/settings';
@@ -59,13 +59,20 @@ const wins = (data: SaveData, levelId: string): number => data.levels[levelId]?.
 /** A level is cleared once it has been won at least once. */
 export const cleared = (data: SaveData, levelId: string): boolean => wins(data, levelId) > 0;
 
-/** Levels open one after another: the first is open, each next one opens when the previous is cleared. */
+/** Derive access from wins, including those recorded before the next world shipped. */
+export function worldUnlocked(data: SaveData, worldId: string): boolean {
+  const index = WORLDS.findIndex((world) => world.id === worldId);
+  return index >= 0 && worldLevels(worldId).length > 0 &&
+    WORLDS.slice(0, index).every((world) => worldComplete(data, world.id));
+}
+
+/** An isolated win in an incomplete save must not open a shortcut past earlier levels. */
 export function levelUnlocked(data: SaveData, levelId: string): boolean {
   const level = findLevel(levelId);
   if (!level) return false;
-  if (level.hidden || level.index <= 1) return true;
-  const previous = worldLevels(level.world).find((candidate) => candidate.index === level.index - 1);
-  return !!previous && cleared(data, previous.id);
+  if (level.hidden) return true;
+  return worldUnlocked(data, level.world) && worldLevels(level.world).every((sibling) =>
+    sibling.index >= level.index || cleared(data, sibling.id));
 }
 
 /** Null when the level may be started, otherwise the reason. */
@@ -86,10 +93,25 @@ export function worldComplete(data: SaveData, worldId: string): boolean {
   return levels.length > 0 && levels.every((level) => cleared(data, level.id));
 }
 
-/** What a "play next" button starts: the first open level that is not cleared, else the last one. */
-export function upcomingLevel(data: SaveData, worldId = 'meadow'): LevelPreset | null {
-  const levels = worldLevels(worldId);
-  return levels.find((level) => levelUnlocked(data, level.id) && !cleared(data, level.id)) ?? levels[levels.length - 1] ?? null;
+/** Permanent records only. Viewing a finale must never settle a run or create a record. */
+export function campaignSummary(data: SaveData) {
+  const worlds = WORLDS.map((world) => ({ ...world, stars: worldStars(data, world.id), total: worldLevels(world.id).length }));
+  const clearedLevels = CAMPAIGN_LEVELS.filter((level) => cleared(data, level.id));
+  const total = CAMPAIGN_LEVELS.length;
+  return {
+    worlds, total, cleared: clearedLevels.length,
+    complete: clearedLevels.length === total && worlds.every((world) => world.total > 0),
+    stars: worlds.reduce((sum, world) => sum + world.stars, 0),
+    maxStars: total * 3,
+    bestMoney: clearedLevels.reduce((sum, level) => sum + data.levels[level.id].bestMoney, 0),
+  };
+}
+
+/** Follow campaign progress by default; explicit world visits stay inside that world. */
+export function upcomingLevel(data: SaveData, worldId?: string): LevelPreset | null {
+  const levels = worldId === undefined ? CAMPAIGN_LEVELS : worldLevels(worldId);
+  const next = levels.find((level) => !cleared(data, level.id)) ?? levels.at(-1);
+  return next && levelUnlocked(data, next.id) ? next : null;
 }
 
 export function held(data: SaveData, itemId: string): number {

@@ -1,7 +1,7 @@
-import { TUNING, PIVOT } from '../config/tuning';
+import { DESIGN, TUNING, PIVOT, SPAWN } from '../config/tuning';
 import type { LevelPreset } from '../config/levels';
 import type { PassiveItemId } from '../config/shop';
-import type { PlacedItem } from './generate';
+import { startsFrozen, type PlacedItem } from './generate';
 import { segmentCircleT } from './geometry';
 import { Rng } from './rng';
 
@@ -81,7 +81,11 @@ export type ActiveUse = 'mining-bomb' | 'magnet' | 'hourglass' | 'slowdown';
 export type SimEvent =
   | { type: 'launch' }
   | { type: 'miss'; x: number; y: number }
+  | { type: 'submerge'; item: PlacedItem }
+  | { type: 'snag'; item: PlacedItem }
+  | { type: 'disarm'; items: PlacedItem[] }
   | { type: 'grab'; item: PlacedItem }
+  | { type: 'thaw'; item: PlacedItem; cause: 'claw' | 'bomb' }
   | { type: 'collect'; item: PlacedItem; value: number; combo: number }
   | { type: 'explode'; x: number; y: number; items: PlacedItem[]; cause: 'tnt' | 'dynamite' | 'bomb' }
   | { type: 'mystery'; item: PlacedItem; reward: MysteryReward; x: number; y: number }
@@ -116,6 +120,10 @@ export interface SimSnapshot {
   grabbed: string | null;
   grabbed2: string | null;
   gone: number;
+  frozen: number;
+  lavaY: number | null;
+  snagged: boolean;
+  traps: number;
   bomb: number;
   magnet: number;
   hourglass: number;
@@ -157,6 +165,7 @@ export function rollMystery(rng: Rng, clover: boolean): MysteryReward {
   return reward;
 }
 
+const floats = (item: PlacedItem): boolean => item.kind === 'meteor' || item.kind === 'star-shard';
 const DEG = Math.PI / 180;
 const SWING_MID = (TUNING.swing.minDeg + TUNING.swing.maxDeg) / 2;
 const SWING_AMP = (TUNING.swing.maxDeg - TUNING.swing.minDeg) / 2;
@@ -174,6 +183,7 @@ interface Fuse {
 export class LevelSim {
   readonly items: readonly PlacedItem[];
   readonly gone = new Set<number>();
+  readonly frozen = new Set<number>();
   readonly preset: LevelPreset;
   readonly buffs: Buffs;
   readonly gear: Gear;
@@ -200,7 +210,7 @@ export class LevelSim {
   maxCombo = 0;
   grabs = 0;
   hits = 0;
-  /** Successful drops, unlike hits which counts both jaws. */
+  /** Successful drops include a strike on ice. Hits count the items actually held by both jaws. */
   successfulDrops = 0;
   dynamites: number;
   result: 'win' | 'lose' | null = null;
@@ -220,14 +230,27 @@ export class LevelSim {
   /** A magnet is armed: it acts during the next drop, then is spent. */
   magnetArmed = false;
 
+  private readonly drifters = new Map<PlacedItem, { origin: number; travel: number }>();
+  private readonly orbits = new Map<PlacedItem, { x: number; y: number; radius: number }>();
+  /** Last safe point for treasure crossing a moving item's track on its way to the jaws. */
+  private readonly magnetFallback = new Map<PlacedItem, { x: number; y: number }>();
+  private orbitPhase = 0;
+  private currentPhase = 0;
+  /** Null outside Volcano. This is the height of the mean lava surface in design coordinates. */
+  lavaY: number | null = null;
+  private lavaElapsed = 0;
   private fuse: Fuse | null = null;
   private secondLimit = 0;
+  private snagged = false;
+  private readonly plates: PlacedItem[];
   private timer = 0;
   private warned = false;
 
   constructor(preset: LevelPreset, items: readonly PlacedItem[], options: SimOptions = {}) {
     this.preset = preset;
     this.items = items;
+    this.plates = items.filter((item) => item.def.tag === 'trap');
+    if (preset.world === 'volcano') this.lavaY = DESIGN.height;
     this.buffs = { ...NO_BUFFS, ...options.buffs };
     this.gear = { ...NO_GEAR, ...options.gear };
     this.dynamites = options.dynamites ?? preset.dynamites ?? 0;
@@ -239,8 +262,17 @@ export class LevelSim {
     this.timeLeft = preset.time;
     this.rng = new Rng(options.seed ?? preset.seed);
     for (const item of items) {
+      if (startsFrozen(item)) this.frozen.add(item.uid);
+      if (floats(item)) this.orbits.set(item, { x: item.x, y: item.y, radius: this.orbitRadius(item) });
+      if (item.kind === 'sea-coin') this.drifters.set(item, { origin: item.x, travel: this.travelFor(item) });
       if (item.def.tag === 'mystery') this.rolls.set(item.uid, rollMystery(this.rng, this.buffs.clover));
     }
+  }
+
+  get armedTraps(): number {
+    let count = 0;
+    for (const item of this.plates) if (!this.gone.has(item.uid)) count++;
+    return count;
   }
 
   get period(): number {
@@ -287,7 +319,7 @@ export class LevelSim {
   }
 
   private rearmTime(): number {
-    return TUNING.rearmSeconds / this.oilFactor;
+    return TUNING.rearmSeconds / this.oilFactor + (this.snagged ? TUNING.spikes.delay : 0);
   }
 
   /** Speed of the loaded or empty claw on its way up. */
@@ -370,8 +402,7 @@ export class LevelSim {
   useHourglass(): SimEvent[] {
     if (this.result || this.hourglass <= 0 || !this.clockRunning) return [];
     this.hourglass--;
-    this.timeLeft += TUNING.hourglass.seconds;
-    this.overtime = false;
+    this.addTime(TUNING.hourglass.seconds);
     return [{ type: 'item', item: 'hourglass' }];
   }
 
@@ -379,8 +410,17 @@ export class LevelSim {
   useSlowdown(): SimEvent[] {
     if (this.result || this.slowdown <= 0 || this.slowLeft >= TUNING.slowdown.max || !this.clockRunning) return [];
     this.slowdown--;
-    this.slowLeft = Math.min(TUNING.slowdown.max, this.slowLeft + TUNING.slowdown.seconds);
+    this.slowAim(TUNING.slowdown.seconds);
     return [{ type: 'item', item: 'slowdown' }];
+  }
+
+  private addTime(seconds: number): void {
+    this.timeLeft += seconds;
+    this.overtime = false;
+  }
+
+  private slowAim(seconds: number): void {
+    this.slowLeft = Math.min(TUNING.slowdown.max, this.slowLeft + seconds);
   }
 
   valueOf(item: PlacedItem): number {
@@ -415,6 +455,7 @@ export class LevelSim {
     if (this.slowLeft > 0) this.slowLeft = Math.max(0, this.slowLeft - dt);
     if (this.magnetArmed && this.state !== 'swing' && this.state !== 'drop') this.magnetArmed = false;
 
+    if (this.lavaY !== null && this.clockRunning && !this.overtime) this.riseLava(dt, events);
     this.tickClock(dt, events);
     if (this.result) return events;
 
@@ -429,6 +470,10 @@ export class LevelSim {
         const lenBefore = this.len;
         this.len += this.dropSpeed() * dt;
         if (this.grabbed) this.len = Math.min(this.secondLimit, this.len);
+        // Clip the swept bite to the hazard before magnet and first-hit selection.
+        const surface = this.lavaY;
+        const reachedLava = surface !== null && this.bite().y >= surface;
+        if (reachedLava) this.len = (surface - PIVOT.y) / Math.sin(this.angleDeg * DEG) - TUNING.jawOffset;
         this.attract(dt);
         const b0 = this.bite(lenBefore);
         const b1 = this.bite();
@@ -445,7 +490,7 @@ export class LevelSim {
         if (best) {
           this.len = lenBefore + (this.len - lenBefore) * bestT;
           this.onHit(best, events);
-        } else if (this.outside(b1)) {
+        } else if (reachedLava || this.outside(b1)) {
           if (this.grabbed) this.startPull();
           else {
             events.push({ type: 'miss', x: b1.x, y: b1.y });
@@ -483,6 +528,7 @@ export class LevelSim {
         this.len = Math.min(TUNING.idleLength, this.len + TUNING.rearmSpeed * dt);
         this.timer -= dt;
         if (this.timer <= 0) {
+          this.snagged = false;
           if (this.overtime) this.finish(events);
           else this.state = 'swing';
         }
@@ -494,6 +540,9 @@ export class LevelSim {
       this.fuse.left -= dt;
       if (this.fuse.left <= 0) this.detonate(events);
     }
+    if (this.drifters.size) this.moveCoins(dt);
+    if (this.orbits.size) this.moveOrbits(dt);
+    if (this.magnetFallback.size) this.settleMagnet();
     this.moveAnimals(dt);
     return events;
   }
@@ -515,6 +564,10 @@ export class LevelSim {
       grabbed: this.grabbed?.kind ?? null,
       grabbed2: this.grabbed2?.kind ?? null,
       gone: this.gone.size,
+      frozen: this.frozen.size,
+      lavaY: this.lavaY,
+      snagged: this.snagged,
+      traps: this.armedTraps,
       bomb: this.bomb,
       magnet: this.magnet,
       hourglass: this.hourglass,
@@ -528,6 +581,24 @@ export class LevelSim {
 
   private outside(point: { x: number; y: number }): boolean {
     return point.x < TUNING.bounds.left || point.x > TUNING.bounds.right || point.y > TUNING.bounds.bottom;
+  }
+
+  private riseLava(dt: number, events: SimEvent[]): void {
+    const { delay, baseY, risePerLevel } = TUNING.lava;
+    this.lavaElapsed = Math.min(this.preset.time, this.lavaElapsed + dt);
+    if (this.lavaElapsed <= delay) return;
+    const endY = baseY - this.preset.index * risePerLevel;
+    const fraction = (this.lavaElapsed - delay) / (this.preset.time - delay);
+    const surface = DESIGN.height - (DESIGN.height - endY) * fraction;
+    if (surface === this.lavaY) return;
+    this.lavaY = surface;
+    for (const item of this.items) {
+      // Environmental loss isn't a blast or a miss: leave the shield, combo and both jaws alone.
+      if (item.y < surface || item === this.grabbed || item === this.grabbed2 || this.gone.has(item.uid)) continue;
+      this.gone.add(item.uid);
+      this.frozen.delete(item.uid);
+      events.push({ type: 'submerge', item });
+    }
   }
 
   private tickClock(dt: number, events: SimEvent[]): void {
@@ -565,11 +636,32 @@ export class LevelSim {
   }
 
   private onHit(item: PlacedItem, events: SimEvent[]): void {
+    if (item.def.tag === 'trap') {
+      this.snagged = true;
+      this.combo = 0;
+      events.push({ type: 'snag', item });
+      // The second jaw bounces off the plate without dropping the first catch.
+      if (this.grabbed) this.startPull();
+      else this.retractEmpty();
+      return;
+    }
+    // A frozen core stays in the pit. A loaded first jaw still gets its normal pull.
+    if (this.frozen.delete(item.uid)) {
+      events.push({ type: 'thaw', item, cause: 'claw' });
+      if (this.grabbed) this.startPull();
+      else {
+        this.successfulDrops++;
+        this.retractEmpty();
+      }
+      return;
+    }
     if (item.def.tag === 'tnt') {
       this.blast(item, events);
       this.retractEmpty();
       return;
     }
+    this.drifters.delete(item);
+    this.orbits.delete(item);
     if (!this.grabbed) this.successfulDrops++;
     this.hits++;
     events.push({ type: 'grab', item });
@@ -592,6 +684,7 @@ export class LevelSim {
     const b = this.bite();
     for (const item of this.items) {
       if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+      if (this.frozen.has(item.uid)) continue;
       // Only still treasure answers the magnet: not bags, junk, crates or animals on the move.
       if ((item.def.tag !== 'gold' && item.def.tag !== 'gem') || item.def.speed) continue;
       const dx = b.x - item.x;
@@ -601,7 +694,38 @@ export class LevelSim {
       const step = Math.min(d, TUNING.magnet.pull * dt);
       item.x += (dx / d) * step;
       item.y += (dy / d) * step;
+      // A magnet takes the coin off its track, even if another item catches first.
+      this.drifters.delete(item);
+      if (this.orbits.size || this.drifters.size) {
+        if (!this.insideTrack(item)) this.magnetFallback.delete(item);
+        else if (!this.magnetFallback.has(item)) this.magnetFallback.set(item, { x: item.px, y: item.py });
+      }
       this.pulled.push(item);
+    }
+  }
+
+  /** Reserve the whole figure-eight disk or horizontal coin segment, not just today's position. */
+  private insideTrack(item: PlacedItem): boolean {
+    for (const [other, orbit] of this.orbits) {
+      if (Math.hypot(item.x - orbit.x, item.y - orbit.y) < item.r + other.r + orbit.radius) return true;
+    }
+    for (const [coin, track] of this.drifters) {
+      const dx = Math.max(0, Math.abs(item.x - track.origin) - track.travel);
+      if (Math.hypot(dx, item.y - coin.y) < item.r + coin.r) return true;
+    }
+    return false;
+  }
+
+  /** Let the jaw finish its swept hit test before settling only the treasure it left behind. */
+  private settleMagnet(): void {
+    for (const [item, safe] of this.magnetFallback) {
+      if (this.state === 'drop' && this.pulled.includes(item)) continue;
+      this.magnetFallback.delete(item);
+      if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+      if (this.insideTrack(item)) {
+        item.x = safe.x;
+        item.y = safe.y;
+      }
     }
   }
 
@@ -648,19 +772,25 @@ export class LevelSim {
       paid.push({ item, value });
     }
     // One pull is one step of the combo, judged by everything it actually paid.
-    const nonCash = bags.some(({ reward }) => !('amount' in reward));
-    if (nonCash) {
+    const nonCash = held.some((item) => item.def.benefit) || bags.some(({ reward }) => !('amount' in reward));
+    if (this.snagged || nonCash) {
       this.money += payout;
       this.combo = 0;
     } else this.bank(payout, events);
-    for (const { item, value } of paid) events.push({ type: 'collect', item, value, combo: this.combo });
+    for (const { item, value } of paid) {
+      if (item.def.benefit === 'time') this.addTime(TUNING.plants.time);
+      else if (item.def.benefit === 'slowdown') this.slowAim(TUNING.plants.slowdown);
+      events.push({ type: 'collect', item, value, combo: this.combo });
+      if (item.kind === 'idol') {
+        const plates = this.plates.filter((plate) => !this.gone.has(plate.uid));
+        for (const plate of plates) this.gone.add(plate.uid);
+        if (plates.length) events.push({ type: 'disarm', items: plates });
+      }
+    }
     for (const { item, reward } of bags) {
       if (reward.kind === 'dynamite') this.dynamites++;
       else if (reward.kind === 'strength') this.buffs.strength = true;
-      else if (reward.kind === 'time') {
-        this.timeLeft += reward.seconds;
-        this.overtime = false;
-      }
+      else if (reward.kind === 'time') this.addTime(reward.seconds);
       events.push({ type: 'mystery', item, reward, x: item.x, y: item.y });
     }
   }
@@ -703,6 +833,7 @@ export class LevelSim {
       }
       events.push({ type: 'shield', x, y });
     }
+    for (const item of lost) this.frozen.delete(item.uid);
     events.push({ type: 'explode', x, y, items: lost, cause: 'tnt' });
   }
 
@@ -713,8 +844,12 @@ export class LevelSim {
     const broken: PlacedItem[] = [];
     for (const item of this.items) {
       if (this.gone.has(item.uid)) continue;
-      if (item.def.tag !== 'rock' && item.def.tag !== 'junk' && item.def.tag !== 'tnt') continue;
       if (Math.hypot(item.x - fuse.x, item.y - fuse.y) > TUNING.bomb.radius + item.r * 0.6) continue;
+      if (this.frozen.delete(item.uid)) {
+        events.push({ type: 'thaw', item, cause: 'bomb' });
+        continue;
+      }
+      if (item.def.tag !== 'rock' && item.def.tag !== 'junk' && item.def.tag !== 'tnt' && item.def.tag !== 'trap') continue;
       if (item.def.tag !== 'tnt') this.gone.add(item.uid);
       broken.push(item);
     }
@@ -725,6 +860,62 @@ export class LevelSim {
       if (crate.def.tag === 'tnt' && !this.gone.has(crate.uid)) this.blast(crate, events);
     }
     this.releaseDestroyed();
+  }
+
+  /** Stay inside the pit, the swing cone and the gap to each stationary or orbiting neighbour. */
+  private orbitRadius(item: PlacedItem): number {
+    const edge = (TUNING.swing.minDeg + SPAWN.coneMarginDeg) * DEG;
+    const cone = (item.y - PIVOT.y) * Math.cos(edge) - Math.abs(item.x - PIVOT.x) * Math.sin(edge);
+    let radius = Math.min(TUNING.orbit.amplitude, cone, item.x - SPAWN.left - item.r,
+      SPAWN.right - item.x - item.r, item.y - SPAWN.top, SPAWN.bottom - item.y - item.r);
+    for (const other of this.items) {
+      if (other === item) continue;
+      const gap = Math.hypot(item.x - other.x, item.y - other.y) - item.r - other.r;
+      radius = Math.min(radius, floats(other) ? gap / 2 : gap);
+    }
+    return Math.max(0, radius - 1e-6);
+  }
+
+  private moveOrbits(dt: number): void {
+    this.orbitPhase = (this.orbitPhase + dt / TUNING.orbit.period) % 1;
+    const angle = this.orbitPhase * 2 * Math.PI;
+    // sin²(a) + (sin(a) cos(a))² <= 1, so even the diagonals fit the reserved radius.
+    const dx = Math.sin(angle);
+    const dy = dx * Math.cos(angle);
+    for (const [item, orbit] of this.orbits) {
+      if (this.gone.has(item.uid)) {
+        this.orbits.delete(item);
+        continue;
+      }
+      item.x = orbit.x + dx * orbit.radius * item.dir;
+      item.y = orbit.y + dy * orbit.radius * (item.kind === 'meteor' ? 1 : -1);
+    }
+  }
+
+  /** Bound the swept path by the spawn cone and the spare space to each neighbour.
+   * Two drifting coins share the gap, so neither can cross the other at a turning point. */
+  private travelFor(coin: PlacedItem): number {
+    const edge = (TUNING.swing.minDeg + SPAWN.coneMarginDeg) * Math.PI / 180;
+    const cone = (coin.y - PIVOT.y) / Math.tan(edge) - Math.abs(coin.x - PIVOT.x);
+    // Keep constrained turning points just inside the inclusive angular boundary:
+    // tan -> atan2 can otherwise round 151 degrees to 151.00000000000003.
+    const inset = 1e-6;
+    let travel = Math.min(TUNING.current.amplitude, cone - inset, coin.x - SPAWN.left - coin.r, SPAWN.right - coin.x - coin.r);
+    for (const other of this.items) {
+      if (other === coin) continue;
+      const gap = Math.hypot(coin.x - other.x, coin.y - other.y) - coin.r - other.r;
+      travel = Math.min(travel, other.kind === 'sea-coin' ? gap / 2 : gap);
+    }
+    return Math.max(0, travel);
+  }
+
+  private moveCoins(dt: number): void {
+    this.currentPhase = (this.currentPhase + dt / TUNING.current.period) % 1;
+    const offset = Math.sin(this.currentPhase * Math.PI * 2);
+    for (const [item, track] of this.drifters) {
+      if (this.gone.has(item.uid)) this.drifters.delete(item);
+      else item.x = track.origin + offset * track.travel;
+    }
   }
 
   private moveAnimals(dt: number): void {
@@ -745,6 +936,7 @@ export class LevelSim {
   }
 
   private finish(events: SimEvent[]): void {
+    this.snagged = false;
     this.result = this.money >= this.preset.target ? 'win' : 'lose';
     this.stars = this.result === 'win' ? this.starsFor() : 0;
     this.grabbed = null;

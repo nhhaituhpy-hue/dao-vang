@@ -5,7 +5,7 @@ import { LevelSim, optionsFromLoadout, pullSpeedFor, type Loadout } from '../src
 import { MYSTERY_EXPECTED_VALUE, firstHit, generateLevel, type PlacedItem } from '../src/gameplay/generate';
 
 const STEP = TUNING.simStep;
-const INTRO_TICKS = Math.round(2.2 / STEP);
+const INTRO_TICKS = TUNING.introTicks;
 
 /** Affordable after even a one-star tutorial. No extra dynamite or revival. */
 const SHOP_LOADOUT: Loadout = { passives: ['strength'], hourglass: 1 };
@@ -24,7 +24,7 @@ function cycleSeconds(item: PlacedItem, sim: LevelSim): number {
 /** Decide from the current line of sight, not future animal positions or hidden bag rolls. */
 function wantsDrop(sim: LevelSim): boolean {
   const target = firstHit(sim.items.filter((item) => !sim.gone.has(item.uid)), sim.angleDeg);
-  if (!target || ['tnt', 'rock', 'junk'].includes(target.def.tag)) return false;
+  if (!target || ['tnt', 'rock', 'junk', 'trap'].includes(target.def.tag)) return false;
   const value = target.def.tag === 'mystery' ? MYSTERY_EXPECTED_VALUE : sim.valueOf(target);
   const needed = Math.max(0, sim.preset.target - sim.money);
   const requiredRate = needed / Math.max(1, sim.timeLeft);
