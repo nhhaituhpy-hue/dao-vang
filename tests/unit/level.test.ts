@@ -192,6 +192,21 @@ describe('drop and pull', () => {
 });
 
 describe('scoring', () => {
+  it('traditional rules suppress combos but preserve the haul, stars and pull timing', () => {
+    const play = (traditional: boolean) => {
+      const sim = aimedSim([placed('diamond', 960, 550, 1), placed('diamond', 960, 820, 2)], { traditional });
+      const events: SimEvent[] = [];
+      for (const item of sim.items) {
+        aimAndDrop(sim, item.x, item.y);
+        events.push(...run(sim, () => sim.state === 'swing'));
+      }
+      return { money: sim.money, stars: sim.starsFor(), time: sim.timeLeft, max: sim.maxCombo, announced: events.some((e) => e.type === 'combo') };
+    };
+    const modern = play(false);
+    expect(modern).toMatchObject({ money: 1200, max: 2, announced: true });
+    expect(play(true)).toEqual({ ...modern, max: 0, announced: false });
+  });
+
   it('counts a combo of valuable grabs and breaks it on junk', () => {
     const sim = aimedSim([placed('gold-medium', 960, 620, 1), placed('rock-small', 1180, 800, 2), placed('gold-medium', 760, 800, 3)]);
     const targets: [number, number][] = [

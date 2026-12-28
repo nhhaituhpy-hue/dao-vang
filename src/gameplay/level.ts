@@ -98,6 +98,7 @@ export type SimEvent =
   | { type: 'end'; result: 'win' | 'lose'; stars: number };
 
 export interface SimOptions {
+  traditional?: boolean;
   dynamites?: number;
   buffs?: Partial<Buffs>;
   seed?: number;
@@ -185,6 +186,7 @@ export class LevelSim {
   readonly gone = new Set<number>();
   readonly frozen = new Set<number>();
   readonly preset: LevelPreset;
+  readonly traditional: boolean;
   readonly buffs: Buffs;
   readonly gear: Gear;
   readonly rng: Rng;
@@ -248,6 +250,7 @@ export class LevelSim {
 
   constructor(preset: LevelPreset, items: readonly PlacedItem[], options: SimOptions = {}) {
     this.preset = preset;
+    this.traditional = options.traditional ?? false;
     this.items = items;
     this.plates = items.filter((item) => item.def.tag === 'trap');
     if (preset.world === 'volcano') this.lavaY = DESIGN.height;
@@ -798,7 +801,7 @@ export class LevelSim {
   /** Only consecutive pulls paying at least valuableMin count, including bag payouts. */
   private bank(value: number, events: SimEvent[]): void {
     this.money += value;
-    if (value >= TUNING.combo.valuableMin) {
+    if (!this.traditional && value >= TUNING.combo.valuableMin) {
       this.combo++;
       this.maxCombo = Math.max(this.maxCombo, this.combo);
       if (this.combo >= 2) events.push({ type: 'combo', n: this.combo });

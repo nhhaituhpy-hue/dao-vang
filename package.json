@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "balance": "node --input-type=module -e \"import { runnerImport } from 'vite'; await runnerImport('./tests/balance.ts')\"",
     "journeys": "node --input-type=module -e \"import { runnerImport } from 'vite'; await runnerImport('./tests/journeys.ts')\"",
+    "daily": "node --input-type=module -e \"import { runnerImport } from 'vite'; await runnerImport('./tests/daily.ts')\"",
     "e2e": "playwright test",
     "check": "npm run typecheck && npm test && npm run build"
   },

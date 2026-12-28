@@ -1,5 +1,5 @@
 import { findLevel } from '../config/levels';
-import { beginRun, buyItem, canPlay, remaining, revive, settleRun, startNewJourney, transactionId, type Abandon, type BeginResult, type Blocked, type Carried, type PurchaseResult, type ReviveResult, type RunOutcome, type RunTicket, type SettleResult } from './rules';
+import { beginRun, buyItem, canPlay, remaining, revive, runFeats, settleRun, startNewJourney, transactionId, type Abandon, type BeginResult, type Blocked, type Carried, type PurchaseResult, type ReviveResult, type RunOutcome, type RunTicket, type SettleResult } from './rules';
 import type { SaveData, SaveStore } from '../core/settings';
 
 const RUN_KEY = 'dao-vang.run.v1';
@@ -26,7 +26,7 @@ function readTicket(): Checkpoint | null {
       if ('abandon' in pending) ticket.pending = { abandon: true, left };
       else if ((pending.result === 'win' || pending.result === 'lose') && Number.isFinite(pending.money) && pending.money >= 0 &&
         pending.money <= 99_999_999 && Number.isInteger(pending.stars) && pending.stars >= 0 && pending.stars <= 3) {
-        ticket.pending = { result: pending.result, money: pending.money, stars: pending.stars, left };
+        ticket.pending = { result: pending.result, money: pending.money, stars: pending.stars, left, feats: runFeats(pending.feats) };
       }
     }
     return ticket;
@@ -137,7 +137,8 @@ export class Campaign {
     if (!ticket || this.closing) return { kind: 'ignored' };
     if (!ticket.pending) {
       ticket.left = remaining(ticket.left, outcome.left);
-      ticket.pending = { ...outcome, left: ticket.left };
+      ticket.pending = 'abandon' in outcome ? { abandon: true, left: ticket.left } :
+        { ...outcome, left: ticket.left, feats: runFeats(outcome.feats) };
     }
     checkpoint(ticket);
     const pending = ticket.pending;

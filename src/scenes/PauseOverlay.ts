@@ -45,12 +45,14 @@ export class PauseOverlay extends Overlay {
     restart.position.set(1160, 470);
     const settings = new Button(game, { skin: 'violet', width: 380, labelKey: 'settings.title', icon: 'ui/icon-settings', iconSize: 44, onPress: () => this.game.setOverlay(new SettingsOverlay(this.game, () => this.game.setOverlay(new PauseOverlay(this.game, this.scene)))) });
     settings.position.set(760, 630);
-    const home = new Button(game, { skin: 'slate', width: 380, labelKey: 'pause.home', icon: 'ui/icon-home', iconSize: 44, onPress: () => void this.game.scenes.menu() });
+    const solo = this.scene.solo;
+    const home = new Button(game, { skin: 'slate', width: 380, labelKey: solo ? 'modes.back' : 'pause.home', icon: 'ui/icon-home', iconSize: 44, onPress: () => void (solo ? game.scenes.modes() : game.scenes.menu()) });
     home.position.set(1160, 630);
 
     this.content.addChild(panel, title, resume, restart, settings, home);
-    if (this.scene.launched && !this.scene.level.hidden) {
-      const note = makeLabel(game, 'pause.quitNote', { size: 25, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 4 });
+    const daily = solo?.config.mode === 'daily';
+    if (daily || (!solo && this.scene.launched && !this.scene.level.hidden)) {
+      const note = makeLabel(game, daily ? 'modes.retryDaily' : 'pause.quitNote', { size: 25, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 4 });
       note.anchor.set(0.5);
       note.position.set(960, 740);
       this.content.addChild(note);
@@ -64,7 +66,8 @@ export class PauseOverlay extends Overlay {
   }
 
   private restart(): void {
-    void this.game.scenes.game(this.scene.level.id);
+    if (this.scene.solo) void this.game.scenes.solo(this.scene.solo.config);
+    else void this.game.scenes.game(this.scene.level.id);
   }
 
   override action(kind: ActionKind): boolean {

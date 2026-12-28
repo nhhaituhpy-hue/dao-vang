@@ -10,7 +10,10 @@ import { EMPTY_CARRIED } from '../campaign/rules';
 import { generateLevel, type PlacedItem } from '../gameplay/generate';
 import { LevelSim, optionsFromLoadout, type ActiveUse, type MysteryReward, type SimEvent } from '../gameplay/level';
 import { lerp } from '../gameplay/geometry';
-import { formatMoney, t } from '../core/i18n';
+import { formatMoney, getLang, t } from '../core/i18n';
+import type { SoloRun } from '../modes/solo';
+import { achievements } from '../modes/records';
+import { SoloResultOverlay, saveSoloScore, SOLO_RESULT_TARGETS } from '../scenes/SoloResultOverlay';
 import { ease } from '../core/tasks';
 import { WorldBackground } from './WorldBackground';
 import { DesertWind, WIND_TARGETS } from './DesertWind';
@@ -112,15 +115,18 @@ export class GameScene extends Scene {
   private dynamiteHintUntil = -1;
   private pointer = { x: 960, y: 540 };
   private leaving = false;
-  constructor(game: Game, levelId = SAMPLE_LEVEL.id, private readonly run?: Extract<BeginResult, { ok: true }>) {
+  private readonly feats = { diamonds: 0, giants: 0, blasts: 0, noMiss: false, lastSecond: false, rare: false };
+
+  constructor(game: Game, levelId = SAMPLE_LEVEL.id, private readonly run?: Extract<BeginResult, { ok: true }>, readonly solo?: SoloRun) {
     super(game);
-    this.level = findLevel(levelId) ?? SAMPLE_LEVEL;
+    this.level = solo?.level ?? findLevel(levelId) ?? SAMPLE_LEVEL;
   }
 
   /** Read-only state for tests and the debug overlay. */
   snapshot(): Record<string, unknown> {
     if (!this.sim) return { scene: 'game', level: this.level.id, phase: this.phase, loading: true };
-    return { scene: 'game', level: this.level.id, phase: this.phase, launched: this.launched, campaign: !!this.run, ...this.sim.snapshot() };
+    return { scene: 'game', level: this.level.id, phase: this.phase, launched: this.launched, campaign: !!this.run, ...this.sim.snapshot(),
+      ...(this.solo && { mode: this.solo.config.mode, stage: this.solo.stage, score: this.solo.score, result: this.solo.outcome }) };
   }
 
   setTime(seconds: number): void {
@@ -132,9 +138,12 @@ export class GameScene extends Scene {
     const world = game.assets.manifest?.worlds.find((entry) => entry.id === this.level.world);
     if (!world) throw new Error(`World "${this.level.world}" is missing from the manifest`);
     this.worldDef = world;
-    const generated = generateLevel(this.level);
-    const options = this.run ? optionsFromLoadout(this.run.loadout, this.level) : {};
-    this.sim = new LevelSim(this.level, generated.items, { ...options, seed: generated.seed + 101 });
+    if (this.solo) this.sim = this.solo.sim;
+    else {
+      const generated = generateLevel(this.level);
+      const options = this.run ? optionsFromLoadout(this.run.loadout, this.level) : {};
+      this.sim = new LevelSim(this.level, generated.items, { ...options, seed: generated.seed + 101, traditional: !!this.run && game.settings.traditional });
+    }
 
     if (world.id === 'desert') this.ambienceId = game.audio.idsFor('weather.wind')[0] ?? null;
     if (world.id === 'ocean') this.ambienceId = game.audio.idsFor('ocean.bubbles')[0] ?? null;
@@ -145,7 +154,7 @@ export class GameScene extends Scene {
       ...(world.id === 'desert' ? WIND_TARGETS : []),
       ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...GAMEOVER_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS, ...ROTATE_TARGETS,
       sized('items/coin', 58), sized('ui/speech', 420), sized('fx/glow', 300), sized('shop/mining-bomb', 64),
-      ...ItemLayer.targets(generated.items),
+      ...ItemLayer.targets(this.sim.items), ...(this.solo ? SOLO_RESULT_TARGETS : []),
     ];
     await Promise.all([game.assets.load(targets), ...world.layers.map((id) => game.assets.getLayer(id))]);
     this.layers = world.layers.map((id) => game.assets.layer(id));
@@ -211,14 +220,15 @@ export class GameScene extends Scene {
         this.useItem(item);
       },
       onTick: () => game.audio.sfx('timer.tick', { volume: 0.7 }),
-    }, { bomb: sim.bomb, magnet: sim.magnet, hourglass: sim.hourglass, slowdown: sim.slowdown });
+    }, { bomb: sim.bomb, magnet: sim.magnet, hourglass: sim.hourglass, slowdown: sim.slowdown }, this.solo);
     this.banner = this.buildBanner();
     this.goLabel = this.buildGoLabel();
     this.tapHint = this.buildTapHint();
     this.dynamiteHint = this.buildDynamiteHint();
     this.addChild(this.world, this.hud, this.banner, this.goLabel, this.tapHint, this.dynamiteHint);
 
-    game.audio.playMusic(this.worldDef.music);
+    if (this.solo?.config.mode === 'zen') game.audio.playMusic(this.worldDef.music, 1.6, 0.55);
+    else game.audio.playMusic(this.worldDef.music);
     if (sim.activeEffects.length) game.audio.sfx('item.activate');
     game.audio.sfx('round.start');
     if (this.level.world === 'ice') game.audio.sfx('ice.crunch', { volume: 0.5 });
@@ -244,7 +254,7 @@ export class GameScene extends Scene {
   /** The whole screen is the button: drop the claw. */
   launch(): boolean {
     if (this.game.blocked || this.leaving || this.phase !== 'play') return false;
-    const events = this.sim.press();
+    const events = this.solo ? this.solo.press() : this.sim.press();
     if (!events) return false;
     if (!this.launched) {
       this.launched = true;
@@ -257,7 +267,7 @@ export class GameScene extends Scene {
 
   useDynamite(): boolean {
     if (this.game.blocked || this.leaving || this.phase !== 'play') return false;
-    const events = this.sim.useDynamite();
+    const events = this.solo ? this.solo.dynamite() : this.sim.useDynamite();
     if (events.length === 0) {
       this.game.audio.sfx('ui.back', { volume: 0.5 });
       return false;
@@ -281,10 +291,28 @@ export class GameScene extends Scene {
 
   override fixedUpdate(dt: number): void {
     if (this.leaving) return;
-    const events = this.sim.step(dt);
+    if (this.phase === 'over') return;
+    const solo = this.solo;
+    const before = this.sim.money;
+    const events = solo ? solo.step(dt) : this.sim.step(dt);
     if (this.phase === 'play') this.elapsed += dt;
-    else if (this.phase === 'intro' && ++this.introTicks === TUNING.introTicks) this.beginPlay();
+    else if (solo ? !solo.intro : ++this.introTicks === TUNING.introTicks) this.beginPlay();
+    if (this.run && this.sim.overtime && before < this.level.target && this.sim.money >= this.level.target) {
+      this.feats.lastSecond = true;
+    }
     if (events.length) this.handle(events);
+    if (!solo) return;
+    if (solo.sim !== this.sim) {
+      // Finish displaying the old pull before reusing the rig and background for the next mine.
+      const index = this.world.getChildIndex(this.items);
+      this.items.destroy({ children: true });
+      this.sim = solo.sim;
+      this.items = new ItemLayer(this.game, this.fx, this.sim.items, null);
+      this.world.addChildAt(this.items, index);
+      this.game.audio.sfx('round.start');
+      this.game.toast(t('modes.stage', { n: solo.stage }), 1);
+    }
+    if (solo.outcome) this.onEnd(solo.outcome, 0);
   }
 
   override frame(alpha: number, dt: number): void {
@@ -358,8 +386,9 @@ export class GameScene extends Scene {
 
   private basePose(heavy: boolean): Pose {
     const sim = this.sim;
-    if (sim.result === 'win') return 'victory';
-    if (sim.result === 'lose') return 'sad';
+    const outcome = this.solo ? this.solo.outcome : sim.result;
+    if (outcome === 'win') return 'victory';
+    if (outcome === 'lose') return 'sad';
     if (this.phase === 'intro') return 'idle';
     switch (sim.state) {
       case 'pull':
@@ -368,13 +397,13 @@ export class GameScene extends Scene {
       case 'grab':
         return 'pull';
       default:
-        return sim.timeLeft <= 10 ? 'nervous' : 'aim';
+        return sim.clockRunning && sim.timeLeft <= 10 ? 'nervous' : 'aim';
     }
   }
 
   private beginPlay(): void {
     this.phase = 'play';
-    this.sim.clockRunning = true;
+    if (!this.solo) this.sim.clockRunning = true;
     if (this.level.world === 'temple') {
       const drip = (): void => {
         if (this.phase === 'play') this.game.audio.sfx('cave.drip', { volume: 0.45 });
@@ -451,12 +480,16 @@ export class GameScene extends Scene {
           this.onGrab(event.item);
           break;
         case 'collect':
+          if (event.item.kind === 'gold-giant') this.feats.giants++;
+          if (event.item.kind.startsWith('diamond')) this.feats.diamonds++;
           this.onCollect(event.item, event.value, event.combo);
           break;
         case 'explode':
+          if (event.cause === 'dynamite') this.feats.blasts++;
           this.onExplode(event.x, event.y, event.items, event.cause);
           break;
         case 'mystery':
+          if (event.reward.kind === 'treasure') this.feats.rare = true;
           this.onMystery(event.item, event.reward);
           break;
         case 'warn':
@@ -476,7 +509,7 @@ export class GameScene extends Scene {
           this.onShield(event.x, event.y);
           break;
         case 'end':
-          this.onEnd(event.result, event.stars);
+          if (!this.solo) this.onEnd(event.result, event.stars);
           break;
       }
     }
@@ -555,7 +588,7 @@ export class GameScene extends Scene {
       if (item.def.value >= 800) {
         // The golden moment: a breath of slow motion and a flash.
         game.hitstop(0.1);
-        game.slowmo(0.35, 0.4);
+        if (!this.sim.traditional) game.slowmo(0.35, 0.4);
         this.fx.flash(0.18, 0.3);
         this.fx.burst({ texture: 'fx/cross', x: b.x, y: b.y, count: 4, additive: true, tint: 0xffffff, size: [50, 90], life: [0.4, 0.7], spin: 2, speed: [40, 120] });
         this.miner.react(item.def.value >= 1000 ? 'treasure' : 'surprised', 0.9, 40);
@@ -814,7 +847,20 @@ export class GameScene extends Scene {
     const wait = new Promise<void>((resolve) => {
       this.tasks.after(result === 'win' ? 1.9 : 1.4, resolve);
     });
-    const settling = this.run ? game.campaign.settle({ result, money: this.sim.money, stars, left: this.leftover() }) : Promise.resolve(null);
+    const previous = new Set(achievements(game.save.data).filter((a) => a.unlocked).map((a) => a.badge));
+    const announce = () => {
+      const earned = achievements(game.save.data).find((a) => a.unlocked && !previous.has(a.badge));
+      if (earned) game.toast(t('modes.unlocked', { name: earned.name }), 3);
+    };
+    if (this.solo) {
+      const [saved] = await Promise.all([saveSoloScore(game, this.solo), wait]);
+      if (this.leaving || game.scene !== this) return;
+      game.setOverlay(new SoloResultOverlay(game, this.solo, saved));
+      if (saved === 'saved') announce();
+      return;
+    }
+    this.feats.noMiss = this.sim.grabs > 0 && this.sim.successfulDrops === this.sim.grabs;
+    const settling = this.run ? game.campaign.settle({ result, money: this.sim.money, stars, left: this.leftover(), feats: this.feats }) : Promise.resolve(null);
     const [report] = await Promise.all([settling, wait]);
     if (this.leaving || game.scene !== this) return;
     if (result === 'lose' && report && report.kind === 'lose' && report.livesAfter <= 0) {
@@ -823,6 +869,7 @@ export class GameScene extends Scene {
     }
     if (report?.kind === 'win' || report?.kind === 'lose') summary.newBest = result === 'win' && report.newBest;
     game.setOverlay(new ResultOverlay(game, this, result, stars, summary, report));
+    if (report?.kind === 'win' || report?.kind === 'lose') announce();
     if (report && (report.kind === 'win' || report.kind === 'lose') && report.reward > 0) game.audio.sfx('economy.payout', { volume: 0.7 });
   }
 
@@ -847,7 +894,14 @@ export class GameScene extends Scene {
     goalAmount.position.set(6, 0);
     goal.addChild(goalLabel, goalAmount);
     goal.position.set(0, 118);
-    banner.addChild(ribbon, worldName, title, goal);
+    if (this.solo) {
+      const objective = makeText(game, this.solo.goal(getLang()), { size: 36, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 7 });
+      objective.anchor.set(0.5);
+      objective.y = 118;
+      if (objective.width > 820) objective.scale.set(820 / objective.width);
+      banner.addChild(ribbon, worldName, title, objective);
+      goal.destroy({ children: true });
+    } else banner.addChild(ribbon, worldName, title, goal);
     // One line about the mechanic the level introduces, under the ribbon.
     if (this.level.tipKey) {
       const tip = makeLabel(game, this.level.tipKey, { size: 28, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 6, wrapWidth: 720, lineHeight: 34 });
