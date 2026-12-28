@@ -12,6 +12,8 @@ export interface Settings {
   sfx: number;
   haptics: boolean;
   reducedMotion: boolean;
+  /** Omitted on older saves: modern rules, as before. */
+  traditional?: boolean;
   quality: Quality;
 }
 
@@ -56,6 +58,34 @@ export interface CampaignData {
   journal: string[];
 }
 
+/** Transactional records, separate from the wallet, inventory and campaign revision. */
+export interface ArcadeData {
+  revision: number;
+  timeAttack: number[];
+  puzzles: number[];
+  versus: number[];
+  versusBest: number;
+  day: string;
+  /** One slot per attempt spent today. A settled slot is never removed or reused. */
+  tickets: (string | null)[];
+  daily: { day: string; score: number; streak: number }[];
+  bestStreak: number;
+  feats: {
+    revenue: number;
+    diamonds: number;
+    giants: number;
+    blasts: number;
+    noMiss: boolean;
+    lastSecond: boolean;
+    rare: boolean;
+    frugal: boolean;
+    unhurt: boolean;
+    /** Next required level of an observed world run, never inferred from old wins. */
+    frugalNext: string;
+    unhurtNext: string;
+  };
+}
+
 export interface SaveData {
   version: number;
   settings: Settings;
@@ -63,25 +93,19 @@ export interface SaveData {
   levels: Record<string, LevelRecord>;
   stats: Stats;
   campaign: CampaignData;
+  arcade: ArcadeData;
 }
 
 /** Schema version inside the save. The storage key keeps its name so old data is found. */
 export const SAVE_VERSION = 2;
 const KEY = 'dao-vang.save.v1';
 const BACKUP_KEY = `${KEY}.backup`;
+// Older v2 tabs reserialize both save slots without fields they don't know.
+const ARCADE_KEY = 'dao-vang.arcade.v1';
 
 export function defaultCampaign(): CampaignData {
   return { wallet: ECONOMY.startingPurse, lives: ECONOMY.maxLives, inventory: {}, journeys: 1, revision: 0, runs: {}, journal: [] };
 }
-
-const DEFAULT_SAVE: SaveData = {
-  version: SAVE_VERSION,
-  settings: { lang: 'vi', music: 0.7, sfx: 0.85, haptics: true, reducedMotion: false, quality: 'auto' },
-  tutorialDone: false,
-  levels: {},
-  stats: { launches: 0, grabs: 0, misses: 0, gold: 0, gems: 0, maxCombo: 0, playSeconds: 0 },
-  campaign: defaultCampaign(),
-};
 
 const num = (v: unknown, fallback: number, min = 0, max = Number.POSITIVE_INFINITY): number =>
   typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
@@ -89,6 +113,76 @@ const bool = (v: unknown, fallback: boolean): boolean => (typeof v === 'boolean'
 const str = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 const whole = (v: unknown, fallback: number, max: number): number => Math.floor(num(v, fallback, 0, max));
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
+
+export const BOARD_SIZE = 10;
+export const DAILY_ATTEMPTS = 3;
+
+export function validDay(day: unknown): day is string {
+  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day)) &&
+    new Date(day).toISOString().startsWith(day);
+}
+
+export function validScore(n: unknown): n is number {
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= 0 && n <= 99_999_999;
+}
+
+function arcade(raw: unknown): ArcadeData {
+  const a = object(raw) ? raw : {};
+  const f = object(a.feats) ? a.feats : {};
+  const count = (value: unknown, max = 99_999_999): number => validScore(value) && value <= max ? value : 0;
+  const slots = (values: unknown, length: number): number[] =>
+    Array.from({ length }, (_, i) => Array.isArray(values) ? count(values[i]) : 0);
+  const next = (id: unknown): string => {
+    const level = typeof id === 'string' && findLevel(id);
+    return level && !level.hidden ? level.id : '';
+  };
+  const day = validDay(a.day) ? a.day : '';
+  // A malformed or closed slot is spent, not a new attempt. Bind open ids to their day and slot.
+  const tickets: ArcadeData['tickets'] = [];
+  if (day) {
+    // A dated but broken counter cannot authorize new attempts.
+    const spent = Array.isArray(a.tickets) && a.tickets.length ? a.tickets.slice(0, DAILY_ATTEMPTS) : Array(DAILY_ATTEMPTS).fill(null);
+    for (const [i, id] of spent.entries()) {
+      tickets.push(typeof id === 'string' && id.startsWith(`daily-${day}-${i}-`) && /^daily-[a-z0-9-]{1,56}$/.test(id) ? id : null);
+    }
+  }
+  const daily: ArcadeData['daily'] = [];
+  if (Array.isArray(a.daily)) {
+    for (const row of a.daily.slice(0, BOARD_SIZE)) {
+      if (!object(row) || !validDay(row.day) || row.day > day || !validScore(row.score) ||
+        daily.some((entry) => entry.day === row.day)) continue;
+      // A winning streak implies at least its accrued bonus, even for a zero base score.
+      daily.push({ day: row.day, score: row.score, streak: count(row.streak, 1 + Math.floor(row.score / 100)) });
+    }
+    daily.sort((x, y) => y.day.localeCompare(x.day));
+  }
+  const versus = slots(a.versus, 2);
+  return {
+    revision: typeof a.revision === 'number' && Number.isSafeInteger(a.revision) && a.revision >= 0 ? a.revision : 0,
+    timeAttack: Array.isArray(a.timeAttack) ? a.timeAttack.filter(validScore).sort((x, y) => y - x).slice(0, BOARD_SIZE) : [],
+    puzzles: slots(a.puzzles, 5),
+    versus,
+    versusBest: versus.some(Boolean) ? count(a.versusBest) : 0,
+    day, tickets, daily,
+    bestStreak: Math.max(daily.length ? count(a.bestStreak, 1_000_000) : 0, ...daily.map((row) => row.streak)),
+    feats: {
+      revenue: count(f.revenue, 1_000_000), diamonds: count(f.diamonds, 100), giants: count(f.giants, 50), blasts: count(f.blasts, 50),
+      noMiss: f.noMiss === true, lastSecond: f.lastSecond === true, rare: f.rare === true,
+      frugal: f.frugal === true, unhurt: f.unhurt === true,
+      frugalNext: next(f.frugalNext), unhurtNext: next(f.unhurtNext),
+    },
+  };
+}
+
+const DEFAULT_SAVE: SaveData = {
+  version: SAVE_VERSION,
+  settings: { lang: 'vi', music: 0.7, sfx: 0.85, haptics: true, reducedMotion: false, traditional: false, quality: 'auto' },
+  tutorialDone: false,
+  levels: {},
+  stats: { launches: 0, grabs: 0, misses: 0, gold: 0, gems: 0, maxCombo: 0, playSeconds: 0 },
+  campaign: defaultCampaign(),
+  arcade: arcade(null),
+};
 
 function record(v: unknown): LevelRecord {
   const r = (object(v) ? v : {}) as Partial<LevelRecord>;
@@ -159,6 +253,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       sfx: num(settings.sfx, d.settings.sfx, 0, 1),
       haptics: bool(settings.haptics, d.settings.haptics),
       reducedMotion: bool(settings.reducedMotion, d.settings.reducedMotion),
+      traditional: typeof settings.traditional === 'boolean' ? settings.traditional : undefined,
       quality: str(settings.quality, ['auto', 'high', 'medium', 'low'] as const, d.settings.quality),
     },
     tutorialDone: bool(s.tutorialDone, false),
@@ -173,6 +268,7 @@ export function sanitizeSave(raw: unknown): SaveData {
       playSeconds: num(stats.playSeconds, 0),
     },
     campaign: campaign(s.campaign),
+    arcade: arcade(s.version === 1 ? null : s.arcade),
   };
 }
 
@@ -197,7 +293,7 @@ function decode(text: string | null, fallback?: SaveData | null): Decoded | null
     const save = raw as unknown as Partial<SaveData>;
     // Partial saves (e.g. a quality preset) are supported, but not a bare version or broken containers.
     const sections = [save.settings, save.stats, save.levels].filter((section) => section !== undefined);
-    if (!sections.length && typeof save.tutorialDone !== 'boolean' && save.campaign === undefined) return null;
+    if (!sections.length && typeof save.tutorialDone !== 'boolean' && save.campaign === undefined && !object(save.arcade)) return null;
     if (sections.some((section) => !object(section))) return null;
     if (save.campaign !== undefined && !object(save.campaign)) return null;
     // Never mix a purse from one transaction with a bag, paid record or open run
@@ -228,12 +324,32 @@ function decode(text: string | null, fallback?: SaveData | null): Decoded | null
       levels,
       campaign: useBackup ? fallback.campaign : clean,
     });
+    // A pre-arcade writer may have a valid campaign but no tickets or records. Never
+    // rotate that copy over a more recent board, or union open tickets across revisions.
+    const a = version === SAVE_VERSION ? save.arcade : undefined;
+    const validArcade = !!a && a.revision === data.arcade.revision && a.day === data.arcade.day && object(a.feats) &&
+      Array.isArray(a.tickets) && a.tickets.length === data.arcade.tickets.length &&
+      Array.isArray(a.daily) && a.daily.length === data.arcade.daily.length &&
+      Array.isArray(a.timeAttack) && a.timeAttack.length === data.arcade.timeAttack.length &&
+      Array.isArray(a.puzzles) && a.puzzles.length === 5 && Array.isArray(a.versus) && a.versus.length === 2;
+    const restoreArcade = !!fallback && (!validArcade || data.arcade.revision < fallback.arcade.revision);
     if (fallback) {
+      if (restoreArcade) {
+        data.arcade = structuredClone(fallback.arcade);
+        // A legacy writer may have spent lives or bought items since the last observed run.
+        if (data.campaign.revision !== fallback.campaign.revision) {
+          data.arcade.feats.frugalNext = '';
+          data.arcade.feats.unhurtNext = '';
+        }
+      } else if (useBackup) {
+        // Reopening a reservation also rolls back its feats, or recovery would count them twice.
+        data.arcade.feats = fallback.arcade.feats;
+      }
       data.tutorialDone ||= fallback.tutorialDone;
       for (const key of Object.keys(data.stats) as (keyof Stats)[]) data.stats[key] = Math.max(data.stats[key], fallback.stats[key]);
     }
     const complete = !!save.settings && !!save.levels && !!save.stats && typeof save.tutorialDone === 'boolean' &&
-      (version === 1 ? !fallback : valid && !useBackup);
+      (version === 1 ? !fallback : valid && !useBackup && !restoreArcade && (a === undefined || validArcade));
     return { data, complete };
   } catch {
     return null;
@@ -357,22 +473,36 @@ export class SaveStore {
     const latest = this.read();
     if (!latest) return null;
     if (latest.data) this.merge(latest.data);
-    else if (this.base.campaign.revision !== 0) return null;
+    else if (this.base.campaign.revision !== 0 || this.base.arcade.revision !== 0) return null;
     // Snapshot *after* merging: a failed purchase must not resurrect this tab's old balance.
     const snapshot = structuredClone(this.data);
     let result: T | null;
     try {
       result = fn ? fn(this.data) : null;
       if (result instanceof Promise) throw new Error('Transactions must be synchronous');
+      if (fn && JSON.stringify(this.data.arcade) !== JSON.stringify(snapshot.arcade)) {
+        this.data.arcade.revision = snapshot.arcade.revision + 1;
+        if (!Number.isSafeInteger(this.data.arcade.revision)) throw new Error('Arcade revision exhausted');
+      }
       const text = JSON.stringify(this.data);
       if (!fn || text !== JSON.stringify(snapshot)) {
         const base = structuredClone(this.data);
         this.storage.setItem(KEY, text);
         if (this.storage.getItem(KEY) !== text) throw new Error('Save was not persisted');
         this.base = base;
+        // Mirror only after the primary commit succeeds. Never restore money or open runs from this key.
+        if (base.arcade.revision > 0) {
+          try {
+            this.storage.setItem(ARCADE_KEY, JSON.stringify({ arcade: base.arcade, campaignRevision: base.campaign.revision }));
+          } catch {
+            // Under quota pressure the regular primary and backup still take precedence.
+          }
+        }
         // Rotate only a complete, validated copy. A bad backup is repaired after the primary succeeds.
         try {
-          if (latest.previous) this.storage.setItem(BACKUP_KEY, latest.previous);
+          // A backup must not refund a spent Daily attempt or re-open an accepted ticket.
+          if (JSON.stringify(snapshot.arcade.tickets) !== JSON.stringify(base.arcade.tickets)) this.storage.setItem(BACKUP_KEY, text);
+          else if (latest.previous) this.storage.setItem(BACKUP_KEY, latest.previous);
           else if (!latest.goodBackup) this.storage.setItem(BACKUP_KEY, text);
         } catch {
           // Failure to rotate does not undo an accepted primary.
@@ -423,6 +553,8 @@ export class SaveStore {
     }
     data.campaign = structuredClone(latest.campaign);
     base.campaign = structuredClone(latest.campaign);
+    data.arcade = structuredClone(latest.arcade);
+    base.arcade = structuredClone(latest.arcade);
   }
 
   /** A failed read is not an empty store: never overwrite an unreadable save from stale memory. */
@@ -431,8 +563,31 @@ export class SaveStore {
       const text = this.storage?.getItem(KEY) ?? null;
       const backup = decode(this.storage?.getItem(BACKUP_KEY) ?? null);
       const primary = decode(text, backup?.data);
+      const data = primary?.data ?? backup?.data ?? null;
+      if (data) {
+        const mirror = this.storage?.getItem(ARCADE_KEY);
+        if (mirror) {
+          try {
+            const saved: unknown = JSON.parse(mirror);
+            if (object(saved) && object(saved.arcade) && Number.isSafeInteger(saved.campaignRevision)) {
+              const board = arcade(saved.arcade);
+              if (board.revision > data.arcade.revision && JSON.stringify(board) === JSON.stringify(saved.arcade)) {
+                // A restored campaign may still own a ticket whose feats were already recorded.
+                if (Number(saved.campaignRevision) > data.campaign.revision) board.feats = data.arcade.feats;
+                else if (saved.campaignRevision !== data.campaign.revision) {
+                  board.feats.frugalNext = '';
+                  board.feats.unhurtNext = '';
+                }
+                data.arcade = board;
+              }
+            }
+          } catch {
+            // A malformed mirror is never a reason to reject an otherwise valid campaign.
+          }
+        }
+      }
       return {
-        data: primary?.data ?? backup?.data ?? null,
+        data,
         previous: primary?.complete ? text : null,
         goodBackup: !!backup?.complete,
       };

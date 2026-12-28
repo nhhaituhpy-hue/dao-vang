@@ -1,4 +1,8 @@
 import type { Quality } from './settings';
+import type { SoloConfig } from '../modes/solo';
+
+export type SoloRequest = Exclude<SoloConfig, { mode: 'daily' }> | { mode: 'daily' };
+export type VersusConfig = { wins: 1 | 2 | 3; interference: boolean };
 import type { ShopContext } from '../scenes/ShopScene';
 
 /**
@@ -8,6 +12,9 @@ import type { ShopContext } from '../scenes/ShopScene';
 export interface SceneRouter {
   boot(): Promise<void>;
   menu(): Promise<void>;
+  modes(): Promise<void>;
+  solo(config: SoloRequest): Promise<void>;
+  versus(config: VersusConfig): Promise<void>;
   game(levelId?: string): Promise<void>;
   /** World cards of the campaign. */
   worlds(): Promise<void>;

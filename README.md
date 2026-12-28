@@ -2,7 +2,7 @@
 
 Game đào vàng cổ điển chơi trên trình duyệt: **TypeScript · PixiJS v8 · Vite**. Màn hình ngang 16:9, chạm hoặc bàn phím, đồ họa vector cartoon raster theo độ phân giải thật của màn hình (sắc nét ở 4K), âm thanh gốc.
 
-**56 màn chính thức · 8 thế giới · 168 sao · 16 món cửa hàng**. Chọn **Chiến dịch → Đồng Xanh → màn → Chơi**, hoặc ghé cửa hàng trước khi xuống mỏ. Thắng đủ 7 màn của mỗi thế giới để mở thế giới kế tiếp. Nút **Chơi** trên menu vẫn vào nhanh 1-1.
+**6 chế độ · 56 màn chiến dịch · 8 thế giới · 168 sao · 16 món cửa hàng · 20 thành tựu**. Mở **Chế độ chơi** (`M`) để chơi một mình, đấu cùng thiết bị hoặc xem bảng xếp hạng cục bộ. Chọn **Chiến dịch → Đồng Xanh → màn → Chơi**, hoặc ghé cửa hàng trước khi xuống mỏ. Thắng đủ 7 màn của mỗi thế giới để mở thế giới kế tiếp. Nút **Chơi** trên menu vẫn vào nhanh 1-1.
 
 Báo cáo 56.000 lượt mô phỏng: [Đồng Xanh](docs/BALANCE.md) · [Sa Mạc](docs/BALANCE-DESERT.md) · [Hang Băng](docs/BALANCE-ICE.md) · [Rừng Sâu](docs/BALANCE-JUNGLE.md) · [Đáy Biển](docs/BALANCE-OCEAN.md) · [Núi Lửa](docs/BALANCE-VOLCANO.md) · [Đền Cổ](docs/BALANCE-TEMPLE.md) · [Không Gian](docs/BALANCE-SPACE.md).
 
@@ -60,6 +60,9 @@ Dùng Node.js 24 và trình duyệt hiện đại. Mở qua **localhost hoặc H
 | Thao tác | Cảm ứng / chuột | Bàn phím |
 |---|---|---|
 | Chiến dịch | Nút Chiến dịch ở menu | `C` |
+| Chọn chế độ, xem thành tựu và bảng điểm | Chế độ chơi → chọn thẻ hoặc nút phía dưới | `M` từ menu, `←` / `→`, `Enter`, `Esc` |
+| Đấu Đôi | Chạm nửa trái / phải; hai người có thể thả cùng lúc | `A` / `↓` |
+| Vật phẩm Đấu Đôi | Năm nút của mỗi người | P1: `1`–`5`; P2: `6`–`0` |
 | Thế giới, màn | Chọn thẻ / số màn, rồi Chơi | `←` / `→`, `Enter` |
 | Cửa hàng | Chọn món, Mua, mũi tên trang, Bỏ qua | `O` vào / chơi tiếp, `←` / `→` chọn, `PgUp` / `PgDn` đổi trang, `Enter` mua |
 | Hết mạng | Tiếp tục, Cửa hàng, Hành trình mới | `Enter`, `O`, `J` |
@@ -79,6 +82,7 @@ npm run e2e        # kiểm thử đầu-cuối trên bản build (Playwright + 
 npm run balance    # 56 màn × 4 nhóm × 250 lượt
 npm run balance -- space # chỉ Không Gian; thay space bằng meadow, desert, ice, jungle, ocean, volcano hoặc temple
 npm run journeys   # 2 nhóm × 250 hành trình liên tiếp từ ví ban đầu
+npm run daily      # kiểm chứng Thử Thách Ngày từ 01/01/2026 đến hết 31/12/2035
 npm run check      # typecheck + unit + build
 npm run build      # typecheck rồi đóng gói vào dist/
 npm run preview    # xem bản build ở http://localhost:4173
@@ -87,6 +91,34 @@ npm run preview    # xem bản build ở http://localhost:4173
 `npm run e2e` tự build và mở `vite preview`; cần Chrome cài sẵn (kênh `chrome` của Playwright).
 
 **Công cụ chẩn đoán** chỉ bật khi thêm `?debug=1` vào địa chỉ (`http://localhost:5173/?debug=1`): lớp FPS ở góc dưới và `window.__game` với các hàm `start(levelId)`, `press()`, `dynamite()`, `setTime(s)`, `state()`, `setQuality(q)`. Lượt chơi bình thường không có các hàm này. `window.__dao` (luôn có, chỉ đọc) cho biết game đã tải và đang ở scene nào, dùng cho smoke test.
+
+## Sáu chế độ chơi
+
+![Chọn chế độ](docs/media/modes.jpg)
+
+**Kinh Điển** mở bản đồ chiến dịch bên dưới. Nút đổi luật bên trái **Chiến dịch** ở menu chuyển giữa luật hiện đại mặc định và luật cổ điển (tắt combo, tắt quay chậm khi bắt món lớn). Tùy chọn này không thay đổi tiền, tốc độ kéo, mốc sao hay điểm Đua Thời Gian. Chiến dịch giữ 5 mạng như bản đã phát hành để tương thích tiến trình cũ.
+
+**Năm chế độ còn lại** không vay tiền, dùng mạng, nhận đồ hay mở khóa màn của chiến dịch. Có thể chơi kể cả khi chiến dịch đã hết mạng. Chọn tạm dừng để trở về màn chọn chế độ. Các con số ngoài luật V2.0 như thời lượng hiệp thường, điểm thưởng chuỗi và thời gian hồi là thông số thiết kế có thể cân chỉnh sau khi chơi thử.
+
+| Chế độ | Cách chơi |
+|---|---|
+| [Đấu Đôi](docs/media/versus.jpg) | Hai người chung thiết bị, chung mỏ. Chọn thắng 1 hiệp, thắng 2/3 hoặc 3/5. Mỗi hiệp 60 giây, hòa thì thêm 15 giây cho tới khi phân thắng bại. Hai càng có thể đi xuyên nhau; chạm vật trước được giữ, chạm chính xác cùng lúc thì luân phiên ưu tiên sau lần đầu chọn ngẫu nhiên. Chỉ tính điểm khi đã kéo về. |
+| [Đua Thời Gian](docs/media/time-attack.jpg) | 180 giây, lấy sen cộng 4 giây. Đủ 2.000 điểm ở mỏ đầu sẽ đổi bố cục, hạn mức tăng 250 mỗi mỏ đến 3.500. Giữ tổng điểm, combo và thời gian còn lại. Combo 2/3/4/5/7/10 tăng hệ số điểm tương ứng ×1,1 / 1,2 / 1,3 / 1,5 / 1,75 / 2. |
+| [Giải Đố](docs/media/puzzle.jpg) | Năm bố cục cố định không tính giờ. Kiếm 1.500$ trong 3 lượt; lấy 4 kim cương trong 5 lượt; kiếm 1.500$ không chạm đá trong 4 lượt; kích TNT rồi lấy kim cương trong 2 lượt; hoặc lấy vương miện trong 1 lượt. [Kết quả](docs/media/puzzle-result.jpg) lưu số lượt ít nhất khi qua câu đố. |
+| [Thử Thách Ngày](docs/media/daily.jpg) | 60 giây, chỉ tiêu 2.400$, cùng ngày cùng bố cục và quà. Tối đa 3 lần bắt đầu theo giờ Việt Nam (UTC+7). Thoát hoặc tải lại không hoàn lượt, chơi lại dùng vé mới. Qua nửa đêm, điểm lượt cũ không được ghi. Thắng ngày thứ hai liên tiếp cộng 100 điểm, ngày thứ ba cộng 200… Giữ điểm tốt nhất từng ngày, không cộng dồn thưởng khi chơi lại. |
+| [Thư Giãn](docs/media/zen.jpg) | Chọn một trong tám môi trường, bật/tắt TNT hoặc thủy lôi. Không đếm giờ, không thua, không dâng dung nham, nhạc nền nhỏ hơn. Hết kho báu thì mỏ tự bổ sung. Không ghi vào bảng điểm hay thành tựu. |
+
+**Đấu Đôi có gây nhiễu**: theo thứ tự phím, sương mù che vùng ngắm 4 giây, dầu trơn tăng tốc đung đưa ×1,65 trong 5 giây, đá nặng giảm một nửa sức kéo trong 5 giây, lò xo đổi nhịp trong 5 giây và khiên chặn một lần. Mỗi người chờ 8 giây giữa hai lần dùng; không cộng dồn hiệu ứng xấu hay tích nhiều khiên. Chọn đấu công bằng để tắt toàn bộ vật phẩm đối kháng.
+
+### Thành tựu và bảng xếp hạng
+
+| 20 thành tựu | Bảng điểm cục bộ |
+|---|---|
+| ![Thành tựu](docs/media/achievements.jpg) | ![Bảng điểm](docs/media/scores.jpg) |
+
+- Từ **Chế độ chơi**, chọn **Thành tựu** hoặc **Bảng xếp hạng**, dùng hai mũi tên để lật trang. Bảng điểm gồm Top 10 Đua Thời Gian, điểm cao nhất trong 10 ngày có kết quả gần nhất, số lượt ít nhất mỗi câu đố và số trận thắng của từng bên Đấu Đôi. Ảnh trên dùng dữ liệu kiểm thử.
+- Thành tựu theo dõi những mốc như thu đủ 168 sao, chuỗi 7 ngày, thắng bằng lần kéo quá giờ hoặc vượt một thế giới không mất mạng. Hai mốc không mua đồ / không mất mạng yêu cầu theo dõi từ màn 1 đến màn 7 của một thế giới theo thứ tự. Có thể chơi lại để đạt. Doanh thu thành tựu tính tiền đào của các lượt chiến dịch đã kết thúc, kể cả thua hoặc chơi lại; khác với số tiền được cộng vào ví.
+- Bản lưu cũ được giữ. Chỉ trao hồi tố những mốc có bằng chứng từ màn đã thắng và sao; không tự suy diễn các lần dùng thuốc nổ hay số kim cương đã nhặt. Dữ liệu mới ở `arcade` trong bản lưu v2, có bản sao riêng `dao-vang.arcade.v1` phòng tab phiên bản cũ ghi đè. Bảng điểm chỉ có trên trình duyệt hiện tại, không có tài khoản, đồng bộ trực tuyến hay chống chỉnh đồng hồ.
 
 ## Chiến dịch, ví và mạng
 
@@ -259,6 +291,7 @@ Mỗi màn sinh bố cục **xác định theo seed** (cùng seed → cùng bố
 src/
   campaign/      rules.ts (luật thuần) · Campaign.ts (giao dịch và phục hồi lượt)
   config/        shop.ts (giá, giới hạn) · tuning.ts (hằng số cảm giác) · items.ts (38 loại vật) · levels.ts (màn)
+  modes/         solo.ts (bốn chế độ đơn) · versus.ts (hai càng) · records.ts (lượt ngày, điểm và thành tựu)
   gameplay/      thuần TypeScript, không PixiJS, không DOM
                  rng.ts · geometry.ts · generate.ts (sinh + kiểm định màn) · level.ts (LevelSim)
   core/          Game.ts (vòng lặp, scene, overlay, màn che) · Scene · Overlay · router
@@ -296,6 +329,10 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 - `npm run balance`: mỗi màn có 4 nhóm × 250 chuỗi bấm khác nhau trong từng nhóm. Tám báo cáo ở đầu trang có đủ 224 nhóm. Bot có ngắm, không mua đồ đạt ba sao ít nhất một lần ở từng màn. Đây là kết quả mô phỏng, không phải khảo sát người chơi.
 - Lưu cục bộ theo trình duyệt, không có máy chủ đồng bộ. Bản dự phòng là lần ghi tốt trước đó nên có thể thiếu giao dịch cuối nếu bản chính hỏng. Nếu trình duyệt bị đóng cưỡng bức và mất cả dữ liệu phiên, không bảo đảm phục hồi đồ đang mang. Co giãn giữa chừng không raster lại toàn bộ hình đến khi chuyển màn. Cần người chơi rà mỹ thuật, bản dịch, nghe âm thanh, thử rung Android và máy 4K thật.
 
+### Kiểm tra Thử Thách Ngày
+
+`npm run daily` chạy từ đầu 2026 đến hết 2035 theo ngày Việt Nam. Bot chỉ nhắm vàng và ngọc, kiểm tra hướng càng mỗi 4 bước, thử lại với chu kỳ 2 rồi 1 bước nếu cần. Không thay đổi điểm, đồng hồ hay vị trí vật. Cả 3.652 ngày có seed khác nhau, 3.642 ngày thắng ở lượt đầu, 10 ngày ở lượt thứ hai. Đây là kiểm tra khả năng vượt màn bằng mô phỏng chính xác, không phải ước tính tỷ lệ người chơi thật.
+
 ### Kết quả mô phỏng toàn chiến dịch
 
 | Cách chơi | Số lượt | Thắng | Đạt 3 sao |
@@ -322,7 +359,9 @@ Thêm màn chơi: thêm một `LevelPreset` vào `src/config/levels.ts` (thời 
 
 ## Phạm vi
 
-Chiến dịch có đủ **56/56 màn chính thức** và đại kết thúc. Kinh Điển là một trong sáu chế độ của V2.0. Chưa triển khai năm chế độ còn lại (Đấu Đôi, Đua Thời Gian, Giải Đố, Thử Thách Ngày, Thư Giãn), hệ thống thành tựu hoặc bảng xếp hạng. Tám huy hiệu ở đại kết thúc minh họa từng thế giới. Kho hình và âm thanh dành cho các phần khác vẫn giữ nguyên.
+Có **56/56 màn chính thức**, đại kết thúc, sáu chế độ tính cả Kinh Điển, 20 thành tựu và bảng xếp hạng cục bộ. Không có chế độ đấu trực tuyến. Bộ sưu tập, hệ thống mở khóa trang phục, xuất/nhập bản lưu và cài đặt PWA chưa thuộc phạm vi này.
+
+`npm run e2e -- modes.spec.ts` kiểm tra riêng các chế độ, bao gồm hai tiếp xúc đồng thời trên thiết bị mô phỏng, thử thách ngày giữa hai tab và bản lưu đã hết mạng. Bài kiểm tra dùng dữ liệu thiết lập sẵn, tự ngắm hoặc rút ngắn thời gian chờ ở một số bước; không thay thế thử nghiệm trên máy thật. `CAMPAIGN_SHOTS=1 npm run e2e -- modes.spec.ts` chụp ảnh minh họa (Git Bash).
 
 ## Gói tài nguyên
 
@@ -330,4 +369,4 @@ Chiến dịch có đủ **56/56 màn chính thức** và đại kết thúc. Ki
 
 ## English summary
 
-Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.
+Gold-miner arcade game for the browser built with TypeScript, PixiJS v8 and Vite (landscape 16:9, vector art rasterised per device, 4K-ready). Press M for six modes: Classic, local two-player Versus, Time Attack, Puzzle, Daily Challenge (three attempts per Vietnam day) and Zen. Includes 20 achievements and on-device records. The campaign spans 56 levels across Meadow, Desert, Ice Cave, Deep Jungle, Ocean Floor, Volcano, Ancient Temple and Outer Space. The grand finale tracks up to 168 stars and the sum of level records separately from the wallet. Includes sixteen shop items, lives, versioned local saves, Vietnamese/English UI, unit tests and Playwright checks against the production build. Use HTTPS or localhost with Web Locks. Run `npm ci && npm run dev`; add `?debug=1` for diagnostics. Art and audio come from the hand-off pack in `public/assets/` (see `ASSETS.md`) and must not be modified or replaced.

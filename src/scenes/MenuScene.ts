@@ -31,7 +31,7 @@ const UI_EVENTS = ['ui.hover', 'ui.confirm', 'ui.back', 'ui.open', 'ui.pause', '
 export const MENU_TARGETS: (string | readonly [string, number])[] = [
   ...RIG_TARGETS,
   ...WALLET_TARGETS,
-  sized('ui/button-mint', 530),
+  sized('ui/button-slate', 432), sized('ui/button-mint', 432), sized('ui/button-violet', 432), sized('ui/icon-puzzle', 58),
   sized('ui/icon-map', 60),
   sized('ui/ribbon', 760),
   ...MENU_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)),
@@ -116,8 +116,22 @@ export class MenuScene extends Scene {
 
     const play = new Button(game, { skin: 'honey', width: 600, labelKey: 'menu.play', icon: 'ui/icon-play', iconSize: 64, onPress: () => this.play() });
     play.position.set(960, 706);
-    const campaign = new Button(game, { skin: 'mint', width: 530, labelKey: 'menu.campaign', textSize: 53, icon: 'ui/icon-map', iconSize: 60, onPress: () => void game.scenes.worlds() });
+    const campaign = new Button(game, { skin: 'mint', width: 432, labelKey: 'menu.campaign', textSize: 45, icon: 'ui/icon-map', iconSize: 60, onPress: () => void game.scenes.worlds() });
     campaign.position.set(960, 880);
+    const modes = new Button(game, { skin: 'violet', width: 432, labelKey: 'menu.modes', textSize: 45, icon: 'ui/icon-puzzle', iconSize: 58, onPress: () => void game.scenes.modes() });
+    modes.position.set(1430, 880);
+    const rules = new Button(game, {
+      skin: 'slate', width: 432, textSize: 40,
+      labelKey: game.settings.traditional ? 'menu.traditional' : 'menu.modern',
+      onPress: () => {
+        game.save.update((data) => { data.settings.traditional = !data.settings.traditional; });
+        rules.setCaptionKey(game.settings.traditional ? 'menu.traditional' : 'menu.modern');
+        game.toast(t(game.settings.traditional ? 'menu.noCombo' : 'menu.combo'));
+      },
+    });
+    rules.position.set(490, 880);
+    this.unsub.push(game.save.changed.on('change', () => rules.setCaptionKey(game.settings.traditional ? 'menu.traditional' : 'menu.modern')));
+    this.addChild(rules, modes);
     this.wallet = new WalletBadge(game);
     this.record = makeText(game, '', { size: 26, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 4 });
     this.record.anchor.set(0.5);
@@ -189,6 +203,10 @@ export class MenuScene extends Scene {
   override action(kind: ActionKind): boolean {
     if (kind === 'drop' || kind === 'confirm') {
       this.play();
+      return true;
+    }
+    if (kind === 'magnet') {
+      void this.game.scenes.modes();
       return true;
     }
     if (kind === 'campaign') {

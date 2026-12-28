@@ -3,7 +3,8 @@ import type { Game } from '../core/Game';
 import { levelCode, type LevelPreset } from '../config/levels';
 import { ECONOMY, PASSIVE_ITEMS, type PassiveItemId } from '../config/shop';
 import type { ActiveUse, LevelSim } from '../gameplay/level';
-import { formatMoney, formatTime, t } from '../core/i18n';
+import { formatMoney, formatTime, getLang, t } from '../core/i18n';
+import type { SoloRun } from '../modes/solo';
 import { Tasks, damp, ease } from '../core/tasks';
 import { ProgressBar } from '../ui/ProgressBar';
 import { Button } from '../ui/Button';
@@ -73,6 +74,7 @@ export class Hud extends Container {
   private readonly target: Text;
   private readonly bar: ProgressBar;
   private readonly timer: Text;
+  private readonly goal?: Text;
   private readonly slowTimer: Text;
   private readonly trapCount?: Text;
   private readonly dynamite: Button;
@@ -95,6 +97,7 @@ export class Hud extends Container {
     preset: LevelPreset,
     handlers: HudHandlers,
     gear: HudGear,
+    private readonly solo?: SoloRun,
   ) {
     super();
     this.handlers = handlers;
@@ -113,7 +116,7 @@ export class Hud extends Container {
     this.target.position.set(260, 83);
     this.bar = new ProgressBar(game, BAR_WIDTH);
     this.bar.position.set(238, 121);
-    for (let i = 0; i < ECONOMY.maxLives; i++) {
+    for (let i = 0; !solo && i < ECONOMY.maxLives; i++) {
       const heart = icon(game, 'ui/heart', 60);
       heart.position.set(104 + i * 60, 208);
       this.hearts.push(heart);
@@ -166,7 +169,7 @@ export class Hud extends Container {
       effectNodes.push(effect);
     }
 
-    if (preset.world === 'temple') {
+    if (preset.counts.spikes) {
       const badge = icon(game, 'items/spikes', 62);
       badge.position.set(484, 202);
       this.trapCount = makeText(game, '', { size: 32, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 6 });
@@ -187,7 +190,21 @@ export class Hud extends Container {
 
     this.addChild(left, this.coin, this.money, this.target, this.bar, ...this.hearts, right, clockIcon, this.timer, this.slowTimer, levelTag, pause, this.dynamite, this.dynamiteCount, ...itemNodes, ...effectNodes, this.reachedBanner);
 
-    if (!game.input.coarse) {
+    if (solo) {
+      this.goal = makeText(game, '', { size: 31, color: COLORS.goldLight, stroke: COLORS.ink, strokeWidth: 6 });
+      this.goal.anchor.set(0, 0.5);
+      this.goal.position.set(46, 203);
+      this.addChild(this.goal);
+      levelTag.visible = false;
+      this.timer.position.set(1538, 89);
+      if (solo.config.mode === 'zen' || solo.config.mode === 'puzzle') {
+        clockIcon.visible = false;
+        this.timer.anchor.set(0.5);
+        this.timer.position.set(1603, 89);
+        this.bar.visible = this.target.visible = false;
+        this.money.y = 89;
+      }
+    } else if (!game.input.coarse) {
       const hint = makeLabel(game, 'hint.keys', { size: 24, color: COLORS.cream, alpha: 0.85, align: 'right', stroke: COLORS.ink, strokeWidth: 4 });
       hint.anchor.set(1, 1);
       hint.position.set(1884, 1062);
@@ -215,25 +232,35 @@ export class Hud extends Container {
     this.clock += dt;
     this.bar.update(dt);
 
-    this.shown = damp(this.shown, sim.money, 14, dt);
-    if (Math.abs(this.shown - sim.money) < 0.6) this.shown = sim.money;
+    const solo = this.solo;
+    const amount = solo?.score ?? sim.money;
+    if (this.goal && solo) {
+      this.goal.text = solo.goal(getLang());
+      this.goal.scale.set(1);
+      const width = this.trapCount ? 390 : 660;
+      if (this.goal.width > width) this.goal.scale.set(width / this.goal.width);
+      this.dynamite.visible = this.dynamiteCount.visible = sim.dynamites > 0;
+    }
+    this.shown = damp(this.shown, amount, 14, dt);
+    if (Math.abs(this.shown - amount) < 0.6) this.shown = amount;
     this.money.text = formatMoney(this.shown);
-    this.target.text = `/ ${formatMoney(sim.preset.target)}`;
+    this.target.text = solo?.config.mode === 'time-attack' ? t('modes.stage', { n: solo.stage }) : `/ ${formatMoney(sim.preset.target)}`;
     this.money.scale.set(1);
     const fit = Math.min(1, (251 - this.target.width) / Math.max(1, this.money.width));
     this.money.scale.set(fit);
     this.target.x = this.money.x + this.money.width + 12;
-    this.bar.set(sim.money / sim.preset.target);
+    if (this.bar.visible) this.bar.set(sim.money / Math.max(1, sim.preset.target));
 
     if (this.trapCount) {
       const armed = sim.armedTraps;
       this.trapCount.text = t('trap.count', { n: armed });
       this.trapCount.style.fill = armed ? COLORS.cream : COLORS.green;
     }
-    this.timer.text = formatTime(sim.timeLeft);
+    const untimed = solo?.config.mode === 'zen' || solo?.config.mode === 'puzzle';
+    this.timer.text = untimed ? t(`modes.${solo.config.mode}`) : formatTime(sim.timeLeft);
     this.slowTimer.visible = sim.slowLeft > 0 && !sim.result;
     if (this.slowTimer.visible) this.slowTimer.text = t('fx.slowAim', { n: Math.ceil(sim.slowLeft) });
-    const urgent = sim.timeLeft <= 10 && !sim.result;
+    const urgent = !untimed && sim.timeLeft <= 10 && !sim.result;
     const seconds = Math.max(0, Math.ceil(sim.timeLeft));
     this.timerPop = Math.max(0, this.timerPop - dt * 3);
     if (urgent) {
@@ -295,7 +322,7 @@ export class Hud extends Container {
       this.coin.scale.set(this.coinScale * (1 + 0.35 * Math.sin(this.coinPop * Math.PI)));
     }
 
-    if (!this.reached && sim.money >= sim.preset.target && !sim.result) {
+    if ((!solo || solo.config.mode === 'daily') && !this.reached && sim.money >= sim.preset.target && !sim.result) {
       this.reached = true;
       this.bar.pulse();
       this.showReached();

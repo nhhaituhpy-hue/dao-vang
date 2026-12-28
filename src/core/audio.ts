@@ -133,7 +133,7 @@ export class AudioEngine {
   }
 
   /** Crossfade to a music loop, or stop with `null`. */
-  playMusic(id: string | null, fade = 0.8): void {
+  playMusic(id: string | null, fade = 0.8, volume = 1): void {
     const ctx = this.ensure();
     if (!ctx || !this.musicBus) return;
     const request = ++this.musicRequest;
@@ -145,7 +145,7 @@ export class AudioEngine {
     if (!id) return;
     void this.buffer(id).then((buffer) => {
       if (!buffer || request !== this.musicRequest || !this.ctx || !this.musicBus) return;
-      const voice = this.startLoop(id, buffer, this.musicBus);
+      const voice = this.startLoop(id, buffer, this.musicBus, fade, volume);
       if (voice) this.music = voice;
     });
   }

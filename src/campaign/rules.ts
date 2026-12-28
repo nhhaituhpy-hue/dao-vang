@@ -132,13 +132,21 @@ export type BeginResult =
  */
 export function beginRun(data: SaveData, levelId: string, id = transactionId(data, 'begin')): BeginResult {
   const blocked = canPlay(data, levelId);
-  if (blocked || id !== transactionId(data, 'begin')) return { ok: false, reason: blocked ?? 'locked' };
-  if (findLevel(levelId)?.hidden) {
+  const level = findLevel(levelId);
+  if (!level || blocked || id !== transactionId(data, 'begin')) return { ok: false, reason: blocked ?? 'locked' };
+  if (level.hidden) {
     const ticket = { runId: '', levelId, launched: false, carried: { ...EMPTY_CARRIED } };
     return { ok: true, ticket, loadout: { passives: [], dynamites: 0, bomb: 0, magnet: 0, hourglass: 0, slowdown: 0 } };
   }
   const inventory: Record<string, number> = {};
   const bag = data.campaign.inventory;
+  // Only an observed start at level one can qualify a world (including replays).
+  // Repeating level one in the same world doesn't erase other qualifying wins.
+  const feats = data.arcade.feats;
+  if (level.index === 1) {
+    if (!feats.frugal && findLevel(feats.frugalNext)?.world !== level.world) feats.frugalNext = levelId;
+    if (!feats.unhurt && findLevel(feats.unhurtNext)?.world !== level.world) feats.unhurtNext = levelId;
+  }
   const passives = PASSIVE_ITEMS.filter((id) => (bag[id] ?? 0) > 0);
   const carried: Carried = { ...EMPTY_CARRIED };
   for (const item of ACTIVE_ITEMS) {
@@ -163,6 +171,49 @@ export interface RunOutcome {
   stars: number;
   /** Active items still unused when the level ended. */
   left: Carried;
+  feats?: { diamonds: number; giants: number; blasts: number; noMiss: boolean; lastSecond: boolean; rare: boolean };
+}
+
+/** Session checkpoints are untrusted. Ignore a bad report without discarding the actual result. */
+export function runFeats(raw: unknown): RunOutcome['feats'] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const { diamonds, giants, blasts, noMiss, lastSecond, rare } = raw as NonNullable<RunOutcome['feats']>;
+  if (![diamonds, giants, blasts].every((value) => Number.isSafeInteger(value) && value >= 0) ||
+    typeof noMiss !== 'boolean' || typeof lastSecond !== 'boolean' || typeof rare !== 'boolean') return undefined;
+  return { diamonds, giants, blasts, noMiss, lastSecond, rare };
+}
+
+function recordFeats(data: SaveData, level: LevelPreset, outcome: RunOutcome, dynamite: number): void {
+  const f = data.arcade.feats;
+  const win = outcome.result === 'win';
+  // Gross haul from completed runs (including losses and replays), not purchases or wallet credit.
+  if (outcome.money <= 99_999_999) f.revenue = Math.min(1_000_000, f.revenue + Math.round(outcome.money));
+  if (win) {
+    const next = nextLevel(level.id);
+    if (f.frugalNext === level.id) {
+      f.frugalNext = next?.id ?? '';
+      f.frugal ||= !next;
+    }
+    if (f.unhurtNext === level.id) {
+      f.unhurtNext = next?.id ?? '';
+      f.unhurt ||= !next;
+    }
+  } else {
+    f.unhurtNext = '';
+  }
+  const report = runFeats(outcome.feats);
+  if (!report) return;
+  const c = level.counts;
+  const bags = c['mystery-bag'] ?? 0;
+  if (report.diamonds > (c.diamond ?? 0) + (c['diamond-pink'] ?? 0) + (c['diamond-black'] ?? 0) ||
+    report.giants > (c['gold-giant'] ?? 0) || report.blasts > (level.dynamites ?? 0) + dynamite + bags ||
+    (report.rare && !bags)) return;
+  f.diamonds = Math.min(100, f.diamonds + report.diamonds);
+  f.giants = Math.min(50, f.giants + report.giants);
+  f.blasts = Math.min(50, f.blasts + report.blasts);
+  f.noMiss ||= win && report.noMiss;
+  f.lastSecond ||= win && report.lastSecond;
+  f.rare ||= report.rare;
 }
 
 export interface Abandon {
@@ -233,10 +284,14 @@ export function settleRun(data: SaveData, ticket: RunTicket, outcome: RunOutcome
   putBack(data, run.inventory, outcome.left);
   const livesBefore = campaign.lives;
   if ('abandon' in outcome) {
-    if (ticket.launched) campaign.lives = Math.max(0, campaign.lives - 1);
+    if (ticket.launched) {
+      campaign.lives = Math.max(0, campaign.lives - 1);
+      data.arcade.feats.unhurtNext = '';
+    }
     return { kind: 'abandon', livesBefore, livesAfter: campaign.lives };
   }
 
+  recordFeats(data, level, outcome, run.inventory.dynamite ?? 0);
   const record = data.levels[ticket.levelId] ?? (data.levels[ticket.levelId] = { bestMoney: 0, bestStars: 0, plays: 0, wins: 0, rewarded: 0 });
   const wasCleared = record.wins > 0;
   const newBest = outcome.money > record.bestMoney;
@@ -298,6 +353,7 @@ export function buyItem(data: SaveData, itemId: string, runOpen = false, id = tr
   const walletBefore = campaign.wallet;
   campaign.wallet -= def.price;
   campaign.inventory[itemId] = count + 1;
+  data.arcade.feats.frugalNext = '';
   return { ok: true, item: def, walletBefore, walletAfter: campaign.wallet, held: count + 1 };
 }
 
@@ -331,6 +387,8 @@ export function startNewJourney(data: SaveData, id = transactionId(data, 'reset'
     campaign.inventory = {};
     campaign.runs = {};
     campaign.journeys++;
+    data.arcade.feats.frugalNext = '';
+    data.arcade.feats.unhurtNext = '';
   }
   return { wallet: campaign.wallet, lives: campaign.lives, journeys: campaign.journeys };
 }
