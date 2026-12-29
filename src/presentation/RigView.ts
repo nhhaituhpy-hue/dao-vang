@@ -93,6 +93,7 @@ export class RigView extends Container {
    * @param openTarget 0 = jaws open, 1 = closed
    */
   update(angleDeg: number, len: number, openTarget: number, dt: number): void {
+    const safeDt = Math.min(Math.max(dt, 0), 0.1);
     const rad = angleDeg * DEG;
     const d = len - this.prevLen;
     this.prevLen = len;
@@ -104,18 +105,25 @@ export class RigView extends Container {
     this.rope.tilePosition.y = this.scroll;
 
     // Under-damped spring for a little life in the hinge.
-    this.wobbleV += (-this.wobble * 180 - this.wobbleV * 10) * dt;
-    this.wobble += this.wobbleV * dt;
+    let rem = safeDt;
+    while (rem > 1e-6) {
+      const step = Math.min(rem, 1 / 60);
+      this.wobbleV += (-this.wobble * 180 - this.wobbleV * 10) * step;
+      this.wobble += this.wobbleV * step;
+      rem -= step;
+    }
+    this.wobble = Math.max(-1.2, Math.min(1.2, this.wobble));
+    this.wobbleV = Math.max(-25, Math.min(25, this.wobbleV));
     this.claw.position.set(PIVOT.x + Math.cos(rad) * len, PIVOT.y + Math.sin(rad) * len);
     this.claw.rotation = this.rope.rotation + this.wobble;
 
     // Jaws close in 80 ms (the grab) and reopen in 120 ms, through three keyframes.
-    this.open += Math.max(-dt / 0.12, Math.min(dt / 0.08, openTarget - this.open));
+    this.open += Math.max(-safeDt / 0.12, Math.min(safeDt / 0.08, openTarget - this.open));
     const frame = this.open < 0.34 ? 0 : this.open < 0.67 ? 1 : 2;
     this.claw.texture = this.clawFrames[frame] ?? (this.clawFrames[0] as Texture);
 
     if (this.biteT >= 0) {
-      this.biteT += dt / 0.14;
+      this.biteT += safeDt / 0.14;
       const k = Math.sin(Math.min(1, this.biteT) * Math.PI);
       this.claw.scale.set(this.clawScale * (1 + 0.12 * k), this.clawScale * (1 - 0.1 * k));
       if (this.biteT >= 1) {

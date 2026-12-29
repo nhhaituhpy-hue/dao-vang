@@ -92,10 +92,12 @@ export class FinaleOverlay extends Overlay {
     });
     if (!game.settings.reducedMotion) {
       const colors = [0xfddb56, 0x86efca, 0xc7b4ff, 0xff9880];
+      const left = game.screen.left;
+      const width = Math.max(1920, game.screen.width);
       for (let i = 0; i < 60 * game.effects.particles; i++) {
         const piece = art('fx/confetti', 0, -50, 16 + i % 5 * 3);
         piece.tint = colors[i % colors.length];
-        piece.x = (i * 613) % 1920;
+        piece.x = left + ((i * 613) % width);
         this.confetti.push(piece);
       }
     }
@@ -107,9 +109,10 @@ export class FinaleOverlay extends Overlay {
     super.tick(dt);
     this.elapsed += dt;
     if (this.elapsed > 5 && this.confetti.length === 0) return;
+    const fall = Math.max(1140, this.game.screen.bottom + 60);
     this.confetti.forEach((piece, i) => {
       const progress = Math.max(0, (this.elapsed - i % 9 * 0.12) / (2.4 + i % 7 * 0.2));
-      piece.y = -40 + 1140 * progress;
+      piece.y = -40 + fall * progress;
       piece.rotation = i + progress * 9;
       piece.alpha = Math.max(0, 0.84 - progress * 0.84);
     });

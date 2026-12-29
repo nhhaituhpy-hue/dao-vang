@@ -241,15 +241,20 @@ test.describe('the hidden demo level', () => {
         const bx = bag.x - 960, by = bag.y - 232;
         const dist = Math.hypot(bx, by);
         const dx = bx / dist, dy = by / dist;
+        let closestKind: string | null = null;
+        let closestAlong = Infinity;
         for (const item of sim.items) {
           if (item.uid === bag.uid || sim.gone.has(item.uid)) continue;
           const ox = item.x - 960, oy = item.y - 232;
           const along = ox * dx + oy * dy;
           const aside = ox * ox + oy * oy - along * along;
           const reach = item.r + 20;
-          if (along > 0 && along < dist && aside <= reach * reach) return item.kind;
+          if (along > 0 && along < dist && aside <= reach * reach && along < closestAlong) {
+            closestAlong = along;
+            closestKind = item.kind;
+          }
         }
-        return null;
+        return closestKind;
       });
       if (!blocker) break;
       if (await aimAt(page, [blocker], { budgetMs: 25_000 })) {
@@ -316,6 +321,44 @@ test.describe('window shapes', () => {
     await waitOverlay(page, null);
     await waitState(page, (s) => num(s.timeLeft) < frozen - 0.2);
     expect(await sceneName(page)).toBe('game');
+    expect(problems()).toEqual([]);
+  });
+
+  test('fills ultrawide 19:6 and taller 3:2 viewports without letterbox clipping or distortion', async ({ page }) => {
+    const problems = watch(page);
+    await boot(page);
+    await waitScene(page, 'menu');
+
+    for (const [width, height] of [
+      [1900, 600],
+      [1133, 744],
+    ] as const) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(async () => (await canvasSize(page)).width).toBe(width);
+      const clipPath = await page.evaluate(() => getComputedStyle(document.querySelector('#app canvas')!).clipPath);
+      expect(clipPath).toBe('none');
+      const info = await page.evaluate(() => ({
+        view: window.__game!.game.view,
+        screen: (window.__game!.game as unknown as { screen: { left: number; right: number; top: number; bottom: number; width: number; height: number } }).screen,
+      }));
+      const scale = Math.min(width / 1920, height / 1080);
+      expect(info.view.scale).toBeCloseTo(scale, 4);
+      expect(info.view.x).toBeCloseTo((width - 1920 * scale) / 2, 3);
+      expect(info.view.y).toBeCloseTo((height - 1080 * scale) / 2, 3);
+      expect(info.screen.left).toBeCloseTo(-info.view.x / scale, 2);
+      expect(info.screen.right).toBeCloseTo(1920 + info.view.x / scale, 2);
+      expect(info.screen.top).toBeCloseTo(-info.view.y / scale, 2);
+      expect(info.screen.bottom).toBeCloseTo(1080 + info.view.y / scale, 2);
+    }
+
+    // Back to 19:6, enter gameplay and tap on the extended left wing (outside 0..1920).
+    await page.setViewportSize({ width: 1900, height: 600 });
+    await expect.poll(async () => (await canvasSize(page)).width).toBe(1900);
+    await page.keyboard.press('Enter');
+    await waitScene(page, 'game');
+    await waitState(page, (s) => s.phase === 'play' && s.state === 'swing');
+    await page.mouse.click(60, 300);
+    await waitState(page, (s) => num(s.grabs) === 1);
     expect(problems()).toEqual([]);
   });
 });

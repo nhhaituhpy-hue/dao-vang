@@ -30,7 +30,7 @@ export type SceneFactory = () => Scene;
 /**
  * Owns the PixiJS application and the game loop.
  *
- * - The world is designed in a 1920x1080 space and letter-boxed ("FIT") into any window.
+ * - The gameplay safe frame is 1920x1080 ("FIT") with full-bleed background extensions for any landscape ratio.
  * - Simulation runs at a fixed 1/60 s step; rendering interpolates, so speed never depends on FPS.
  * - Scenes are swapped behind a curtain; overlays (pause, results) sit above the scene.
  */
@@ -68,6 +68,10 @@ export class Game {
   effects: TierEffects;
   /** Stage scale and offset inside the window, in CSS pixels. */
   readonly view = { scale: 1, x: 0, y: 0 };
+  /** Visible viewport bounds in design units (extends past 0..1920 or 0..1080 on wider/taller screens). */
+  readonly screen: { left: number; right: number; top: number; bottom: number; width: number; height: number } = {
+    left: 0, right: DESIGN.width, top: 0, bottom: DESIGN.height, width: DESIGN.width, height: DESIGN.height,
+  };
   /** Device pixels per design unit: renderer resolution x stage scale, capped by tier. */
   pixelRatio = 1;
   paused = false;
@@ -244,16 +248,18 @@ export class Game {
     this.dismissToast();
     const toast = this.notice = new Container();
     toast.addChild(plate, label);
-    toast.position.set(960, -120);
+    const startY = Math.min(-140, this.screen.top - 140);
+    toast.position.set(960, startY);
     this.overlayLayer.addChild(toast);
     this.ui.tween(0.3, (p) => {
-      if (this.notice === toast) toast.y = -120 + 300 * ease.outBack(p);
+      if (this.notice === toast) toast.y = startY + (180 - startY) * ease.outBack(p);
     });
     if (label.width > 570) label.scale.set(570 / label.width);
     this.ui.after(seconds + 0.3, () => {
+      const exitY = Math.min(-140, this.screen.top - 140);
       this.ui.tween(0.25, (p) => {
         if (this.notice !== toast) return;
-        toast.y = 180 - 300 * p;
+        toast.y = 180 + (exitY - 180) * p;
         toast.alpha = 1 - p;
       }, () => { if (this.notice === toast) this.dismissToast(); });
     });
@@ -424,6 +430,14 @@ export class Game {
     this.view.scale = scale;
     this.view.x = (w - DESIGN.width * scale) / 2;
     this.view.y = (h - DESIGN.height * scale) / 2;
+    const padX = this.view.x / scale;
+    const padY = this.view.y / scale;
+    this.screen.left = -padX;
+    this.screen.right = DESIGN.width + padX;
+    this.screen.top = -padY;
+    this.screen.bottom = DESIGN.height + padY;
+    this.screen.width = w / scale;
+    this.screen.height = h / scale;
     this.stageRoot.scale.set(scale);
     this.stageRoot.position.set(this.view.x, this.view.y);
     // Portrait is a transient cover. Prepare the art for the actual landscape frame.

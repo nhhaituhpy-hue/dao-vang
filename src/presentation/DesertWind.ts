@@ -1,5 +1,5 @@
 import { Container } from 'pixi.js';
-import { DESIGN, SURFACE_Y } from '../config/tuning';
+import { SURFACE_Y } from '../config/tuning';
 import type { Game } from '../core/Game';
 import { icon, sized } from '../ui/sprites';
 
@@ -36,9 +36,11 @@ export class DesertWind extends Container {
     this.visible = !this.game.settings.reducedMotion;
     if (!this.visible) return;
     this.elapsed += dt;
+    const left = this.game.screen.left - 160;
+    const span = this.game.screen.right + 160 - left;
     this.gusts.forEach((group, i) => {
       const progress = (this.elapsed / (6 + i * 1.4) + 0.27 + i * 0.32) % 1;
-      group.x = -120 + progress * (DESIGN.width + 360);
+      group.x = left + progress * span;
       group.y = SURFACE_Y - 56 - i * 46 + Math.sin(progress * 14) * 14;
       group.alpha = Math.min(1, this.game.effects.particles * 2) * 0.68 * Math.sin(progress * Math.PI);
     });

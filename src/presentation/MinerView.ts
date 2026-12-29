@@ -104,21 +104,29 @@ export class MinerView extends Container {
   }
 
   frame(dt: number, ctx: MinerContext): void {
-    this.clock += dt;
-    this.talkCooldown = Math.max(0, this.talkCooldown - dt);
+    const safeDt = Math.min(Math.max(dt, 0), 0.1);
+    this.clock += safeDt;
+    this.talkCooldown = Math.max(0, this.talkCooldown - safeDt);
 
     // Vertical hop (gravity) and a damped spring for squash-and-stretch.
-    this.hopV += 3400 * dt;
-    this.hop += this.hopV * dt;
+    this.hopV += 3400 * safeDt;
+    this.hop += this.hopV * safeDt;
     if (this.hop > 0) {
       this.hop = 0;
       this.hopV = 0;
     }
-    this.squashV += (-this.squash * 300 - this.squashV * 16) * dt;
-    this.squash += this.squashV * dt;
+    let rem = safeDt;
+    while (rem > 1e-6) {
+      const step = Math.min(rem, 1 / 60);
+      this.squashV += (-this.squash * 300 - this.squashV * 16) * step;
+      this.squash += this.squashV * step;
+      rem -= step;
+    }
+    this.squash = Math.max(-0.35, Math.min(0.35, this.squash));
+    this.squashV = Math.max(-20, Math.min(20, this.squashV));
 
     if (this.reaction) {
-      this.reaction.left -= dt;
+      this.reaction.left -= safeDt;
       if (this.reaction.left <= 0) this.reaction = null;
     }
 
@@ -128,10 +136,10 @@ export class MinerView extends Container {
         if (this.hop === 0 && this.hopV === 0) this.hopV = -560;
       } else if ((this.base === 'aim' || this.base === 'idle') && this.bubble === null) {
         if (this.blinking > 0) {
-          this.blinking -= dt;
+          this.blinking -= safeDt;
           pose = 'blink';
         } else {
-          this.blinkIn -= dt;
+          this.blinkIn -= safeDt;
           if (this.blinkIn <= 0) {
             this.blinking = 0.12;
             this.blinkIn = 2.4 + Math.random() * 2.6;
@@ -146,10 +154,10 @@ export class MinerView extends Container {
     this.body.scale.set(this.k * (1 - this.squash * 0.45), this.k * (1 + this.squash));
 
     if (this.bubble) {
-      const s = this.bubble.scale.x + (1 - this.bubble.scale.x) * (1 - Math.exp(-18 * dt));
+      const s = this.bubble.scale.x + (1 - this.bubble.scale.x) * (1 - Math.exp(-18 * safeDt));
       this.bubble.scale.set(s);
       if (this.bubbleLeft < 0.18) this.bubble.alpha = Math.max(0, this.bubbleLeft / 0.18);
-      this.bubbleLeft -= dt;
+      this.bubbleLeft -= safeDt;
       if (this.bubbleLeft <= 0) this.hideBubble();
     }
   }

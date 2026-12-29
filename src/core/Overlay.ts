@@ -1,4 +1,5 @@
 import { Container, Graphics, Rectangle } from 'pixi.js';
+import { DESIGN } from '../config/tuning';
 import { Tasks, ease } from './tasks';
 import type { Game } from './Game';
 import type { ActionKind } from './input';
@@ -22,9 +23,9 @@ export abstract class Overlay extends Container {
   constructor(game: Game, dimAlpha = 0.66) {
     super();
     this.game = game;
-    this.dim = new Graphics().rect(0, 0, 1920, 1080).fill({ color: 0x140a18, alpha: dimAlpha });
+    this.dim = new Graphics().rect(-2400, -2400, DESIGN.width + 4800, DESIGN.height + 4800).fill({ color: 0x140a18, alpha: dimAlpha });
     this.dim.eventMode = 'static';
-    this.dim.hitArea = new Rectangle(0, 0, 1920, 1080);
+    this.dim.hitArea = new Rectangle(-2400, -2400, DESIGN.width + 4800, DESIGN.height + 4800);
     this.addChild(this.dim, this.content);
   }
 

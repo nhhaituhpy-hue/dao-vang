@@ -113,7 +113,7 @@ export class MenuScene extends Scene {
 
     const tap = new Container();
     tap.eventMode = 'static';
-    tap.hitArea = new Rectangle(0, 0, 1920, 1080);
+    tap.hitArea = new Rectangle(-2400, -2400, 1920 + 4800, 1080 + 4800);
     tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
     this.bg = new WorldBackground(game, this.layers);
     this.fx = new Effects(game);

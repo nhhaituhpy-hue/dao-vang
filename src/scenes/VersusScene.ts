@@ -1,6 +1,6 @@
-import { Container, Rectangle, type FederatedPointerEvent, type Text } from 'pixi.js';
+import { Container, Graphics, Rectangle, type FederatedPointerEvent, type Text } from 'pixi.js';
 import { itemDef } from '../config/items';
-import { PIVOT, TUNING } from '../config/tuning';
+import { DESIGN, PIVOT, SURFACE_Y, TUNING } from '../config/tuning';
 import type { Game } from '../core/Game';
 import { Overlay } from '../core/Overlay';
 import { Scene } from '../core/Scene';
@@ -196,16 +196,33 @@ export class VersusScene extends Scene {
     const game = this.game;
     const tap = new Container();
     tap.eventMode = 'static';
-    tap.hitArea = new Rectangle(0, 0, 1920, 1080);
+    tap.hitArea = new Rectangle(-2400, -2400, DESIGN.width + 4800, DESIGN.height + 4800);
     // Each pointerdown stands alone: a finger held on one side never locks the other.
     tap.on('pointerdown', (ev: FederatedPointerEvent) => {
       if (this.online) this.launch(this.online.side);
       else this.launch(ev.getLocalPosition(this).x < 960 ? 1 : 2);
     });
     this.bg = new WorldBackground(game, this.layers);
+    const pitFrame = new Graphics();
+    const drawPitFrame = (): void => {
+      const { left, right, bottom } = game.screen;
+      pitFrame.clear();
+      if (left < -4) {
+        const wingH = Math.max(DESIGN.height, bottom) - SURFACE_Y + 120;
+        pitFrame.rect(left - 120, SURFACE_Y, -left + 120, wingH).fill({ color: 0x140a18, alpha: 0.22 });
+        pitFrame.rect(DESIGN.width, SURFACE_Y, right - DESIGN.width + 120, wingH).fill({ color: 0x140a18, alpha: 0.22 });
+        pitFrame.moveTo(0, SURFACE_Y).lineTo(0, DESIGN.height).stroke({ color: 0x140a18, width: 3, alpha: 0.28 });
+        pitFrame.moveTo(DESIGN.width, SURFACE_Y).lineTo(DESIGN.width, DESIGN.height).stroke({ color: 0x140a18, width: 3, alpha: 0.28 });
+      }
+      if (bottom > DESIGN.height + 4) {
+        pitFrame.rect(0, DESIGN.height, DESIGN.width, bottom - DESIGN.height + 120).fill({ color: 0x140a18, alpha: 0.22 });
+      }
+    };
+    drawPitFrame();
+    this.on('destroyed', game.resized.on('resize', drawPitFrame));
     this.fx = new Effects(game);
     this.resetPit();
-    this.addChild(tap, this.bg, this.pit);
+    this.addChild(tap, this.bg, pitFrame, this.pit);
     this.stations = this.sim.players.map((player) => this.buildStation(player));
     const board = icon(game, 'ui/hud-board', 368);
     board.position.set(960, 74);

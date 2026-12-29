@@ -30,11 +30,13 @@ export class JungleLights extends Container {
     if (!this.visible) return;
     this.elapsed += dt;
     const count = Math.round(this.swarm.length * this.game.effects.particles);
+    const minX = this.game.screen.left + 80;
+    const spanX = Math.max(200, this.game.screen.right - 80 - minX);
     this.swarm.forEach((light, i) => {
       light.visible = i < count;
       if (!light.visible) return;
       const phase = i * 2.4 + this.elapsed * (0.7 + (i % 4) * 0.17);
-      light.x = 108 + ((i * 643) % 1700) + Math.cos(phase) * 49;
+      light.x = minX + ((i * 643) % spanX) + Math.cos(phase) * 49;
       light.y = SURFACE_Y - 64 - ((i * 41) % 100) + Math.sin(phase * 1.3) * 26;
       light.alpha = 0.5 + 0.45 * Math.sin(phase * 2.1);
     });

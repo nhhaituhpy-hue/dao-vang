@@ -1,10 +1,10 @@
-import { Container, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
+import { Container, Graphics, Rectangle, Sprite, type FederatedPointerEvent } from 'pixi.js';
 import { Scene } from '../core/Scene';
 import type { Game } from '../core/Game';
 import type { ActionKind } from '../core/input';
 import type { LayerTexture, LoadTarget, ManifestWorld } from '../core/assets';
 import { findLevel, SAMPLE_LEVEL, WORLDS, type LevelPreset } from '../config/levels';
-import { TUNING } from '../config/tuning';
+import { DESIGN, SURFACE_Y, TUNING } from '../config/tuning';
 import type { BeginResult, Carried } from '../campaign/rules';
 import { EMPTY_CARRIED } from '../campaign/rules';
 import { cloneLoadout, MAX_REPLAY_ACTIONS, type ReplayAction, type ReplayActionCode } from '../cloud/replay';
@@ -214,10 +214,27 @@ export class GameScene extends Scene {
     this.world = new Container();
     const tap = new Container();
     tap.eventMode = 'static';
-    tap.hitArea = new Rectangle(0, 0, 1920, 1080);
+    tap.hitArea = new Rectangle(-2400, -2400, DESIGN.width + 4800, DESIGN.height + 4800);
     tap.on('pointerdown', () => this.launch());
     tap.on('pointermove', (event: FederatedPointerEvent) => this.onPointerMove(event));
     this.bg = new WorldBackground(game, this.layers);
+    const pitFrame = new Graphics();
+    const drawPitFrame = (): void => {
+      const { left, right, bottom } = game.screen;
+      pitFrame.clear();
+      if (left < -4) {
+        const wingH = Math.max(DESIGN.height, bottom) - SURFACE_Y + 120;
+        pitFrame.rect(left - 120, SURFACE_Y, -left + 120, wingH).fill({ color: 0x140a18, alpha: 0.22 });
+        pitFrame.rect(DESIGN.width, SURFACE_Y, right - DESIGN.width + 120, wingH).fill({ color: 0x140a18, alpha: 0.22 });
+        pitFrame.moveTo(0, SURFACE_Y).lineTo(0, DESIGN.height).stroke({ color: 0x140a18, width: 3, alpha: 0.28 });
+        pitFrame.moveTo(DESIGN.width, SURFACE_Y).lineTo(DESIGN.width, DESIGN.height).stroke({ color: 0x140a18, width: 3, alpha: 0.28 });
+      }
+      if (bottom > DESIGN.height + 4) {
+        pitFrame.rect(0, DESIGN.height, DESIGN.width, bottom - DESIGN.height + 120).fill({ color: 0x140a18, alpha: 0.22 });
+      }
+    };
+    drawPitFrame();
+    this.on('destroyed', game.resized.on('resize', drawPitFrame));
     this.fx = new Effects(game);
     const reveal: Reveal = (item) => {
       const { tag, benefit } = item.def;
@@ -231,7 +248,7 @@ export class GameScene extends Scene {
     this.guide = new AimGuide();
     this.rig = new RigView(game);
     this.miner = new MinerView(game, this.skin);
-    this.world.addChild(tap, this.bg);
+    this.world.addChild(tap, this.bg, pitFrame);
     if (this.level.world === 'desert') {
       this.wind = new DesertWind(game);
       this.world.addChild(this.wind);
@@ -271,12 +288,19 @@ export class GameScene extends Scene {
     if (sim.activeEffects.length) game.audio.sfx('item.activate');
     game.audio.sfx('round.start');
     if (this.level.world === 'ice') game.audio.sfx('ice.crunch', { volume: 0.5 });
+    const bannerOffY = Math.min(-320, game.screen.top - 320);
+    this.banner.y = bannerOffY;
     this.tasks.tween(0.5, (p) => {
-      this.banner.y = -200 + 600 * ease.outBack(p);
+      this.banner.y = bannerOffY + (400 - bannerOffY) * ease.outBack(p);
     });
-    this.tasks.after(1.8, () => this.tasks.tween(0.3, (p) => {
-      this.banner.y = 400 - 620 * ease.inQuad(p);
-    }));
+    this.tasks.after(1.8, () => {
+      const exitOffY = Math.min(-320, game.screen.top - 320);
+      this.tasks.tween(0.3, (p) => {
+        this.banner.y = 400 + (exitOffY - 400) * ease.inQuad(p);
+      }, () => {
+        this.banner.visible = false;
+      });
+    });
   }
 
   override onInterrupt(): void {
@@ -951,7 +975,7 @@ export class GameScene extends Scene {
   private buildBanner(): Container {
     const game = this.game;
     const banner = new Container();
-    banner.position.set(960, -200);
+    banner.position.set(960, Math.min(-320, game.screen.top - 320));
     const ribbon = sprite(game, 'ui/ribbon', 680);
     ribbon.anchor.set(0.5);
     const worldKey = WORLDS.find((world) => world.id === this.level.world)?.nameKey ?? 'world.meadow';

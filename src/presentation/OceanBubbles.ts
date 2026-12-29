@@ -1,5 +1,5 @@
 import { Container, type Sprite } from 'pixi.js';
-import { DESIGN, SURFACE_Y, TUNING } from '../config/tuning';
+import { SURFACE_Y, TUNING } from '../config/tuning';
 import type { Game } from '../core/Game';
 import { icon, sized } from '../ui/sprites';
 
@@ -26,13 +26,16 @@ export class OceanBubbles extends Container {
     this.elapsed += dt;
     const count = Math.round(this.bubbles.length * this.game.effects.particles);
     const flow = Math.sin(this.elapsed * Math.PI * 2 / TUNING.current.period);
+    const minX = this.game.screen.left + 80;
+    const spanX = Math.max(200, this.game.screen.right - 80 - minX);
+    const bottom = this.game.screen.bottom;
     this.bubbles.forEach((bubble, i) => {
       bubble.visible = i < count;
       if (!bubble.visible) return;
       const progress = (this.elapsed / (6 + i % 5) + i * 0.618) % 1;
-      const x = 95 + (i * 353) % (DESIGN.width - 190);
+      const x = minX + (i * 353) % spanX;
       bubble.x = x + flow * TUNING.current.amplitude + 15 * Math.sin(progress * 12 + i);
-      bubble.y = DESIGN.height - progress * (DESIGN.height - SURFACE_Y);
+      bubble.y = bottom - progress * (bottom - SURFACE_Y);
       bubble.alpha = 0.48 * Math.sin(progress * Math.PI);
     });
   }

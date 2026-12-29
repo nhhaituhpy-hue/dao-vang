@@ -1,4 +1,4 @@
-import { Container, NineSliceSprite, Rectangle, type Sprite, type Text } from 'pixi.js';
+import { Container, NineSliceSprite, Rectangle, Sprite, type Text } from 'pixi.js';
 import { purchaseBlock, upcomingLevel } from '../campaign/rules';
 import { findLevel, levelCode } from '../config/levels';
 import { ECONOMY, SHOP_ITEMS, SHOP_PAGE_SIZE, shopItem, type ShopItemDef } from '../config/shop';
@@ -96,7 +96,7 @@ export class ShopScene extends Scene {
     const game = this.game;
     const gameOver = game.save.campaign.lives <= 0;
     if (gameOver) this.selected = shopItem('revival');
-    this.addChild(sprite(game, 'interiors/shop', 1920));
+    this.addChild(this.buildBackdrop());
     this.header();
     SHOP_ITEMS.forEach((item, index) => this.makeCard(item, index % SHOP_PAGE_SIZE));
     this.details();
@@ -108,6 +108,31 @@ export class ShopScene extends Scene {
       if (!this.busy && !this.leaving) this.refreshStock();
     }));
     game.audio.playMusic('music/shop');
+  }
+
+  private buildBackdrop(): Container {
+    const tex = this.game.assets.texture('interiors/shop', 1920);
+    const s = 1920 / tex.width;
+    const h = tex.height * s;
+    const backdrop = new Container();
+    const tiles: ReadonlyArray<readonly [number, number]> = [
+      [1, -s],
+      [0, s],
+      [2 * 1920 - 1, -s],
+    ];
+    for (const [px, sx] of tiles) {
+      const mid = new Sprite(tex);
+      mid.scale.set(sx, s);
+      mid.position.set(px, 0);
+      const top = new Sprite(tex);
+      top.scale.set(sx, -s);
+      top.position.set(px, 1);
+      const bottom = new Sprite(tex);
+      bottom.scale.set(sx, -s);
+      bottom.position.set(px, 2 * h - 1);
+      backdrop.addChild(mid, top, bottom);
+    }
+    return backdrop;
   }
 
   private text(parent: Container, x: number, y: number, size: number, look: Omit<TextLook, 'size'> = {}, value = ''): Text {
