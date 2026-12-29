@@ -8,7 +8,7 @@ async function enterOcean(page: Page, completed: number, phone = false): Promise
     data.settings.quality = phone ? 'medium' : 'high';
     data.settings.lang = phone ? 'en' : 'vi';
     data.tutorialDone = true;
-    data.campaign.wallet = 1000;
+    data.campaign.wallet = 3000;
     const previous = ['meadow', 'desert', 'ice', 'jungle'].flatMap(worldLevels);
     for (const level of [...previous, ...worldLevels('ocean').slice(0, completed)]) {
       data.levels[level.id] = { bestMoney: level.target, bestStars: 1, rewarded: level.target, plays: 1, wins: 1 };
@@ -92,7 +92,7 @@ test.describe('Ocean at 4K', () => {
     expect(menu.ambience).toBeNull();
     expect(menu.layers).toHaveLength(6);
     expect(menu.layers.every((id) => id.startsWith('worlds/meadow/'))).toBe(true);
-    expect((await save(page)).campaign).toMatchObject({ wallet: 1000, lives: 4 });
+    expect((await save(page)).campaign).toMatchObject({ wallet: 3000, lives: 4 });
     expect(problems()).toEqual([]);
   });
 });
@@ -108,11 +108,11 @@ test.describe('Ocean on a phone', () => {
     await tap(924, 972);
     await tap(438, 380); // x-ray glasses
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(840);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(2100);
     await tap(160, 675); // blast shield
     await page.waitForTimeout(500);
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(610);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(500);
     await tap(1680, 972);
     await waitState(page, (s) => s.phase === 'play' && s.level === 'ocean-5' && s.shield === 1);
     await layout(page, info, 'ocean-phone');

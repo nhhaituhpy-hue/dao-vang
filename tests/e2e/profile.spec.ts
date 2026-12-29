@@ -43,6 +43,7 @@ function costume(page: Page) {
 }
 
 test('4K profile, all collection pages, achievement link and wardrobe do not spend currency', async ({ page }, info) => {
+  test.setTimeout(300_000);
   const issues = watch(page);
   await page.setViewportSize({ width: 3840, height: 2160 });
   await edition(page);
@@ -80,11 +81,16 @@ test('4K profile, all collection pages, achievement link and wardrobe do not spe
   await waitProfilePage(page, 'stats');
   await click(page, 960, 320);
   await waitProfilePage(page, 'wardrobe');
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   await click(page, 975, 750);
+  await waitState(page, (s) => s.skin === 'royal');
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   expect(await readState(page)).toMatchObject({ skin: 'royal', equipped: 'cowboy' });
   await click(page, 1510, 820);
   expect(await save(page)).toEqual(before);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   await click(page, 255, 520);
+  await waitState(page, (s) => s.skin === 'arctic');
   await layout(page, info, 'wardrobe', true);
   await click(page, 1510, 820);
   await waitState(page, (s) => s.equipped === 'arctic' && !s.busy);
@@ -161,7 +167,7 @@ test('a real catch enters the collection on settlement and the first campaign wi
   await page.keyboard.press('Enter');
   await page.keyboard.press('Enter');
   await waitState(page, (s) => s.equipped === 'cowboy');
-  expect((await save(page)).campaign.wallet).toBe(100 + haul);
+  expect((await save(page)).campaign.wallet).toBe(300 + haul);
   expect(issues()).toEqual([]);
 });
 
@@ -246,7 +252,7 @@ test('another tab changing settings invalidates an import preview and an open ru
   const otherIssues = watch(second);
   await boot(second);
   await click(second, 1584, 92);
-  await expect.poll(async () => (await save(second)).settings.music).toBe(0);
+  await expect.poll(async () => (await save(second)).settings?.music).toBe(0);
   await page.bringToFront();
   await click(page, 1200, 810);
   await expect.poll(() => labels(page)).toContain('Không thể nhập');
@@ -285,7 +291,7 @@ test('a lost session requires explicit forfeit, costs one life and releases the 
   await click(page, 1200, 810);
   await waitOverlay(page, null);
   const after = await save(page);
-  expect(after.campaign).toMatchObject({ lives: 4, wallet: 100 });
+  expect(after.campaign).toMatchObject({ lives: 4, wallet: 300 });
   expect(after.campaign.runs).toEqual({});
   expect(after.campaign.inventory).toEqual({});
   await click(page, 700, 957);

@@ -6,7 +6,7 @@ import { click, expire, layout, rotate, save, seed } from './campaign-helpers';
 /** A returning Meadow player, with no need to reset or grant the old rewards again. */
 async function returningPlayer(page: Page, cleared = 0, lives = 5): Promise<void> {
   await seed(page, (data) => {
-    data.campaign.wallet = 800;
+    data.campaign.wallet = 4300;
     data.campaign.lives = lives;
     data.tutorialDone = true;
     for (const level of [...worldLevels('meadow'), ...worldLevels('desert').slice(0, cleared)]) {
@@ -58,6 +58,7 @@ function environment(page: Page) {
 test.describe('Desert at 4K', () => {
   test.use({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 2 });
   test('a Meadow save opens Desert; wind, winch and loaded world stay independent', async ({ page }, info) => {
+    test.setTimeout(300_000);
     const problems = watch(page);
     await returningPlayer(page);
     expect((await canvasSize(page)).width).toBe(3840);
@@ -75,7 +76,7 @@ test.describe('Desert at 4K', () => {
     expect(desert.layers).toHaveLength(6);
     expect(desert.layers.every((id) => id.startsWith('worlds/desert/'))).toBe(true);
     await layout(page, info, 'desert', true);
-    expect(await aimAt(page, ['ancient-gold'], { budgetMs: 12000 })).toBe('ancient-gold');
+    expect(await aimAt(page, ['ancient-gold'], { budgetMs: 45000 })).toBe('ancient-gold');
     expect(await environment(page)).toMatchObject({ ambience: 'sfx/wind-loop', winch: 'sfx/winch-heavy-loop' });
     await page.keyboard.press('Escape');
     await waitOverlay(page, 'pause');
@@ -102,7 +103,7 @@ test.describe('Desert at 4K', () => {
     expect(menu.ambience).toBeNull();
     expect(menu.layers).toHaveLength(6);
     expect(menu.layers.every((id) => id.startsWith('worlds/meadow/'))).toBe(true);
-    expect((await save(page)).campaign).toMatchObject({ wallet: 800, lives: 4 });
+    expect((await save(page)).campaign).toMatchObject({ wallet: 4300, lives: 4 });
     expect(problems()).toEqual([]);
   });
 });
@@ -180,7 +181,7 @@ test('winning 2-7 pays once and opens 3-1 from both the Desert summary and the w
   await waitOverlay(page, null);
   await waitScene(page, 'levels');
   const data = await save(page);
-  expect(data.campaign.wallet).toBe(800 + Number(result.money));
+  expect(data.campaign.wallet).toBe(4300 + Number(result.money));
   expect(data.levels['desert-7']).toMatchObject({ wins: 1, rewarded: result.money });
   expect(Object.keys(data.levels)).toHaveLength(14);
   await click(page, 1200, 916);

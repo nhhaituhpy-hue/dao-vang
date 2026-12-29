@@ -10,6 +10,7 @@ import { WorldBackground } from '../presentation/WorldBackground';
 import { Button, type ButtonOptions } from '../ui/Button';
 import { icon, sized } from '../ui/sprites';
 import { COLORS } from '../ui/text';
+import { OnlineVersusOverlay, ONLINE_VERSUS_TARGETS } from './OnlineVersusOverlay';
 import { BOOK_TARGETS, ModePage, RecordsOverlay } from './RecordsOverlay';
 import { ROTATE_TARGETS } from './RotateHint';
 
@@ -82,7 +83,7 @@ export class ModesScene extends Scene {
     await Promise.all([
       ...this.layers.map((layer) => assets.getLayer(layer)),
       assets.load([
-        ...BOOK_TARGETS, ...ROTATE_TARGETS,
+        ...BOOK_TARGETS, ...ROTATE_TARGETS, ...ONLINE_VERSUS_TARGETS,
         ...MODES.map((mode) => sized(`ui/mode-${mode}`, MEDAL)),
         ...Object.values(FACES).map((face) => sized(face, 134)),
         ...this.worlds.map((world) => sized(world.card, 326)),
@@ -144,6 +145,21 @@ export class ModesScene extends Scene {
         width: 476, skin: 'honey', textSize: 52, icon: enabled ? 'ui/icon-play' : 'ui/icon-lock', iconSize: enabled ? 62 : 46,
         label: enabled ? (vi ? 'Bắt đầu' : 'Start') : (vi ? 'Hết lượt' : 'No attempts left'), onPress: () => this.play(),
       }).setEnabled(enabled);
+      if (this.page === 'versus') {
+        const onlineBtn = new Button(this.game, {
+          width: 380,
+          skin: 'mint',
+          textSize: 40,
+          label: vi ? 'Đấu Online' : 'Online Room',
+          onPress: () => this.game.setOverlay(new OnlineVersusOverlay(
+            this.game,
+            () => this.game.setOverlay(null),
+            { wins: this.wins, interference: this.interference },
+          )),
+        });
+        onlineBtn.position.set(1510, 900);
+        this.sheet.addChild(onlineBtn);
+      }
     }
     if (!this.game.input.coarse) {
       if (this.page === 'modes') {
@@ -169,7 +185,7 @@ export class ModesScene extends Scene {
     const { remaining } = dailyInfo(this.game.save.data, this.day);
     const notes: Record<Mode, string> = {
       classic: vi ? '8 thế giới  ·  56 màn' : '8 worlds  ·  56 levels',
-      versus: vi ? '2 người  ·  Cùng thiết bị' : '2 players  ·  One device',
+      versus: vi ? '2 người  ·  Tại máy / Online' : '2 players  ·  Local / Online',
       'time-attack': vi ? '180 giây  ·  Đua điểm' : '180 seconds  ·  Score chase',
       puzzle: vi ? '5 câu đố  ·  Giới hạn lượt' : '5 puzzles  ·  Limited drops',
       daily: remaining ? t('modes.left', { n: remaining }) : t('modes.exhausted'),

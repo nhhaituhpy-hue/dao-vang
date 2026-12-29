@@ -11,6 +11,7 @@ async function openModes(page: Page, touch = false) {
 async function select(page: Page, x: number, y: number, name: string, touch = false) {
   await click(page, x, y, touch);
   await waitState(page, (s) => s.page === name);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
 }
 
 async function play(page: Page, mode: string, touch = false) {
@@ -29,7 +30,7 @@ test('traditional campaign rules persist, preserve payout and award the first cl
   const issues = watch(page);
   await boot(page);
   await click(page, 490, 880);
-  await expect.poll(async () => (await save(page)).settings.traditional).toBe(true);
+  await expect.poll(async () => (await save(page)).settings?.traditional).toBe(true);
   await page.reload();
   await waitScene(page, 'menu');
   await page.keyboard.press('Enter');
@@ -43,7 +44,7 @@ test('traditional campaign rules persist, preserve payout and award the first cl
   expect(Number(haul.money)).toBeGreaterThanOrEqual(1000);
   await expire(page);
   const data = await save(page);
-  expect(data.campaign.wallet).toBe(100 + Number(haul.money));
+  expect(data.campaign.wallet).toBe(300 + Number(haul.money));
   expect(data.arcade.feats).toMatchObject({ revenue: haul.money, noMiss: true });
   expect(data.levels['meadow-1'].wins).toBe(1);
   expect(issues()).toEqual([]);
@@ -90,7 +91,10 @@ test('a solved one-shot puzzle persists without spending the campaign purse, gea
   await openModes(page);
   const before = await save(page);
   await select(page, 410, 715, 'puzzle');
+  await page.waitForTimeout(250);
   await click(page, 1400, 440);
+  await waitState(page, (s) => s.index === 4);
+  await page.waitForTimeout(250);
   await play(page, 'puzzle');
   await layout(page, info, 'puzzle', true);
   expect((await readState(page))!.timeLeft).toBe(0);

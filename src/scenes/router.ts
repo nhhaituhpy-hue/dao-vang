@@ -73,7 +73,7 @@ export function createRouter(game: Game): SceneRouter {
     }),
     modes: () => visit(() => game.go(() => new ModesScene(game))),
     profile: () => visit(() => game.go(() => new ProfileScene(game))),
-    versus: (config) => visit(() => game.go(() => new VersusScene(game, config))),
+    versus: (config, online) => visit(() => game.go(() => new VersusScene(game, config, online))),
     solo: (config) => visit(async () => {
       if (config.mode !== 'daily') {
         return game.go(() => new GameScene(game, undefined, undefined, new SoloRun(config)));

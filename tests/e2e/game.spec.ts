@@ -46,9 +46,9 @@ test.describe('keyboard play-through of the sample level', () => {
 
     // Intro first: the claw swings but the clock waits. Then the level plays itself.
     await waitState(page, (s) => s.phase === 'intro' && s.state === 'swing');
-    expect(num((await readState(page))!.timeLeft)).toBe(60);
+    expect(num((await readState(page))!.timeLeft)).toBe(65);
     await waitState(page, (s) => s.phase === 'play');
-    await waitState(page, (s) => s.state === 'swing' && num(s.timeLeft) < 59.5);
+    await waitState(page, (s) => s.state === 'swing' && num(s.timeLeft) < 64.5);
 
     // Space releases the claw exactly once per press.
     await page.keyboard.press('Space');
@@ -134,7 +134,7 @@ test.describe('keyboard play-through of the sample level', () => {
     await expect
       .poll(async () => {
         const state = await readState(page);
-        return state && num(state.grabs) === 0 && num(state.timeLeft) === 60 ? state : null;
+        return state && num(state.grabs) === 0 && num(state.timeLeft) === 65 ? state : null;
       })
       .not.toBeNull();
     await waitState(page, (s) => s.phase === 'play');
@@ -230,6 +230,33 @@ test.describe('the hidden demo level', () => {
     expect(await aimAt(page, ['tnt'], { until: 'destroyed' })).toBe('tnt');
     expect(num((await readState(page))!.money)).toBe(0);
     expect(num((await readState(page))!.hits)).toBe(0);
+
+    // Clear any item standing on the line of sight to the mystery bag (after item/jaw rescaling).
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const blocker = await page.evaluate(() => {
+        const sim = window.__game!.game.scene?.sim;
+        if (!sim) return null;
+        const bag = sim.items.find((i) => i.kind === 'mystery-bag' && !sim.gone.has(i.uid));
+        if (!bag) return null;
+        const bx = bag.x - 960, by = bag.y - 232;
+        const dist = Math.hypot(bx, by);
+        const dx = bx / dist, dy = by / dist;
+        for (const item of sim.items) {
+          if (item.uid === bag.uid || sim.gone.has(item.uid)) continue;
+          const ox = item.x - 960, oy = item.y - 232;
+          const along = ox * dx + oy * dy;
+          const aside = ox * ox + oy * oy - along * along;
+          const reach = item.r + 20;
+          if (along > 0 && along < dist && aside <= reach * reach) return item.kind;
+        }
+        return null;
+      });
+      if (!blocker) break;
+      if (await aimAt(page, [blocker], { budgetMs: 25_000 })) {
+        await page.keyboard.press('KeyD');
+        await waitState(page, (s) => s.state === 'swing', 10_000);
+      }
+    }
 
     // The mystery bag always resolves into something.
     const before = (await readState(page))!;

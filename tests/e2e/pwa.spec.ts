@@ -164,7 +164,7 @@ test('PWA: download via Settings, cold offline launch, eight worlds, six modes, 
   await cold.evaluate(() => (window.__game!.game as unknown as { scenes: { shop(): Promise<void> } }).scenes.shop());
   await waitScene(cold, 'shop');
   await click(cold, 1516, 796);
-  await expect.poll(async () => (await save(cold)).campaign.wallet).toBe(1940);
+  await expect.poll(async () => (await save(cold)).campaign.wallet).toBe(1700);
   for (const config of [{ mode: 'time-attack' }, { mode: 'puzzle', index: 2 }, { mode: 'zen', world: 'ocean', tnt: false }, { mode: 'daily' }]) {
     await cold.evaluate((config) => (window.__game!.game as unknown as { scenes: { solo(c: unknown): Promise<void> } }).scenes.solo(config), config);
     await waitState(cold, (s) => s.mode === config.mode && s.phase === 'play');
@@ -174,7 +174,7 @@ test('PWA: download via Settings, cold offline launch, eight worlds, six modes, 
   await cold.evaluate(() => window.__game!.toMenu());
   await waitScene(cold, 'menu');
   const saved = await save(cold);
-  expect(saved.campaign).toMatchObject({ wallet: 1940, lives: before.campaign.lives, inventory: { magnet: 2, dynamite: 1 } });
+  expect(saved.campaign).toMatchObject({ wallet: 1700, lives: before.campaign.lives, inventory: { magnet: 2, dynamite: 1 } });
   expect(saved.arcade.tickets).toHaveLength(1);
   await panel(cold);
   await expect.poll(async () => (await ui(cold)).canRemove).toBe(true);
@@ -380,7 +380,7 @@ test('RC: keep an import preview open across a staged update and reject it after
     expect((await command(page)).version).toBe('A');
     await other.bringToFront();
     await click(other, 1516, 796);
-    await expect.poll(async () => (await save(other)).campaign.wallet).toBe(440);
+    await expect.poll(async () => (await save(other)).campaign.wallet).toBe(200);
     await page.bringToFront();
     await click(page, 1200, 810);
     await expect.poll(() => page.evaluate(() => {
@@ -389,7 +389,7 @@ test('RC: keep an import preview open across a staged update and reject it after
     })).toBe(true);
     const purchased = await save(page);
     expect(purchased.campaign.inventory.dynamite).toBe(1);
-    expect(purchased.campaign.wallet).toBe(440);
+    expect(purchased.campaign.wallet).toBe(200);
     expect(purchased.arcade.profile).toEqual(before.arcade.profile);
     await other.close();
     await page.close();

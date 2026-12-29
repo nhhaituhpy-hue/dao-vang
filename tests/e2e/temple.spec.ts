@@ -8,7 +8,7 @@ async function enterTemple(page: Page, completed: number, phone = false): Promis
     data.settings.quality = phone ? 'medium' : 'high';
     data.settings.lang = phone ? 'en' : 'vi';
     data.tutorialDone = true;
-    data.campaign.wallet = 1000;
+    data.campaign.wallet = 3500;
     const earlier = ['meadow', 'desert', 'ice', 'jungle', 'ocean', 'volcano'].flatMap(worldLevels);
     for (const level of [...earlier, ...worldLevels('temple').slice(0, completed)]) {
       data.levels[level.id] = { bestMoney: level.target, bestStars: 1, rewarded: level.target, plays: 1, wins: 1 };
@@ -107,7 +107,7 @@ test.describe('Temple at 4K', () => {
     await drop(page, 136, 147);
     await waitState(page, (s) => s.state === 'swing' && s.money === 3900);
     await expire(page);
-    expect((await save(page)).campaign).toMatchObject({ lives: 4, wallet: 1000 });
+    expect((await save(page)).campaign).toMatchObject({ lives: 4, wallet: 3500 });
     await click(page, 1310, 800);
     await waitOverlay(page, null);
     await waitState(page, (s) => s.phase === 'play' && s.level === 'temple-1' && s.traps === 2);
@@ -126,12 +126,12 @@ test.describe('Temple on a landscape phone', () => {
     await waitScene(page, 'shop');
     await tap(716, 380);
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(780);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(1300);
     await tap(924, 972);
     await tap(438, 380);
     await page.waitForTimeout(500);
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(620);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(400);
     await tap(1680, 972);
     await waitState(page, (s) => s.phase === 'play' && s.level === 'temple-1');
     await layout(page, info, 'temple-phone');
@@ -151,7 +151,7 @@ test.describe('Temple on a landscape phone', () => {
     await waitScene(page, 'menu');
     const data = await save(page);
     expect(data.campaign.inventory).toEqual({});
-    expect(data.campaign).toMatchObject({ lives: 4, wallet: 620 });
+    expect(data.campaign).toMatchObject({ lives: 4, wallet: 400 });
     expect(problems()).toEqual([]);
   });
 });
@@ -188,7 +188,7 @@ test('7-7 pays once and opens 8-1 from both the Temple summary and the world map
   await rotate(page, 'complete');
   await layout(page, info, 'temple-complete', true);
   const before = await save(page);
-  expect(before.campaign.wallet).toBe(1000 + Number(result.money));
+  expect(before.campaign.wallet).toBe(3500 + Number(result.money));
   expect(Object.keys(before.levels)).toHaveLength(49);
   expect(before.levels['temple-7']).toMatchObject({ plays: 1, wins: 1, rewarded: result.money });
   await page.reload();

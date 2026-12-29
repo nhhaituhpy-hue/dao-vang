@@ -12,47 +12,49 @@
         },
         "displayName": {
           "type": "string",
-          "description": "Player display name shown in account UI.",
-          "maxLength": 80
+          "description": "Player public nickname (no email, markup or control chars; dotall RE2 validated).",
+          "minLength": 2,
+          "maxLength": 24
         },
         "saveJson": {
           "type": "string",
           "description": "Serialized portable SaveData JSON validated by transfer.ts.",
+          "minLength": 2,
           "maxLength": 262144
         },
         "saveVersion": {
-          "type": "number",
+          "type": "integer",
           "description": "Schema version of SaveData (currently 2)."
         },
         "cloudRevision": {
-          "type": "number",
-          "description": "Monotonic cloud save revision counter."
+          "type": "integer",
+          "description": "Strictly monotonic cloud save revision counter (0..1000000000)."
         },
         "cleared": {
-          "type": "number",
+          "type": "integer",
           "description": "Campaign levels cleared (0..56)."
         },
         "stars": {
-          "type": "number",
-          "description": "Total campaign stars earned (0..168)."
+          "type": "integer",
+          "description": "Total campaign stars earned (cleared..min(168, cleared*3))."
         },
         "wallet": {
-          "type": "number",
-          "description": "Current campaign wallet."
+          "type": "integer",
+          "description": "Current campaign wallet (0..5000000)."
         },
         "bestMoney": {
-          "type": "number",
-          "description": "Sum of best money across campaign levels."
+          "type": "integer",
+          "description": "Sum of best money across campaign levels (0..min(2500000, cleared*60000))."
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID.",
-          "maxLength": 24,
-          "pattern": "^[a-z0-9-]+$"
+          "description": "Equipped miner skin ID matching catalog.ts.",
+          "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "updatedAt": {
-          "type": "number",
-          "description": "Client sync timestamp in milliseconds since Unix epoch."
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server Timestamp (request.time via serverTimestamp())."
         }
       },
       "required": [
@@ -71,7 +73,7 @@
     },
     "CampaignLeaderboardEntry": {
       "title": "Campaign Leaderboard Entry",
-      "description": "PII-free global campaign ranking entry keyed by player UID.",
+      "description": "PII-free global campaign ranking entry keyed by player UID, coupled atomically to /users/{uid}.",
       "type": "object",
       "properties": {
         "uid": {
@@ -81,34 +83,35 @@
         },
         "displayName": {
           "type": "string",
-          "description": "Public display name.",
-          "maxLength": 60
+          "description": "Public nickname matching /users/{uid}.",
+          "minLength": 2,
+          "maxLength": 24
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID.",
-          "maxLength": 24,
-          "pattern": "^[a-z0-9-]+$"
+          "description": "Equipped miner skin ID matching /users/{uid}.",
+          "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "stars": {
-          "type": "number",
-          "description": "Total campaign stars (0..168)."
+          "type": "integer",
+          "description": "Total campaign stars matching /users/{uid} (cleared..min(168, cleared*3))."
         },
         "cleared": {
-          "type": "number",
-          "description": "Campaign levels cleared (0..56)."
+          "type": "integer",
+          "description": "Campaign levels cleared matching /users/{uid} (1..56, monotonic on update)."
         },
         "bestMoney": {
-          "type": "number",
-          "description": "Sum of best campaign level earnings."
+          "type": "integer",
+          "description": "Sum of best campaign level earnings matching /users/{uid} (1..min(2500000, cleared*60000))."
         },
         "rankScore": {
-          "type": "number",
-          "description": "Composite ranking score: stars * 100000000 + bestMoney."
+          "type": "integer",
+          "description": "Composite monotonic ranking score: stars * 100000000 + bestMoney."
         },
         "updatedAt": {
-          "type": "number",
-          "description": "Timestamp in milliseconds since Unix epoch."
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server Timestamp (request.time)."
         }
       },
       "required": [
@@ -124,7 +127,7 @@
     },
     "TimeAttackLeaderboardEntry": {
       "title": "Time Attack Leaderboard Entry",
-      "description": "PII-free global Time Attack high score entry keyed by player UID.",
+      "description": "PII-free global Time Attack high score entry keyed by player UID, coupled atomically to /users/{uid}.",
       "type": "object",
       "properties": {
         "uid": {
@@ -134,22 +137,23 @@
         },
         "displayName": {
           "type": "string",
-          "description": "Public display name.",
-          "maxLength": 60
+          "description": "Public nickname matching /users/{uid}.",
+          "minLength": 2,
+          "maxLength": 24
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID.",
-          "maxLength": 24,
-          "pattern": "^[a-z0-9-]+$"
+          "description": "Equipped miner skin ID matching /users/{uid}.",
+          "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "score": {
-          "type": "number",
-          "description": "Best Time Attack score."
+          "type": "integer",
+          "description": "Monotonic best Time Attack score (1..300000)."
         },
         "updatedAt": {
-          "type": "number",
-          "description": "Timestamp in milliseconds since Unix epoch."
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server Timestamp (request.time)."
         }
       },
       "required": [
@@ -162,7 +166,7 @@
     },
     "DailyLeaderboardEntry": {
       "title": "Daily Challenge Leaderboard Entry",
-      "description": "PII-free global Daily Challenge score entry per Vietnam day and player UID.",
+      "description": "PII-free global Daily Challenge score entry per Vietnam day and player UID, coupled atomically to /users/{uid}.",
       "type": "object",
       "properties": {
         "uid": {
@@ -172,32 +176,33 @@
         },
         "day": {
           "type": "string",
-          "description": "Vietnam date string YYYY-MM-DD.",
+          "description": "Exact server-verified current Vietnam date string YYYY-MM-DD (UTC+7).",
           "maxLength": 10,
           "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
         },
         "displayName": {
           "type": "string",
-          "description": "Public display name.",
-          "maxLength": 60
+          "description": "Public nickname matching /users/{uid}.",
+          "minLength": 2,
+          "maxLength": 24
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID.",
-          "maxLength": 24,
-          "pattern": "^[a-z0-9-]+$"
+          "description": "Equipped miner skin ID matching /users/{uid}.",
+          "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "score": {
-          "type": "number",
-          "description": "Best score achieved on this day."
+          "type": "integer",
+          "description": "Monotonic best score achieved on this day (1..100000)."
         },
         "streak": {
-          "type": "number",
-          "description": "Player daily streak count."
+          "type": "integer",
+          "description": "Monotonic player daily streak count (0..3650)."
         },
         "updatedAt": {
-          "type": "number",
-          "description": "Timestamp in milliseconds since Unix epoch."
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server Timestamp (request.time)."
         }
       },
       "required": [

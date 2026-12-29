@@ -45,6 +45,7 @@ const words = {
   resume: ['Tiếp tục tải', 'Resume download'], retry: ['Thử lại', 'Retry'], done: ['Đã tải đủ', 'Downloaded'],
   check: ['Kiểm tra cập nhật', 'Check for updates'], checking: ['Đang kiểm tra…', 'Checking…'],
   update: ['Có bản mới! Đóng tất cả các tab game rồi mở lại để cập nhật.', 'Update available! Close all game tabs, then reopen to update.'],
+  applyUpdate: ['Cập nhật ngay', 'Update now'],
   updateError: ['Cập nhật lỗi. Đang giữ bản hiện tại. Hãy thử lại.', 'Update failed. Current version kept. Try again.'],
   current: ['Chưa thấy bản mới.', 'No update found.'],
   menu: ['Về menu để kiểm tra cập nhật hoặc gỡ gói ngoại tuyến.', 'Return to the menu to check for updates or remove the pack.'],
@@ -186,6 +187,10 @@ export class OfflineOverlay extends Overlay {
     });
     this.updateButton = this.button(this.page, 'mint', tr('check'), 960, 780, () => {
       if (this.playing) return;
+      if (offline.state.update) {
+        offline.applyUpdate();
+        return;
+      }
       this.checked = true;
       void offline.checkUpdate();
     });
@@ -255,10 +260,11 @@ export class OfflineOverlay extends Overlay {
 
     const action = downloading ? 'pause' : ready ? 'done' : phase === 'error' ? 'retry' : phase === 'paused' ? 'resume' : 'download';
     const idle = supported && !checking && !this.clearing && !downloading && !update;
+    const canApplyUpdate = supported && update && !this.playing && !checking && !this.clearing && !downloading;
     this.primary.setCaption(tr(action));
     this.primary.setEnabled(downloading || (idle && online && !ready));
-    this.updateButton.setCaption(tr(checking ? 'checking' : 'check'));
-    this.updateButton.setEnabled(idle && !this.playing && online);
+    this.updateButton.setCaption(tr(checking ? 'checking' : update ? 'applyUpdate' : 'check'));
+    this.updateButton.setEnabled(canApplyUpdate || (idle && !this.playing && online));
     this.removeButton.setCaption(tr(this.clearing ? 'clearing' : 'remove'));
     this.removeButton.setEnabled(idle && !this.playing && !!status?.done);
     const notice = this.playing ? 'menu' : update ? 'update' : checking ? 'checking'

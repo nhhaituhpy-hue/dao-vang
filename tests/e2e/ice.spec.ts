@@ -8,7 +8,7 @@ async function visitIce(page: Page, completed: number, touch = false): Promise<v
     data.settings.lang = touch ? 'en' : 'vi';
     data.settings.quality = touch ? 'medium' : 'high';
     data.tutorialDone = true;
-    data.campaign.wallet = 800;
+    data.campaign.wallet = 2500;
     for (const level of [...worldLevels('meadow'), ...worldLevels('desert'), ...worldLevels('ice').slice(0, completed)]) {
       data.levels[level.id] = { bestMoney: level.target, bestStars: 1, plays: 1, wins: 1, rewarded: level.target };
     }
@@ -103,7 +103,7 @@ test.describe('Ice Cave at 4K', () => {
     expect(cues.filter((id) => id === 'sfx/ice-break')).toHaveLength(1);
     expect(cues).toContain('sfx/diamond');
     await expire(page);
-    expect((await save(page)).campaign).toMatchObject({ lives: 4, wallet: 800 });
+    expect((await save(page)).campaign).toMatchObject({ lives: 4, wallet: 2500 });
     await click(page, 1310, 800);
     await waitOverlay(page, null);
     await waitState(page, (s) => s.phase === 'play' && s.level === 'ice-1');
@@ -122,7 +122,7 @@ test.describe('Ice Cave on a landscape phone', () => {
     await waitScene(page, 'shop');
     await click(page, 716, 380, true);
     await click(page, 1516, 796, true);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(580);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(300);
     await click(page, 1680, 972, true);
     await waitState(page, (s) => s.level === 'ice-2' && s.phase === 'play');
     expect((await readState(page))!.effects).toContain('diamond-polish');
@@ -139,7 +139,7 @@ test.describe('Ice Cave on a landscape phone', () => {
     await page.keyboard.press('Enter');
     await waitState(page, (s) => s.level === 'ice-2' && s.phase === 'play');
     expect((await readState(page))!.effects).not.toContain('diamond-polish');
-    expect((await save(page)).campaign).toMatchObject({ lives: 4, wallet: 580 });
+    expect((await save(page)).campaign).toMatchObject({ lives: 4, wallet: 300 });
     expect(problems()).toEqual([]);
   });
 });
@@ -177,7 +177,7 @@ test('3-7 unlocks Jungle, pays once and opens 4-1 from the Ice recap after reloa
   await layout(page, info, 'ice-complete', true);
   const data = await save(page);
   expect(Object.keys(data.levels)).toHaveLength(21);
-  expect(data.campaign.wallet).toBe(800 + Number(result.money));
+  expect(data.campaign.wallet).toBe(2500 + Number(result.money));
   expect(data.levels['ice-7']).toMatchObject({ plays: 1, wins: 1, rewarded: result.money });
   await page.reload();
   await waitScene(page, 'menu');

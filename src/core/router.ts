@@ -1,5 +1,6 @@
 import type { Quality } from './settings';
 import type { SoloConfig } from '../modes/solo';
+import type { OnlineMatchSession } from '../modes/onlineVersus';
 
 export type SoloRequest = Exclude<SoloConfig, { mode: 'daily' }> | { mode: 'daily' };
 export type VersusConfig = { wins: 1 | 2 | 3; interference: boolean };
@@ -15,7 +16,7 @@ export interface SceneRouter {
   modes(): Promise<void>;
   profile(): Promise<void>;
   solo(config: SoloRequest): Promise<void>;
-  versus(config: VersusConfig): Promise<void>;
+  versus(config: VersusConfig, online?: OnlineMatchSession): Promise<void>;
   game(levelId?: string): Promise<void>;
   /** World cards of the campaign. */
   worlds(): Promise<void>;

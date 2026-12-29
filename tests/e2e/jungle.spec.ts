@@ -8,7 +8,7 @@ async function enterJungle(page: Page, completed: number, phone = false): Promis
     data.settings.quality = phone ? 'medium' : 'high';
     data.settings.lang = phone ? 'en' : 'vi';
     data.tutorialDone = true;
-    data.campaign.wallet = 950;
+    data.campaign.wallet = 3500;
     const earlier = ['meadow', 'desert', 'ice'].flatMap(worldLevels);
     for (const level of [...earlier, ...worldLevels('jungle').slice(0, completed)]) {
       data.levels[level.id] = { bestMoney: level.target, bestStars: 1, rewarded: level.target, plays: 1, wins: 1 };
@@ -102,7 +102,7 @@ test.describe('jungle at 4K', () => {
     await expire(page);
     const data = await save(page);
     expect(data.levels['jungle-1']).toMatchObject({ plays: 1, wins: 0, bestMoney: 1200, rewarded: 0 });
-    expect(data.campaign).toMatchObject({ wallet: 950, lives: 4 });
+    expect(data.campaign).toMatchObject({ wallet: 3500, lives: 4 });
     expect(data.stats).toMatchObject({ gems: 1, grabs: 3, launches: 3 });
     expect(problems()).toEqual([]);
   });
@@ -118,12 +118,12 @@ test.describe('jungle on a landscape phone', () => {
     await waitScene(page, 'shop');
     await tap(716, 380);
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(730);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(1300);
     await tap(924, 972);
     await tap(438, 380);
     await page.waitForTimeout(480);
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(570);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(400);
     await tap(1680, 972);
     await waitState(page, (s) => s.phase === 'play' && s.level === 'jungle-1');
     await layout(page, info, 'jungle-phone');
@@ -176,7 +176,7 @@ test('4-7 pays once and opens 5-1 from both the Jungle summary and the world map
   await rotate(page, 'complete');
   await layout(page, info, 'jungle-complete', true);
   const data = await save(page);
-  expect(data.campaign.wallet).toBe(950 + Number(result.money));
+  expect(data.campaign.wallet).toBe(3500 + Number(result.money));
   expect(Object.keys(data.levels)).toHaveLength(28);
   expect(data.levels['jungle-7']).toMatchObject({ wins: 1, plays: 1, rewarded: result.money });
   await page.reload();

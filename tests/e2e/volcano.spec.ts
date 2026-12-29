@@ -8,7 +8,7 @@ async function enterVolcano(page: Page, completed: number, touch = false): Promi
     data.settings.quality = touch ? 'medium' : 'high';
     data.settings.lang = touch ? 'en' : 'vi';
     data.tutorialDone = true;
-    data.campaign.wallet = 1000;
+    data.campaign.wallet = 4500;
     const previous = ['meadow', 'desert', 'ice', 'jungle', 'ocean'].flatMap(worldLevels);
     for (const level of [...previous, ...worldLevels('volcano').slice(0, completed)]) {
       data.levels[level.id] = { bestMoney: level.target, bestStars: 1, rewarded: level.target, plays: 1, wins: 1 };
@@ -90,7 +90,7 @@ test.describe('Volcano at 4K', () => {
     await click(page, 1310, 800);
     await waitOverlay(page, null);
     await waitState(page, (s) => s.level === 'volcano-1' && s.phase === 'play' && s.gone === 0 && s.lavaY === 1080);
-    expect((await save(page)).campaign).toMatchObject({ wallet: 1000, lives: 4 });
+    expect((await save(page)).campaign).toMatchObject({ wallet: 4500, lives: 4 });
     await page.keyboard.press('Escape');
     await waitOverlay(page, 'pause');
     await click(page, 1160, 630);
@@ -112,12 +112,12 @@ test.describe('Volcano on a landscape phone', () => {
     await waitScene(page, 'shop');
     await tap(160, 675); // gold book
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(740);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(2100);
     await tap(924, 972);
     await tap(160, 380);
     await page.waitForTimeout(500);
     await tap(1516, 796);
-    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(540);
+    await expect.poll(async () => (await save(page)).campaign.wallet).toBe(500);
     await tap(1680, 972);
     await waitState(page, (s) => s.phase === 'play' && s.level === 'volcano-1' && s.hourglass === 1);
     expect(await aimAt(page, ['hot-gold'], { budgetMs: 10000 })).toBe('hot-gold');

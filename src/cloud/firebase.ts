@@ -26,22 +26,25 @@ export interface FirestoreErrorInfo {
   };
 }
 
-export interface FirebaseHandles {
-  app: FirebaseApp;
-  auth: Auth;
-  db: Firestore;
+let appInstance: FirebaseApp | null = null;
+let authInstance: Auth | null = null;
+let dbInstance: Firestore | null = null;
+
+function ensureApp(): FirebaseApp {
+  if (!appInstance) appInstance = initializeApp(firebaseConfig);
+  return appInstance;
 }
 
-let handles: FirebaseHandles | null = null;
+/** Lazily initialize Firebase App and Auth only (does not open Firestore channels for guests). */
+export function getFirebaseAuth(): Auth {
+  if (!authInstance) authInstance = getAuth(ensureApp());
+  return authInstance;
+}
 
-/** Lazily initialize Firebase App, Auth and the named Firestore database once in the browser. */
-export function getFirebase(): FirebaseHandles {
-  if (handles) return handles;
-  const app = initializeApp(firebaseConfig);
-  const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-  const auth = getAuth(app);
-  handles = { app, auth, db };
-  return handles;
+/** Lazily initialize the named Firestore database only when an authenticated session accesses it. */
+export function getFirebaseDb(): Firestore {
+  if (!dbInstance) dbInstance = getFirestore(ensureApp(), firebaseConfig.firestoreDatabaseId);
+  return dbInstance;
 }
 
 export function handleFirestoreError(
@@ -49,7 +52,7 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null,
 ): never {
-  const u = handles?.auth.currentUser ?? null;
+  const u = authInstance?.currentUser ?? null;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     operationType,

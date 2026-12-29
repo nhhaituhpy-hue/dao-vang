@@ -86,19 +86,19 @@ async function smoke(browser, mount) {
       const record = won.levels['meadow-1'];
       assert.equal(record?.wins, 1);
       assert.ok(record.bestMoney >= 650);
-      assert.equal(won.campaign.wallet, 100 + record.bestMoney);
+      assert.equal(won.campaign.wallet, 300 + record.bestMoney);
       await page.waitForTimeout(2500);
       await page.mouse.click(960 * 2 / 3, 800 * 2 / 3);
       await inspect(page, 'shop');
       await page.waitForTimeout(500);
       await page.mouse.click(1516 * 2 / 3, 796 * 2 / 3);
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('dao-vang.save.v1')).campaign.inventory.dynamite === 1);
-      assert.equal((await read()).campaign.wallet, won.campaign.wallet - 60);
+      assert.equal((await read()).campaign.wallet, won.campaign.wallet - 300);
       await page.mouse.click(1680 * 2 / 3, 972 * 2 / 3);
       await page.waitForFunction(() => Object.values(JSON.parse(localStorage.getItem('dao-vang.save.v1')).campaign.runs).some(r => r.levelId === 'meadow-2'));
       await inspect(page, 'game');
       await page.waitForTimeout(2700);
-      console.log({ firstClear: record.bestMoney, walletAfterPurchase: won.campaign.wallet - 60, next: '1-2' });
+      console.log({ firstClear: record.bestMoney, walletAfterPurchase: won.campaign.wallet - 300, next: '1-2' });
     }
     await page.keyboard.press('Space');
     await page.waitForTimeout(400);
@@ -132,7 +132,7 @@ async function smoke(browser, mount) {
       await page.waitForFunction(() => JSON.parse(localStorage.getItem('dao-vang.save.v1')).levels['meadow-1']?.rewarded === 900, null, { timeout: 7000 });
       await inspect(page, 'menu');
       const migrated = await read();
-      assert.equal(migrated.campaign.wallet, 100);
+      assert.equal(migrated.campaign.wallet, 300);
       assert.equal(migrated.levels['meadow-demo'].bestMoney, 1500);
       await page.waitForTimeout(400);
     }

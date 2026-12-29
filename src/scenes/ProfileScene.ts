@@ -83,7 +83,7 @@ export class ProfileScene extends Scene {
         ...wardrobe(save.data).map((skin) => sized(skin.icon, MINER_SIZE)),
         sized('ui/pin', 74), sized('ui/round-mint', 62), sized('ui/ribbon', 760),
         sized('ui/button-honey', 440), sized('ui/button-violet', 444), sized('ui/button-mint', 444),
-        sized('ui/button-honey', 360), sized('ui/button-mint', 360), sized('ui/button-violet', 360),
+        sized('ui/button-honey', 340),
         sized('ui/progress-track', BAR), sized('ui/progress-fill', 378 * (BAR / 400)),
         sized('ui/crest', 56), sized('ui/star', 56), sized('items/coin', 56),
       ]),
@@ -140,10 +140,18 @@ export class ProfileScene extends Scene {
     const skins = wardrobe(data);
     const worn = skins.find((skin) => skin.equipped)!;
     const cloud = this.game.cloud.state;
-    const accountBadge = cloud.user
-      ? `${cloud.user.displayName} ${cloud.conflict ? '!' : '✓'}`
-      : (vi ? 'Chơi dạng khách' : 'Guest mode');
-    this.sheet.text(accountBadge, 296, 96, 36, 460, OUTLINE);
+    const accountLabel = cloud.user
+      ? `${cloud.user.displayName.length > 14 ? `${cloud.user.displayName.slice(0, 13)}…` : cloud.user.displayName} ${cloud.conflict ? '!' : '✓'}`
+      : (vi ? 'Đăng nhập Google' : 'Google Sign-In');
+    const account = new Button(this.game, {
+      width: 340,
+      textSize: 32,
+      skin: 'honey',
+      label: accountLabel,
+      onPress: () => this.game.setOverlay(new AccountOverlay(this.game, () => this.game.setOverlay(null))),
+    });
+    account.position.set(250, 96);
+    this.sheet.addChild(account);
 
     const open = (page: 'collection' | 'wardrobe') => {
       this.page = page;
@@ -195,15 +203,9 @@ export class ProfileScene extends Scene {
       [vi ? 'P1 thắng' : 'P1 wins', formatMoney(stats.versus[0])],
       [vi ? 'P2 thắng' : 'P2 wins', formatMoney(stats.versus[1])],
     ]);
-    this.button(560, 957, {
-      width: 360,
-      skin: 'honey',
-      label: cloud.user ? (vi ? 'Tài khoản Cloud' : 'Cloud Account') : (vi ? 'Đăng nhập Google' : 'Google Sign-In'),
-      onPress: () => this.game.setOverlay(new AccountOverlay(this.game, () => this.game.setOverlay(null))),
-    });
-    this.button(960, 957, { width: 360, skin: 'mint', label: vi ? 'Xuất bản lưu' : 'Export save',
+    this.button(700, 957, { width: 444, skin: 'mint', label: vi ? 'Xuất bản lưu' : 'Export save',
       onPress: () => openTransfer(this.game, 'export') });
-    this.button(1360, 957, { width: 360, skin: 'violet', label: vi ? 'Nhập bản lưu' : 'Import save',
+    this.button(1220, 957, { width: 444, skin: 'violet', label: vi ? 'Nhập bản lưu' : 'Import save',
       onPress: () => openTransfer(this.game, 'import') });
   }
 

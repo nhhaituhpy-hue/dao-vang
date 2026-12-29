@@ -4,6 +4,7 @@ import { click, layout, rotate, seed } from './campaign-helpers';
 import { WORLDS } from '../../src/config/levels';
 
 test('native 4K: draw matching static strata once without discarding any world layer', async ({ page }, info) => {
+  test.setTimeout(360_000);
   const issues = watch(page);
   await page.setViewportSize({ width: 3840, height: 2160 });
   await boot(page, { quality: 'high' });

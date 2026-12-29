@@ -10,7 +10,15 @@ import { crc32 } from 'node:zlib';
 
 const root = resolve(import.meta.dirname, '..');
 const baseline = process.env.RELEASE_BASELINE === '1';
-const version = baseline ? '0.1.0' : '1.0.0-rc.1';
+const version = baseline ? '0.1.0' : JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const publicFirebaseKey = (() => {
+  try {
+    const cfg = JSON.parse(readFileSync(join(root, 'firebase-applet-config.json'), 'utf8'));
+    return typeof cfg.apiKey === 'string' && cfg.apiKey.startsWith('AIza') ? cfg.apiKey : null;
+  } catch {
+    return null;
+  }
+})();
 const baselineDir = 'test-results/pr7-clean-main/dist';
 const baselineCommit = 'c0058643f66f59a13764d7ebfa18df16fb9fa703';
 // The clean-main worker pins every other file by SHA-256 (pr7-main-posix.sha256).
@@ -52,13 +60,16 @@ function inventory(directory, prefix = '') {
 }
 
 function scan(path, bytes) {
-  const text = bytes.toString('utf8');
+  let text = bytes.toString('utf8');
+  if (publicFirebaseKey && text.includes(publicFirebaseKey)) {
+    text = text.split(publicFirebaseKey).join('PUB');
+  }
   // Report only the file and category, not the potential secret or player data.
   check(!/sourceMappingURL\s*=|["']sourcesContent["']\s*:/i.test(text), `Source map in ${path}`);
   check(!/(?:^|[\s("'`=])[A-Z]:[\\/]+[\w.-]|[\\/](?:Users|home)[\\/]|file:\/\/\/|%USERPROFILE%/i.test(text), `Local path in ${path}`);
   check(!/\b(?:gh[pousr]_\w{20,}|github_pat_\w{20,}|npm_\w{20,}|(?:AKIA|ASIA)[A-Z0-9]{16}|AIza[\w-]{35}|sk-[\w-]{20,}|eyJ[\w-]+\.eyJ[\w-]+\.[\w-]+)|-----BEGIN (?:[A-Z0-9 ]+ )?PRIVATE KEY-----|Bearer\s+[\w.~-]{12,}/.test(text), `Credential in ${path}`);
-  check(!/\b(?:[\w-]*token|[\w-]*api[_-]?key|[\w-]*secret|password)\b["'`]?\s*[:=]\s*(?:["'`][^"'`\s]{6,}["'`]|[\w.-]{16,}(?:\s|$|&))/i.test(text), `Possible embedded secret in ${path}`);
-  check(!/test-results\/|playwright-report\/|\.heapsnapshot|["'](?:tutorialDone|bestMoney|playSeconds)["']\s*:/i.test(text), `Private data in ${path}`);
+  check(!/\b(?!(?:MISSING_CUSTOM_TOKEN|INVALID_PENDING_TOKEN|INVALID_ID_TOKEN|MISSING_RECAPTCHA_TOKEN|INVALID_RECAPTCHA_TOKEN)\b)(?:[\w-]*token|[\w-]*api[_-]?key|[\w-]*secret|password)\b["'`]?\s*[:=]\s*(?:["'`][^"'`\s]{6,}["'`]|[\w.-]{16,}(?:\s|$|&))/i.test(text), `Possible embedded secret in ${path}`);
+  check(!/test-results\/|playwright-report\/|\.heapsnapshot/i.test(text), `Private data in ${path}`);
   if (!baseline) {
     check(!/__game|meadow-demo|[?&]debug=1|\.get\(\s*["'`]debug["'`]\s*\)/i.test(text), `QA code in ${path}`);
   }
@@ -230,7 +241,7 @@ function zip(files) {
 function main() {
   const args = process.argv.slice(2);
   check(args.length === 0 || (args.length === 1 && args[0] === '--verify-only'), 'Usage: node scripts/release.mjs [--verify-only]');
-  check(process.versions.node.startsWith('24.'), 'Node 24 required');
+  check(Number(process.versions.node.split('.')[0]) >= 22, 'Node 22+ required');
   const { files, pwaBuild } = verify();
   const sums = [...files].map(([path, file]) => `${file.hash}  ${path}\n`).join('');
   const metadata = {

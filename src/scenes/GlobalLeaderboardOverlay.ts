@@ -1,4 +1,5 @@
 import { Graphics, type Text } from 'pixi.js';
+import { sanitizeSkinId } from '../cloud/logic';
 import type { LeaderboardKind, LeaderboardRow } from '../cloud/service';
 import type { Game } from '../core/Game';
 import { formatMoney, getLang, langChanged } from '../core/i18n';
@@ -6,7 +7,7 @@ import type { ActionKind } from '../core/input';
 import { Overlay } from '../core/Overlay';
 import { vietnamDay } from '../modes/records';
 import { Button } from '../ui/Button';
-import { sized } from '../ui/sprites';
+import { icon, sized } from '../ui/sprites';
 import { COLORS, makeText } from '../ui/text';
 import { BOOK_TARGETS, ModePage, RecordsOverlay } from './RecordsOverlay';
 
@@ -14,12 +15,14 @@ const PER_PAGE = 8;
 const TEAL = '#08594f';
 const BERRY = '#842a40';
 const OUTLINE = { color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 7 };
+const SKINS = ['idle', 'cowboy', 'explorer', 'arctic', 'diver', 'astronaut', 'golden', 'jade', 'royal'] as const;
 
 export const LEADERBOARD_TARGETS = [
   ...BOOK_TARGETS,
   sized('ui/button-honey', 360),
   sized('ui/button-violet', 360),
   sized('ui/button-slate', 300),
+  ...SKINS.map((id) => sized(`miner/miner-${id}`, 54)),
 ];
 
 function fit(label: Text, maxWidth: number): void {
@@ -29,8 +32,7 @@ function fit(label: Text, maxWidth: number): void {
 
 /**
  * Global Firestore Leaderboard overlay across Campaign, Daily Challenge and Time Attack.
- * Gated behind Google Sign-In per security rules; guests get a 1-tap sign-in button or
- * can switch straight to the local device leaderboard.
+ * Displays each player's custom nickname and equipped miner skin portrait.
  */
 export class GlobalLeaderboardOverlay extends Overlay {
   readonly id = 'global-leaderboard';
@@ -93,7 +95,6 @@ export class GlobalLeaderboardOverlay extends Overlay {
 
     sheet.heading(vi ? 'Bảng xếp hạng Toàn cầu' : 'Global Leaderboards', () => this.close());
 
-    // Top-left switch to local device leaderboard
     const localBtn = new Button(game, {
       skin: 'slate',
       width: 280,
@@ -104,7 +105,6 @@ export class GlobalLeaderboardOverlay extends Overlay {
     localBtn.position.set(220, 98);
     sheet.addChild(localBtn);
 
-    // Three mode tabs
     const tabs: { id: LeaderboardKind; label: string; x: number }[] = [
       { id: 'campaign', label: vi ? 'Chiến dịch' : 'Campaign', x: 560 },
       { id: 'daily', label: vi ? 'Thử thách ngày' : 'Daily', x: 960 },
@@ -213,20 +213,30 @@ export class GlobalLeaderboardOverlay extends Overlay {
       card.addChild(strip);
 
       const rankColor = rank === 1 ? '#b86b00' : rank === 2 ? '#596678' : rank === 3 ? '#8c4a22' : COLORS.ink;
-      const rankLabel = makeText(game, `#${rank}`, { size: 32, color: rankColor, weight: '800' });
+      const rankLabel = makeText(game, `#${rank}`, { size: 30, color: rankColor, weight: '800' });
       rankLabel.anchor.set(0.5);
-      rankLabel.position.set(-636, y);
+      rankLabel.position.set(-642, y);
       card.addChild(rankLabel);
 
+      // Miner skin avatar badge
+      const frameColor = rank === 1 ? 0xffd423 : rank === 2 ? 0xdbe2ea : rank === 3 ? 0xe3a878 : 0xf7e8cb;
+      const frame = new Graphics()
+        .circle(-574, y, 22)
+        .fill({ color: frameColor })
+        .stroke({ color: 0x382033, width: 3 });
+      const avatar = icon(game, `miner/miner-${sanitizeSkinId(row.skin)}`, 42);
+      avatar.position.set(-574, y + 1);
+      card.addChild(frame, avatar);
+
       const display = isMe ? `${row.displayName} (${vi ? 'Bạn' : 'You'})` : row.displayName;
-      const nameLabel = makeText(game, display, { size: 31, color: isMe ? BERRY : COLORS.ink, font: 'body', weight: '700', align: 'left' });
+      const nameLabel = makeText(game, display, { size: 30, color: isMe ? BERRY : COLORS.ink, font: 'body', weight: '700', align: 'left' });
       nameLabel.anchor.set(0, 0.5);
-      nameLabel.position.set(-572, y);
-      fit(nameLabel, 690);
+      nameLabel.position.set(-526, y);
+      fit(nameLabel, 650);
       card.addChild(nameLabel);
 
       const scoreText = this.formatScore(row, vi);
-      const scoreLabel = makeText(game, scoreText, { size: 31, color: TEAL, weight: '800', align: 'right' });
+      const scoreLabel = makeText(game, scoreText, { size: 30, color: TEAL, weight: '800', align: 'right' });
       scoreLabel.anchor.set(1, 0.5);
       scoreLabel.position.set(668, y);
       fit(scoreLabel, 500);

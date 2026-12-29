@@ -18,6 +18,7 @@ import { WALLET_TARGETS, WalletBadge } from '../ui/WalletBadge';
 import { SettingsOverlay, SETTINGS_TARGETS } from './SettingsOverlay';
 import { AccountOverlay, ACCOUNT_TARGETS } from './AccountOverlay';
 import { GlobalLeaderboardOverlay, LEADERBOARD_TARGETS } from './GlobalLeaderboardOverlay';
+import { OnlineVersusOverlay, ONLINE_VERSUS_TARGETS } from './OnlineVersusOverlay';
 import { ROTATE_TARGETS } from './RotateHint';
 import { Button } from '../ui/Button';
 import { sized, sprite } from '../ui/sprites';
@@ -56,8 +57,11 @@ export const MENU_TARGETS: (string | readonly [string, number])[] = [
   ...SETTINGS_TARGETS,
   ...ACCOUNT_TARGETS,
   ...LEADERBOARD_TARGETS,
+  ...ONLINE_VERSUS_TARGETS,
   ...ROTATE_TARGETS,
 ];
+
+let handledRoomParam = false;
 
 /**
  * The main menu is the living mine: the sample level's own pit with the claw swinging,
@@ -205,6 +209,18 @@ export class MenuScene extends Scene {
     );
     this.syncSoundButtons();
     game.audio.playMusic('music/menu');
+    if (!handledRoomParam && typeof window !== 'undefined') {
+      handledRoomParam = true;
+      const params = new URLSearchParams(window.location.search);
+      const roomCode = params.get('room')?.trim().toUpperCase();
+      if (roomCode && /^[A-Z0-9]{4,8}$/.test(roomCode)) {
+        params.delete('room');
+        const nextSearch = params.toString();
+        const nextUrl = `${window.location.pathname}${nextSearch ? `?${nextSearch}` : ''}${window.location.hash}`;
+        window.history.replaceState(null, '', nextUrl);
+        game.setOverlay(new OnlineVersusOverlay(game, () => game.setOverlay(null), { wins: 1, interference: false }, roomCode));
+      }
+    }
   }
 
   private accountCaption(): string {

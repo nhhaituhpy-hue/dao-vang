@@ -186,7 +186,7 @@ export function aimAt(page: Page, kinds: string[], options: { until?: 'hooked' |
             const oy = item.y - 232;
             const along = ox * dx + oy * dy;
             const aside = ox * ox + oy * oy - along * along;
-            const reach = item.r + 26;
+            const reach = item.r + 20;
             if (along <= 0 || aside > reach * reach) continue;
             const at = along - Math.sqrt(reach * reach - aside);
             if (at < bestAt) {

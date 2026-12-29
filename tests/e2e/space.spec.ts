@@ -9,7 +9,7 @@ async function enterSpace(page: Page, wins: number, phone = false, lives = 5) {
     data.settings.quality = phone ? 'medium' : 'high';
     data.settings.reducedMotion = phone;
     data.tutorialDone = true;
-    data.campaign.wallet = 900;
+    data.campaign.wallet = 4300;
     data.campaign.lives = lives;
     for (const level of CAMPAIGN_LEVELS.slice(0, wins)) {
       const money = wins === 56 ? level.starTargets![2] : level.target;
@@ -98,7 +98,7 @@ async function playFinalRound(page: Page) {
           if (sim.gone.has(item.uid)) continue;
           const x = item.x - 960, y = item.y - 232;
           const along = x * dx + y * dy;
-          const gap = (item.r + 26) ** 2 - (x * dy - y * dx) ** 2;
+          const gap = (item.r + 20) ** 2 - (x * dy - y * dx) ** 2;
           if (gap < 0 || along <= 0) continue;
           const entry = along - Math.sqrt(gap);
           if (entry < distance) {
@@ -191,7 +191,7 @@ test.describe('Space at 4K', () => {
     await waitOverlay(page, 'pause');
     await click(page, 1160, 630);
     await waitScene(page, 'menu');
-    expect((await save(page)).campaign).toMatchObject({ wallet: 900, lives: 4 });
+    expect((await save(page)).campaign).toMatchObject({ wallet: 4300, lives: 4 });
     expect((await orbit(page)).layers.every((id) => id.startsWith('worlds/meadow/'))).toBe(true);
     expect(problems()).toEqual([]);
   });
@@ -206,7 +206,7 @@ test('8-7 clears the campaign once, opens the grand finale and permits a replay 
   await waitState(page, (s) => s.phase === 'play' && s.level === 'space-7');
   const state = await playFinalRound(page);
   const record = await save(page);
-  expect(record.campaign.wallet).toBe(900 + Number(state.money));
+  expect(record.campaign.wallet).toBe(4300 + Number(state.money));
   expect(record.levels['space-7']).toMatchObject({ plays: 1, wins: 1, rewarded: state.money });
   expect(Object.keys(record.levels)).toHaveLength(56);
   await click(page, 1310, 800);
@@ -324,8 +324,8 @@ test.describe('Space on a landscape phone', () => {
     await enterSpace(page, 49, true);
     await tap(720, 916);
     await waitScene(page, 'shop');
-    for (const [x, y, balance] of [[716, 380, 680], [438, 675, 530], [438, 380, 370]]) {
-      if (balance === 370) await tap(924, 972);
+    for (const [x, y, balance] of [[716, 380, 2100], [438, 675, 1300], [438, 380, 400]]) {
+      if (balance === 400) await tap(924, 972);
       await tap(x, y);
       await page.waitForTimeout(500);
       await tap(1516, 796);

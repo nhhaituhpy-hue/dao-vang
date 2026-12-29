@@ -1,15 +1,20 @@
 import { Graphics, Rectangle, type Text } from 'pixi.js';
 import { campaignSummary } from '../campaign/rules';
+import { NICKNAME_MAX, sanitizeSkinId, validateNickname } from '../cloud/logic';
 import type { CloudState } from '../cloud/service';
 import type { Game } from '../core/Game';
 import { formatMoney, getLang } from '../core/i18n';
 import type { ActionKind } from '../core/input';
 import { Overlay } from '../core/Overlay';
 import type { SaveData } from '../core/settings';
+import { equippedSkin } from '../profile/catalog';
 import { Button, type Skin } from '../ui/Button';
+import { openTextModal } from '../ui/domModal';
 import { icon, sized } from '../ui/sprites';
 import { COLORS, makeText } from '../ui/text';
 import { GlobalLeaderboardOverlay } from './GlobalLeaderboardOverlay';
+
+const SKINS = ['idle', 'cowboy', 'explorer', 'arctic', 'diver', 'astronaut', 'golden', 'jade', 'royal'] as const;
 
 export const ACCOUNT_TARGETS = [
   sized('ui/panel', 1260),
@@ -21,6 +26,8 @@ export const ACCOUNT_TARGETS = [
   sized('ui/button-mint', 380),
   sized('ui/button-berry', 380),
   sized('ui/button-slate', 380),
+  sized('ui/button-violet', 240),
+  ...SKINS.map((id) => sized(`miner/miner-${id}`, 86)),
 ];
 
 function fit(label: Text, maxWidth: number): void {
@@ -48,13 +55,14 @@ function moneyLabel(value: number, vi: boolean): string {
 }
 
 /**
- * Account, Google Sign-In, cloud sync status and multi-device conflict resolution overlay.
+ * Account, Google Sign-In, custom nickname, cloud sync status and multi-device conflict resolution overlay.
  */
 export class AccountOverlay extends Overlay {
   readonly id = 'account';
   private busy = false;
   private dirty = false;
   private fallbackLink: HTMLAnchorElement | null = null;
+  private closeModal: (() => void) | null = null;
 
   constructor(game: Game, private readonly onBack: () => void = () => game.setOverlay(null)) {
     super(game, 0.8);
@@ -68,7 +76,11 @@ export class AccountOverlay extends Overlay {
     this.on('destroyed', this.game.save.changed.on('change', () => {
       this.dirty = true;
     }));
-    this.on('destroyed', () => this.clearFallbackLink());
+    this.on('destroyed', () => {
+      this.clearFallbackLink();
+      this.closeModal?.();
+      this.closeModal = null;
+    });
   }
 
   override tick(dt: number): void {
@@ -107,6 +119,44 @@ export class AccountOverlay extends Overlay {
     ].join(';');
     document.body.appendChild(a);
     this.fallbackLink = a;
+  }
+
+  private openNicknameModal(): void {
+    const user = this.game.cloud.state.user;
+    if (!user || this.closeModal) return;
+    const vi = getLang() === 'vi';
+    this.closeModal = openTextModal({
+      title: vi ? 'Đổi biệt danh BXH' : 'Edit Leaderboard Nickname',
+      subtitle: vi ? '2–24 ký tự. Không dùng email hoặc ký tự < > / \\ @' : '2–24 characters. No email or < > / \\ @',
+      placeholder: vi ? 'Nhập biệt danh...' : 'Enter nickname...',
+      initialValue: user.displayName,
+      maxLength: NICKNAME_MAX,
+      confirmLabel: vi ? 'Lưu biệt danh' : 'Save',
+      cancelLabel: vi ? 'Hủy' : 'Cancel',
+      validate: (raw) => {
+        const res = validateNickname(raw);
+        if (res.ok) return null;
+        if (res.reason === 'short') return vi ? 'Biệt danh quá ngắn (tối thiểu 2 ký tự).' : 'Too short (min 2 characters).';
+        if (res.reason === 'long') return vi ? 'Biệt danh quá dài (tối đa 24 ký tự).' : 'Too long (max 24 characters).';
+        return vi ? 'Chỉ dùng chữ, số, khoảng trắng, _ . - (không chứa @).' : 'Use letters, numbers, spaces, _ . - (no @).';
+      },
+      onConfirm: async (raw) => {
+        const result = await this.game.cloud.setNickname(raw);
+        if (result.ok) {
+          if (!this.destroyed) {
+            this.game.toast(vi ? 'Đã cập nhật biệt danh!' : 'Nickname updated!', 2.6);
+            this.render();
+          }
+          return;
+        }
+        if (result.reason === 'offline') return vi ? 'Đang mất mạng. Hãy thử lại khi có kết nối.' : 'Offline. Please retry when online.';
+        if (result.reason === 'busy') return vi ? 'Hãy kết thúc màn đang chơi trước khi đổi biệt danh.' : 'Finish the active level before changing nickname.';
+        return vi ? 'Không thể lưu biệt danh lúc này.' : 'Could not save nickname right now.';
+      },
+      onClose: () => {
+        this.closeModal = null;
+      },
+    });
   }
 
   private render(): void {
@@ -232,33 +282,55 @@ export class AccountOverlay extends Overlay {
     const game = this.game;
     const user = state.user!;
     const summary = campaignSummary(game.save.data);
+    const skinId = sanitizeSkinId(equippedSkin(game.save.data));
 
     const card = new Graphics()
-      .roundRect(470, 294, 980, 250, 24)
-      .fill({ color: COLORS.paper, alpha: 0.72 })
+      .roundRect(450, 294, 1020, 260, 24)
+      .fill({ color: COLORS.paper, alpha: 0.76 })
       .stroke({ color: 0xc47343, width: 3 });
     this.content.addChild(card);
 
+    // Equipped miner portrait avatar
+    const frame = new Graphics()
+      .circle(548, 396, 56)
+      .fill({ color: 0xffe49c })
+      .stroke({ color: 0x382033, width: 5 });
+    const avatar = icon(game, `miner/miner-${skinId}`, 86);
+    avatar.position.set(548, 400);
+    this.content.addChild(frame, avatar);
+
     const name = makeText(game, user.displayName, {
-      size: 44,
+      size: 42,
       color: COLORS.ink,
       weight: '800',
+      align: 'left',
     });
-    name.anchor.set(0.5);
-    name.position.set(960, 344);
-    fit(name, 860);
+    name.anchor.set(0, 0.5);
+    name.position.set(626, 354);
+    fit(name, 540);
     this.content.addChild(name);
+
+    const editBtn = new Button(game, {
+      skin: 'violet',
+      width: 236,
+      textSize: 27,
+      label: vi ? 'Đổi biệt danh' : 'Edit nickname',
+      onPress: () => this.openNicknameModal(),
+    });
+    editBtn.position.set(1322, 354);
+    this.content.addChild(editBtn);
 
     if (user.email) {
       const email = makeText(game, user.email, {
-        size: 26,
+        size: 25,
         color: '#5c4352',
         font: 'body',
         weight: '600',
+        align: 'left',
       });
-      email.anchor.set(0.5);
-      email.position.set(960, 392);
-      fit(email, 860);
+      email.anchor.set(0, 0.5);
+      email.position.set(626, 402);
+      fit(email, 540);
       this.content.addChild(email);
     }
 
@@ -270,10 +342,10 @@ export class AccountOverlay extends Overlay {
           ? (vi ? 'Đồng bộ tạm lỗi — nhấn Đồng bộ ngay để thử lại' : 'Sync temporarily failed — tap Sync now to retry')
           : (vi ? `✓ Đã đồng bộ · ${formatClock(state.lastSyncedAt, true)}` : `✓ Synced · ${formatClock(state.lastSyncedAt, false)}`);
     const statusColor = state.syncStatus === 'error' ? '#9c243a' : state.syncStatus === 'offline' ? '#7a5219' : '#08594f';
-    const syncText = makeText(game, syncLabel, { size: 28, color: statusColor, font: 'body', weight: '700' });
-    syncText.anchor.set(0.5);
-    syncText.position.set(960, 444);
-    fit(syncText, 880);
+    const syncText = makeText(game, syncLabel, { size: 26, color: statusColor, font: 'body', weight: '700', align: 'left' });
+    syncText.anchor.set(0, 0.5);
+    syncText.position.set(626, 448);
+    fit(syncText, 810);
     this.content.addChild(syncText);
 
     const statsLine = vi
@@ -281,8 +353,8 @@ export class AccountOverlay extends Overlay {
       : `Cleared: ${summary.cleared}/56   ·   Stars: ${summary.stars}/168   ·   Purse: ${moneyLabel(game.save.campaign.wallet, false)}`;
     const stats = makeText(game, statsLine, { size: 29, color: COLORS.ink, font: 'body', weight: '700' });
     stats.anchor.set(0.5);
-    stats.position.set(960, 502);
-    fit(stats, 900);
+    stats.position.set(960, 514);
+    fit(stats, 940);
     this.content.addChild(stats);
 
     const lbBtn = new Button(game, {
@@ -294,12 +366,12 @@ export class AccountOverlay extends Overlay {
       label: vi ? 'Bảng xếp hạng Toàn cầu' : 'Global Leaderboards',
       onPress: () => game.setOverlay(new GlobalLeaderboardOverlay(game, () => game.setOverlay(new AccountOverlay(game, this.onBack)))),
     });
-    lbBtn.position.set(960, 628);
+    lbBtn.position.set(960, 636);
     this.content.addChild(lbBtn);
 
     const syncing = state.syncStatus === 'syncing' || this.busy;
-    this.actionButton(746, 756, 'mint', syncing ? (vi ? 'Đang đồng bộ…' : 'Syncing…') : (vi ? 'Đồng bộ ngay' : 'Sync now'), () => void this.doSync(), syncing);
-    this.actionButton(1174, 756, 'berry', vi ? 'Đăng xuất' : 'Sign out', () => void this.doSignOut(), this.busy);
+    this.actionButton(746, 764, 'mint', syncing ? (vi ? 'Đang đồng bộ…' : 'Syncing…') : (vi ? 'Đồng bộ ngay' : 'Sync now'), () => void this.doSync(), syncing);
+    this.actionButton(1174, 764, 'berry', vi ? 'Đăng xuất' : 'Sign out', () => void this.doSignOut(), this.busy);
   }
 
   private renderConflict(state: CloudState, vi: boolean): void {
@@ -337,9 +409,14 @@ export class AccountOverlay extends Overlay {
     this.actionButton(1174, 774, 'honey', vi ? 'Dùng bản Cloud' : 'Use Cloud save', () => void this.doResolve('cloud'), disabled);
   }
 
-  private drawSaveCard(x: number, y: number, title: string, data: SaveData, updatedAt: number | null, vi: boolean): void {
+  private drawSaveCard(x: number, y: number, title: string, data: SaveData, updatedAt: unknown, vi: boolean): void {
     const game = this.game;
     const summary = campaignSummary(data);
+    const ms = typeof updatedAt === 'number'
+      ? updatedAt
+      : updatedAt && typeof updatedAt === 'object' && 'toMillis' in updatedAt && typeof (updatedAt as { toMillis?: unknown }).toMillis === 'function'
+        ? (updatedAt as { toMillis: () => number }).toMillis()
+        : null;
     const box = new Graphics()
       .roundRect(x - 220, y - 140, 440, 280, 22)
       .fill({ color: COLORS.paper, alpha: 0.78 })
@@ -356,8 +433,8 @@ export class AccountOverlay extends Overlay {
       vi ? `Màn đã qua: ${summary.cleared} / 56` : `Cleared: ${summary.cleared} / 56`,
       vi ? `Tổng số sao: ${summary.stars} / 168` : `Stars: ${summary.stars} / 168`,
       vi ? `Ví hiện tại: ${moneyLabel(data.campaign.wallet, true)}` : `Purse: ${moneyLabel(data.campaign.wallet, false)}`,
-      updatedAt
-        ? (vi ? `Cập nhật: ${formatClock(updatedAt, true)}` : `Updated: ${formatClock(updatedAt, false)}`)
+      ms
+        ? (vi ? `Cập nhật: ${formatClock(ms, true)}` : `Updated: ${formatClock(ms, false)}`)
         : (vi ? `Lượt thả móc: ${formatMoney(data.stats.launches)}` : `Claw drops: ${formatMoney(data.stats.launches)}`),
     ];
     rows.forEach((line, i) => {

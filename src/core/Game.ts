@@ -175,7 +175,7 @@ export class Game {
   private announceUpdate(): void {
     if (!this.updateAnnounced && offline.state.update && this.scene?.id === 'menu' && !this.blocked && !this.loading) {
       this.updateAnnounced = true;
-      if (!offline.applyUpdate()) this.toast(t('offline.new'), 5);
+      this.toast(t('offline.new'), 5);
     }
   }
 

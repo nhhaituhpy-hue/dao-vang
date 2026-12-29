@@ -19,6 +19,7 @@ tools/
 docs/
 public/
 src/
+server/
 scripts/
 README.md
 ASSETS.md

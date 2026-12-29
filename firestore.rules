@@ -2,26 +2,31 @@ rules_version = '2';
 
 // Assumed Data Model:
 // - Collection users (ID: userId == Firebase Auth UID):
-//   fields: uid (string, immutable, == userId), displayName (string <= 80), saveJson (string <= 262144),
-//   saveVersion (int == 2), cloudRevision (int >= 0), cleared (int 0..56), stars (int 0..168),
-//   wallet (int 0..99999999), bestMoney (int 0..99999999), skin (string <= 24), updatedAt (int > 0)
+//   fields: uid (string, immutable, == userId == request.auth.uid),
+//   displayName (string 2..24, no '@'/'<'/'>'/'\'/'/'), saveJson (string 2..262144),
+//   saveVersion (int == 2), cloudRevision (int 0..1000000000, monotonic),
+//   cleared (int 0..56), stars (int cleared..min(168, cleared*3)),
+//   wallet (int 0..5000000), bestMoney (int 0..min(2500000, cleared*60000)),
+//   skin (string, allowlisted 9 catalog skins), updatedAt (timestamp == request.time)
 // - Collection leaderboard_campaign (ID: userId == Firebase Auth UID):
-//   fields: uid (string, immutable, == userId), displayName (string 1..60), skin (string 1..24),
-//   stars (int 0..168), cleared (int 0..56), bestMoney (int 0..99999999),
-//   rankScore (int == stars * 100000000 + bestMoney), updatedAt (int > 0)
+//   fields: uid (string, immutable), displayName (matches /users/{userId}),
+//   skin (matches /users/{userId}), stars/cleared/bestMoney (match /users/{userId}, cleared >= 1, bestMoney >= 1),
+//   rankScore (int == stars * 100000000 + bestMoney, monotonic on update),
+//   updatedAt (timestamp == request.time)
 // - Collection leaderboard_time_attack (ID: userId == Firebase Auth UID):
-//   fields: uid (string, immutable, == userId), displayName (string 1..60), skin (string 1..24),
-//   score (int 1..99999999), updatedAt (int > 0)
-// - Collection leaderboard_daily/{day}/entries (ID: userId == Firebase Auth UID, day: YYYY-MM-DD):
-//   fields: uid (string, immutable, == userId), day (string == path day, immutable),
-//   displayName (string 1..60), skin (string 1..24), score (int 1..99999999),
-//   streak (int 0..9999), updatedAt (int > 0)
+//   fields: uid (string, immutable), displayName/skin (match /users/{userId}),
+//   score (int 1..300000, monotonic on update), updatedAt (timestamp == request.time)
+// - Collection leaderboard_daily/{day}/entries (ID: userId == Firebase Auth UID, day: Vietnam UTC+7 YYYY-MM-DD):
+//   fields: uid (string, immutable), day (string, immutable, == path day == Vietnam today),
+//   displayName/skin (match /users/{userId}), score (int 1..100000, monotonic on update),
+//   streak (int 0..3650, monotonic on update), updatedAt (timestamp == request.time)
 //
 // Access Matrix:
 // - users/{userId}: get/create/update/delete -> owner only (request.auth.uid == userId); list -> denied
-// - leaderboard_campaign/{userId}: get/list -> any authenticated user; create/update/delete -> owner only
-// - leaderboard_time_attack/{userId}: get/list -> any authenticated user; create/update/delete -> owner only
-// - leaderboard_daily/{day}/entries/{userId}: get/list -> any authenticated user; create/update/delete -> owner only
+// - leaderboard_campaign/{userId}: get -> authenticated; list -> authenticated (limit <= 50); create/update -> owner only (atomic with /users/{userId}); delete -> denied
+// - leaderboard_time_attack/{userId}: get -> authenticated; list -> authenticated (limit <= 50); create/update -> owner only (atomic with /users/{userId}); delete -> denied
+// - leaderboard_daily/{day}/entries/{userId}: get -> authenticated; list -> authenticated (limit <= 50); create/update -> owner only (atomic with /users/{userId}); delete -> denied
+// - all other paths: denied
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -38,19 +43,49 @@ service cloud.firestore {
     }
 
     function isValidSkin(skin) {
-      return skin is string && skin.size() >= 1 && skin.size() <= 24 && skin.matches("^[a-z0-9-]+$");
+      return skin is string
+        && skin in ['idle', 'cowboy', 'explorer', 'arctic', 'diver', 'astronaut', 'golden', 'jade', 'royal'];
     }
 
-    function isValidDisplayName(name, maxLen) {
-      return name is string && name.size() >= 1 && name.size() <= maxLen;
+    function isValidDisplayName(name) {
+      return name is string
+        && name.size() >= 2
+        && name.size() <= 24
+        && name.trim().size() >= 2
+        && !name.matches("(?s).*(@|[<>\\\\/]|[\\x00-\\x1f\\x7f]).*");
     }
 
-    function isValidDay(day) {
-      return day is string && day.size() == 10 && day.matches("^[0-9]{4}-[0-9]{2}-[0-9]{2}$");
+    function isServerTime(ts) {
+      return ts is timestamp && ts == request.time;
     }
 
-    function isValidTimestampMs(ts) {
-      return ts is int && ts >= 1700000000000 && ts <= 4102444800000;
+    function pad2(n) {
+      return n < 10 ? "0" + string(n) : string(n);
+    }
+
+    function isValidVietnamDay(day) {
+      let vn = request.time + duration.value(7, 'h');
+      let today = string(vn.year()) + "-" + pad2(vn.month()) + "-" + pad2(vn.day());
+      return day is string && day.size() == 10 && day == today;
+    }
+
+    function userPath(userId) {
+      return /databases/$(database)/documents/users/$(userId);
+    }
+
+    function matchesUserProfile(userId, data) {
+      return existsAfter(userPath(userId))
+        && getAfter(userPath(userId)).data.displayName == data.displayName
+        && getAfter(userPath(userId)).data.skin == data.skin;
+    }
+
+    function matchesUserCampaign(userId, data) {
+      return existsAfter(userPath(userId))
+        && getAfter(userPath(userId)).data.displayName == data.displayName
+        && getAfter(userPath(userId)).data.skin == data.skin
+        && getAfter(userPath(userId)).data.stars == data.stars
+        && getAfter(userPath(userId)).data.cleared == data.cleared
+        && getAfter(userPath(userId)).data.bestMoney == data.bestMoney;
     }
 
     function isValidUserSave(data, userId) {
@@ -63,16 +98,16 @@ service cloud.firestore {
           'cleared', 'stars', 'wallet', 'bestMoney', 'skin', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid
-        && isValidDisplayName(data.displayName, 80)
+        && isValidDisplayName(data.displayName)
         && data.saveJson is string && data.saveJson.size() >= 2 && data.saveJson.size() <= 262144
         && data.saveVersion is int && data.saveVersion == 2
         && data.cloudRevision is int && data.cloudRevision >= 0 && data.cloudRevision <= 1000000000
         && data.cleared is int && data.cleared >= 0 && data.cleared <= 56
-        && data.stars is int && data.stars >= 0 && data.stars <= 168
-        && data.wallet is int && data.wallet >= 0 && data.wallet <= 99999999
-        && data.bestMoney is int && data.bestMoney >= 0 && data.bestMoney <= 99999999
+        && data.stars is int && data.stars >= data.cleared && data.stars <= data.cleared * 3 && data.stars <= 168
+        && data.wallet is int && data.wallet >= 0 && data.wallet <= 5000000
+        && data.bestMoney is int && data.bestMoney >= 0 && data.bestMoney <= data.cleared * 60000 && data.bestMoney <= 2500000
         && isValidSkin(data.skin)
-        && isValidTimestampMs(data.updatedAt);
+        && isServerTime(data.updatedAt);
     }
 
     function isValidCampaignEntry(data, userId) {
@@ -83,35 +118,35 @@ service cloud.firestore {
           'uid', 'displayName', 'skin', 'stars', 'cleared', 'bestMoney', 'rankScore', 'updatedAt'
         ])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid
-        && isValidDisplayName(data.displayName, 60)
+        && isValidDisplayName(data.displayName)
         && isValidSkin(data.skin)
-        && data.stars is int && data.stars >= 0 && data.stars <= 168
-        && data.cleared is int && data.cleared >= 0 && data.cleared <= 56
-        && data.bestMoney is int && data.bestMoney >= 0 && data.bestMoney <= 99999999
+        && data.cleared is int && data.cleared >= 1 && data.cleared <= 56
+        && data.stars is int && data.stars >= data.cleared && data.stars <= data.cleared * 3 && data.stars <= 168
+        && data.bestMoney is int && data.bestMoney >= 1 && data.bestMoney <= data.cleared * 60000 && data.bestMoney <= 2500000
         && data.rankScore is int && data.rankScore == data.stars * 100000000 + data.bestMoney
-        && isValidTimestampMs(data.updatedAt);
+        && isServerTime(data.updatedAt);
     }
 
     function isValidTimeAttackEntry(data, userId) {
       return data.keys().hasAll(['uid', 'displayName', 'skin', 'score', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'displayName', 'skin', 'score', 'updatedAt'])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid
-        && isValidDisplayName(data.displayName, 60)
+        && isValidDisplayName(data.displayName)
         && isValidSkin(data.skin)
-        && data.score is int && data.score >= 1 && data.score <= 99999999
-        && isValidTimestampMs(data.updatedAt);
+        && data.score is int && data.score >= 1 && data.score <= 300000
+        && isServerTime(data.updatedAt);
     }
 
     function isValidDailyEntry(data, day, userId) {
       return data.keys().hasAll(['uid', 'day', 'displayName', 'skin', 'score', 'streak', 'updatedAt'])
         && data.keys().hasOnly(['uid', 'day', 'displayName', 'skin', 'score', 'streak', 'updatedAt'])
         && data.uid is string && data.uid == userId && data.uid == request.auth.uid
-        && isValidDay(day) && data.day == day
-        && isValidDisplayName(data.displayName, 60)
+        && isValidVietnamDay(day) && data.day == day
+        && isValidDisplayName(data.displayName)
         && isValidSkin(data.skin)
-        && data.score is int && data.score >= 1 && data.score <= 99999999
-        && data.streak is int && data.streak >= 0 && data.streak <= 9999
-        && isValidTimestampMs(data.updatedAt);
+        && data.score is int && data.score >= 1 && data.score <= 100000
+        && data.streak is int && data.streak >= 0 && data.streak <= 3650
+        && isServerTime(data.updatedAt);
     }
 
     match /users/{userId} {
@@ -121,34 +156,51 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && isValidUserSave(request.resource.data, userId)
         && areImmutableFieldsUnchanged(['uid'])
-        && request.resource.data.cloudRevision >= resource.data.cloudRevision;
+        && request.resource.data.cloudRevision > resource.data.cloudRevision;
     }
 
     match /leaderboard_campaign/{userId} {
-      allow get, list: if isAuthenticated();
-      allow delete: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidCampaignEntry(request.resource.data, userId);
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit <= 50;
+      allow delete: if false;
+      allow create: if isOwner(userId)
+        && isValidCampaignEntry(request.resource.data, userId)
+        && matchesUserCampaign(userId, request.resource.data);
       allow update: if isOwner(userId)
         && isValidCampaignEntry(request.resource.data, userId)
-        && areImmutableFieldsUnchanged(['uid']);
+        && areImmutableFieldsUnchanged(['uid'])
+        && request.resource.data.rankScore >= resource.data.rankScore
+        && request.resource.data.cleared >= resource.data.cleared
+        && matchesUserCampaign(userId, request.resource.data);
     }
 
     match /leaderboard_time_attack/{userId} {
-      allow get, list: if isAuthenticated();
-      allow delete: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidTimeAttackEntry(request.resource.data, userId);
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit <= 50;
+      allow delete: if false;
+      allow create: if isOwner(userId)
+        && isValidTimeAttackEntry(request.resource.data, userId)
+        && matchesUserProfile(userId, request.resource.data);
       allow update: if isOwner(userId)
         && isValidTimeAttackEntry(request.resource.data, userId)
-        && areImmutableFieldsUnchanged(['uid']);
+        && areImmutableFieldsUnchanged(['uid'])
+        && request.resource.data.score >= resource.data.score
+        && matchesUserProfile(userId, request.resource.data);
     }
 
     match /leaderboard_daily/{day}/entries/{userId} {
-      allow get, list: if isAuthenticated();
-      allow delete: if isOwner(userId);
-      allow create: if isOwner(userId) && isValidDailyEntry(request.resource.data, day, userId);
+      allow get: if isAuthenticated();
+      allow list: if isAuthenticated() && request.query.limit <= 50;
+      allow delete: if false;
+      allow create: if isOwner(userId)
+        && isValidDailyEntry(request.resource.data, day, userId)
+        && matchesUserProfile(userId, request.resource.data);
       allow update: if isOwner(userId)
         && isValidDailyEntry(request.resource.data, day, userId)
-        && areImmutableFieldsUnchanged(['uid', 'day']);
+        && areImmutableFieldsUnchanged(['uid', 'day'])
+        && request.resource.data.score >= resource.data.score
+        && request.resource.data.streak >= resource.data.streak
+        && matchesUserProfile(userId, request.resource.data);
     }
 
     match /{document=**} {

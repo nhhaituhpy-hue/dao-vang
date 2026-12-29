@@ -1,8 +1,11 @@
+import type { FieldValue } from 'firebase/firestore';
 import { campaignSummary } from '../campaign/rules';
 import { SAVE_VERSION, type SaveData } from '../core/settings';
 import { vietnamDay } from '../modes/records';
 import { equippedSkin } from '../profile/catalog';
 import { parseSaveFile } from '../profile/transfer';
+
+export type TimestampLike = number | FieldValue | { toMillis?: () => number; seconds?: number };
 
 export interface UserSaveDoc {
   uid: string;
@@ -15,7 +18,7 @@ export interface UserSaveDoc {
   wallet: number;
   bestMoney: number;
   skin: string;
-  updatedAt: number;
+  updatedAt: TimestampLike;
 }
 
 export interface CampaignLeaderboardEntry {
@@ -26,7 +29,7 @@ export interface CampaignLeaderboardEntry {
   cleared: number;
   bestMoney: number;
   rankScore: number;
-  updatedAt: number;
+  updatedAt: TimestampLike;
 }
 
 export interface TimeAttackLeaderboardEntry {
@@ -34,7 +37,7 @@ export interface TimeAttackLeaderboardEntry {
   displayName: string;
   skin: string;
   score: number;
-  updatedAt: number;
+  updatedAt: TimestampLike;
 }
 
 export interface DailyLeaderboardEntry {
@@ -44,23 +47,73 @@ export interface DailyLeaderboardEntry {
   skin: string;
   score: number;
   streak: number;
-  updatedAt: number;
+  updatedAt: TimestampLike;
 }
 
 export type SyncDecision = 'upload' | 'download' | 'conflict' | 'same';
 
-const MAX_SCORE = 99_999_999;
-const SKIN_RE = /^[a-z0-9-]{1,24}$/;
+export const NICKNAME_MIN = 2;
+export const NICKNAME_MAX = 24;
+export const MAX_WALLET = 5_000_000;
+export const MAX_CAMPAIGN_MONEY = 2_500_000;
+export const MAX_PER_LEVEL_MONEY = 60_000;
+export const MAX_TIME_ATTACK = 300_000;
+export const MAX_DAILY_SCORE = 100_000;
+export const MAX_STREAK = 3650;
+
+const VALID_SKINS = new Set(['idle', 'cowboy', 'explorer', 'arctic', 'diver', 'astronaut', 'golden', 'jade', 'royal']);
+const NICKNAME_RE = /^[\p{L}\p{N} _.\-]{2,24}$/u;
+// eslint-disable-next-line no-control-regex
+const CTRL_RE = /[\u0000-\u001f\u007f]/g;
+
 const clampInt = (n: number, min: number, max: number): number =>
   Math.min(max, Math.max(min, Math.floor(Number.isFinite(n) ? n : min)));
 
-export function sanitizeDisplayName(raw: string | null | undefined, maxLen = 60): string {
-  const cleaned = (raw ?? '').replace(/\s+/g, ' ').trim().slice(0, maxLen);
-  return cleaned.length > 0 ? cleaned : 'Thợ mỏ';
+/**
+ * Strip control characters, email domains and unsafe markup characters so no email
+ * or oversized string ever appears on public leaderboards.
+ */
+export function sanitizeDisplayName(raw: string | null | undefined, maxLen = NICKNAME_MAX): string {
+  const withoutDomain = (raw ?? '').replace(/@[^\s]*/g, '');
+  const cleaned = withoutDomain
+    .replace(CTRL_RE, '')
+    .replace(/[<>\\/]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const points = [...cleaned];
+  const sliced = points.slice(0, maxLen).join('').trim();
+  return [...sliced].length >= NICKNAME_MIN ? sliced : 'Thợ mỏ';
+}
+
+export function validateNickname(
+  raw: string,
+): { ok: true; value: string } | { ok: false; reason: 'short' | 'long' | 'invalid' } {
+  const collapsed = raw.replace(/\s+/g, ' ').trim();
+  const len = [...collapsed].length;
+  if (len < NICKNAME_MIN) return { ok: false, reason: 'short' };
+  if (len > NICKNAME_MAX) return { ok: false, reason: 'long' };
+  if (/[@<>\\/]/.test(collapsed) || !NICKNAME_RE.test(collapsed)) return { ok: false, reason: 'invalid' };
+  return { ok: true, value: collapsed };
 }
 
 export function sanitizeSkinId(skin: string): string {
-  return SKIN_RE.test(skin) ? skin : 'idle';
+  return VALID_SKINS.has(skin) ? skin : 'idle';
+}
+
+/** Normalize Firestore Timestamp, serialized timestamp objects, or legacy numeric epoch ms. */
+export function timestampToMs(v: unknown): number | null {
+  if (typeof v === 'number' && Number.isFinite(v) && v > 0) return v;
+  if (v && typeof v === 'object') {
+    const obj = v as { toMillis?: unknown; seconds?: unknown };
+    if (typeof obj.toMillis === 'function') {
+      const ms = (obj.toMillis as () => number)();
+      return Number.isFinite(ms) && ms > 0 ? ms : null;
+    }
+    if (typeof obj.seconds === 'number' && Number.isFinite(obj.seconds) && obj.seconds > 0) {
+      return Math.round(obj.seconds * 1000);
+    }
+  }
+  return null;
 }
 
 export function summarizeSave(data: SaveData): {
@@ -71,11 +124,14 @@ export function summarizeSave(data: SaveData): {
   skin: string;
 } {
   const summary = campaignSummary(data);
+  const cleared = clampInt(summary.cleared, 0, 56);
+  const stars = cleared === 0 ? 0 : clampInt(summary.stars, cleared, Math.min(168, cleared * 3));
+  const bestMoney = cleared === 0 ? 0 : clampInt(summary.bestMoney, 0, Math.min(MAX_CAMPAIGN_MONEY, cleared * MAX_PER_LEVEL_MONEY));
   return {
-    cleared: clampInt(summary.cleared, 0, 56),
-    stars: clampInt(summary.stars, 0, 168),
-    wallet: clampInt(data.campaign.wallet, 0, MAX_SCORE),
-    bestMoney: clampInt(summary.bestMoney, 0, MAX_SCORE),
+    cleared,
+    stars,
+    wallet: clampInt(data.campaign.wallet, 0, MAX_WALLET),
+    bestMoney,
     skin: sanitizeSkinId(equippedSkin(data)),
   };
 }
@@ -142,12 +198,12 @@ export function buildUserSaveDoc(
   saveJson: string,
   data: SaveData,
   cloudRevision: number,
-  now = Date.now(),
+  updatedAt: TimestampLike = Date.now(),
 ): UserSaveDoc {
   const s = summarizeSave(data);
   return {
     uid,
-    displayName: sanitizeDisplayName(displayName, 80),
+    displayName: sanitizeDisplayName(displayName, NICKNAME_MAX),
     saveJson,
     saveVersion: SAVE_VERSION,
     cloudRevision: clampInt(cloudRevision, 0, 1_000_000_000),
@@ -156,7 +212,9 @@ export function buildUserSaveDoc(
     wallet: s.wallet,
     bestMoney: s.bestMoney,
     skin: s.skin,
-    updatedAt: clampInt(now, 1_700_000_000_000, 4_102_444_800_000),
+    updatedAt: typeof updatedAt === 'number'
+      ? clampInt(updatedAt, 1_700_000_000_000, 4_102_444_800_000)
+      : updatedAt,
   };
 }
 
@@ -164,19 +222,21 @@ export function buildCampaignEntry(
   uid: string,
   displayName: string | null | undefined,
   data: SaveData,
-  now = Date.now(),
+  updatedAt: TimestampLike = Date.now(),
 ): CampaignLeaderboardEntry | null {
   const s = summarizeSave(data);
-  if (s.cleared === 0 && s.stars === 0 && s.bestMoney === 0) return null;
+  if (s.cleared < 1 || s.stars < s.cleared || s.bestMoney < 1) return null;
   return {
     uid,
-    displayName: sanitizeDisplayName(displayName, 60),
+    displayName: sanitizeDisplayName(displayName, NICKNAME_MAX),
     skin: s.skin,
     stars: s.stars,
     cleared: s.cleared,
     bestMoney: s.bestMoney,
     rankScore: s.stars * 100_000_000 + s.bestMoney,
-    updatedAt: clampInt(now, 1_700_000_000_000, 4_102_444_800_000),
+    updatedAt: typeof updatedAt === 'number'
+      ? clampInt(updatedAt, 1_700_000_000_000, 4_102_444_800_000)
+      : updatedAt,
   };
 }
 
@@ -184,16 +244,18 @@ export function buildTimeAttackEntry(
   uid: string,
   displayName: string | null | undefined,
   data: SaveData,
-  now = Date.now(),
+  updatedAt: TimestampLike = Date.now(),
 ): TimeAttackLeaderboardEntry | null {
   const best = data.arcade.timeAttack[0] ?? 0;
   if (best < 1) return null;
   return {
     uid,
-    displayName: sanitizeDisplayName(displayName, 60),
+    displayName: sanitizeDisplayName(displayName, NICKNAME_MAX),
     skin: sanitizeSkinId(equippedSkin(data)),
-    score: clampInt(best, 1, MAX_SCORE),
-    updatedAt: clampInt(now, 1_700_000_000_000, 4_102_444_800_000),
+    score: clampInt(best, 1, MAX_TIME_ATTACK),
+    updatedAt: typeof updatedAt === 'number'
+      ? clampInt(updatedAt, 1_700_000_000_000, 4_102_444_800_000)
+      : updatedAt,
   };
 }
 
@@ -202,17 +264,19 @@ export function buildDailyEntry(
   displayName: string | null | undefined,
   data: SaveData,
   day = vietnamDay(),
-  now = Date.now(),
+  updatedAt: TimestampLike = Date.now(),
 ): DailyLeaderboardEntry | null {
   const today = data.arcade.daily.find((entry) => entry.day === day);
   if (!today || today.score < 1) return null;
   return {
     uid,
     day,
-    displayName: sanitizeDisplayName(displayName, 60),
+    displayName: sanitizeDisplayName(displayName, NICKNAME_MAX),
     skin: sanitizeSkinId(equippedSkin(data)),
-    score: clampInt(today.score, 1, MAX_SCORE),
-    streak: clampInt(today.streak, 0, 9999),
-    updatedAt: clampInt(now, 1_700_000_000_000, 4_102_444_800_000),
+    score: clampInt(today.score, 1, MAX_DAILY_SCORE),
+    streak: clampInt(today.streak, 0, MAX_STREAK),
+    updatedAt: typeof updatedAt === 'number'
+      ? clampInt(updatedAt, 1_700_000_000_000, 4_102_444_800_000)
+      : updatedAt,
   };
 }

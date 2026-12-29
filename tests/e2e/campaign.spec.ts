@@ -90,7 +90,7 @@ test('campaign: locked world, first clear, payout, purchase, use, reload and rep
 test('last life: buy a charm, revive once, keep wallet and start a fresh journey', async ({ page }, info) => {
   const problems = watch(page);
   await seed(page, ({ campaign, levels }) => {
-    campaign.wallet = 600;
+    campaign.wallet = 4100;
     campaign.lives = 1;
     levels['meadow-1'] = { bestMoney: 700, bestStars: 1, rewarded: 700, plays: 1, wins: 1 };
   });
@@ -185,14 +185,14 @@ test('two tabs share the last affordable purchase; the shop rejects insufficient
     await waitScene(tab, 'shop');
   }
   await Promise.all([page, other].map((tab) => click(tab, 1516, 796)));
-  await expect.poll(async () => (await save(other)).campaign.inventory.dynamite).toBe(1);
+  await expect.poll(async () => (await save(other)).campaign?.inventory?.dynamite).toBe(1);
   await click(other, 438, 380);
   await expect.poll(() => other.evaluate(() => (window.__game!.game.scene as unknown as { reason: { text: string } }).reason.text)).toBe('Không đủ tiền');
   await page.bringToFront();
   await click(page, 438, 380);
   await page.waitForTimeout(550);
   await click(page, 1516, 796);
-  expect((await save(page)).campaign).toMatchObject({ wallet: 40, inventory: { dynamite: 1 } });
+  expect((await save(page)).campaign).toMatchObject({ wallet: 0, inventory: { dynamite: 1 } });
   expect((await save(other)).campaign.inventory.clover).toBeUndefined();
   expect(problems.flatMap((read) => read())).toEqual([]);
 });

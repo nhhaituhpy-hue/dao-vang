@@ -79,11 +79,11 @@ test.describe('a touch device', () => {
     await boot(page);
     await waitScene(page, 'menu');
 
-    // Phones land on the medium tier: 1.5 device pixels per CSS pixel.
-    expect(await page.evaluate(() => window.__game!.game.tier)).toBe('medium');
+    // Default quality is high: 2 device pixels per CSS pixel.
+    expect(await page.evaluate(() => window.__game!.game.tier)).toBe('high');
     const canvas = await canvasSize(page);
-    expect(canvas.width).toBe(Math.round(844 * 1.5));
-    expect(canvas.height).toBe(Math.round(390 * 1.5));
+    expect(canvas.width).toBe(844 * 2);
+    expect(canvas.height).toBe(390 * 2);
     expect(canvas.cssWidth).toBe(844);
 
     // The Play button is where the design says it is.
