@@ -6,7 +6,7 @@ rules_version = '2';
 //   displayName (string 2..24, no '@'/'<'/'>'/'\'/'/'), saveJson (string 2..262144),
 //   saveVersion (int == 2), cloudRevision (int 0..1000000000, monotonic),
 //   cleared (int 0..140), stars (int cleared..min(420, cleared*3)),
-//   wallet (int 0..5000000), bestMoney (int 0..min(2500000, cleared*60000)),
+//   wallet (int 0..5000000), bestMoney (int 0..min(5000000, cleared*60000)),
 //   skin (string, allowlisted 9 catalog skins), updatedAt (timestamp == request.time)
 // - Collection verified_progress (ID: userId == Firebase Auth UID):
 //   SERVER-ONLY private verification ledger written by Cloud Run Admin SDK after

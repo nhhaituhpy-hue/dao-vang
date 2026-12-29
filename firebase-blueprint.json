@@ -32,11 +32,11 @@
         },
         "cleared": {
           "type": "integer",
-          "description": "Campaign levels cleared (0..56)."
+          "description": "Campaign levels cleared (0..140)."
         },
         "stars": {
           "type": "integer",
-          "description": "Total campaign stars earned (cleared..min(168, cleared*3))."
+          "description": "Total campaign stars earned (cleared..min(420, cleared*3))."
         },
         "wallet": {
           "type": "integer",
@@ -44,7 +44,7 @@
         },
         "bestMoney": {
           "type": "integer",
-          "description": "Sum of best money across campaign levels (0..min(2500000, cleared*60000))."
+          "description": "Sum of best money across campaign levels (0..min(5000000, cleared*60000))."
         },
         "skin": {
           "type": "string",
@@ -153,15 +153,15 @@
         },
         "stars": {
           "type": "integer",
-          "description": "Verified total campaign stars (cleared..min(168, cleared*3))."
+          "description": "Verified total campaign stars (cleared..min(420, cleared*3))."
         },
         "cleared": {
           "type": "integer",
-          "description": "Verified campaign levels cleared (1..56, monotonic)."
+          "description": "Verified campaign levels cleared (1..140, monotonic)."
         },
         "bestMoney": {
           "type": "integer",
-          "description": "Verified sum of best campaign level earnings (1..min(2500000, cleared*60000))."
+          "description": "Verified sum of best campaign level earnings (1..min(5000000, cleared*60000))."
         },
         "rankScore": {
           "type": "integer",
