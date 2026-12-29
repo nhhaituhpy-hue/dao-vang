@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="magma04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="magma04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5c1c1e"/><stop offset="0.30" stop-color="#401218"/><stop offset="0.65" stop-color="#290d14"/><stop offset="1" stop-color="#17080d"/></linearGradient>
+<radialGradient id="magma04-spot"><stop offset="0" stop-color="#ff962e" stop-opacity="0.18"/><stop offset="1" stop-color="#ff962e" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#magma04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#magma04-bed)"/>
+<path d="M0 1080 L0 370 Q120 381.9 240 362.4 Q360 354.9 480 376.1 Q600 388.9 720 365.5 Q840 384.5 960 368.7 Q1080 349.5 1200 365.9 Q1320 370.5 1440 365.8 Q1560 356.2 1680 369.9 Q1800 363.7 1920 370 L1920 1080 Z" fill="#17080d" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 521.2 240 507.4 Q360 505 480 506.9 Q600 517.8 720 522 Q840 506 960 515.2 Q1080 533.2 1200 511.4 Q1320 509.9 1440 508.6 Q1560 494.8 1680 505.7 Q1800 497.7 1920 512 L1920 1080 Z" fill="#290d14" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 634.6 240 663.9 Q360 658.8 480 663.9 Q600 674.1 720 648.4 Q840 642.2 960 655.4 Q1080 636.8 1200 659.7 Q1320 673.5 1440 666.6 Q1560 664.1 1680 657.3 Q1800 648.5 1920 654 L1920 1080 Z" fill="#17080d" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 817 240 792.6 Q360 776.9 480 787.3 Q600 795.6 720 782.1 Q840 781.7 960 784.4 Q1080 812.8 1200 793 Q1320 808.6 1440 808.5 Q1560 784.3 1680 792.6 Q1800 775.8 1920 796 L1920 1080 Z" fill="#290d14" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 957.1 240 929.5 Q360 936.9 480 932.5 Q600 935.3 720 949.5 Q840 930.5 960 928.1 Q1080 945.7 1200 942.5 Q1320 916.9 1440 927.2 Q1560 957.1 1680 951.1 Q1800 943.2 1920 938 L1920 1080 Z" fill="#17080d" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#magma04-spot)"/>
+</g>
+</svg>

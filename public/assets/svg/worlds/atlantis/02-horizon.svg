@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="atlantis02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="atlantis02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#134b70"/><stop offset="1" stop-color="#1d728a"/></linearGradient>
+<linearGradient id="atlantis02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e3859"/><stop offset="1" stop-color="#165573"/></linearGradient>
+</defs>
+<g clip-path="url(#atlantis02-crop)">
+<path d="M0 280 L0 210 Q87.2 125.1 174.5 140.4 Q261.8 166.7 349.1 182 Q436.3 111.8 523.6 127.1 Q610.9 138.9 698.2 154.2 Q785.4 176.1 872.7 191.4 Q960 112.4 1047.3 127.7 Q1134.5 185.7 1221.8 201 Q1309.1 117.8 1396.4 133.1 Q1483.6 136.7 1570.9 152 Q1658.2 144.3 1745.5 159.6 Q1832.7 116.7 1920 132 L1920 280 Z" fill="url(#atlantis02-h)"/>
+<path d="M0 280 L0 232 Q73.9 165.2 147.7 175.6 Q221.6 208.6 295.4 219 Q369.3 163.6 443.1 174 Q517 196.4 590.8 206.8 Q664.7 208.4 738.5 218.8 Q812.4 180.6 886.2 191 Q960 191.5 1033.8 201.9 Q1107.7 164.3 1181.5 174.7 Q1255.4 217.3 1329.2 227.7 Q1403.1 175.9 1476.9 186.3 Q1550.8 166.9 1624.6 177.3 Q1698.5 208.6 1772.3 219 Q1846.2 163.6 1920 174 L1920 280 Z" fill="url(#atlantis02-m)"/>
+</g>
+</svg>

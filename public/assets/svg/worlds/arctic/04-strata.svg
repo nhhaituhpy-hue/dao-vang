@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="arctic04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="arctic04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e6e9c"/><stop offset="0.30" stop-color="#294d78"/><stop offset="0.65" stop-color="#1b3457"/><stop offset="1" stop-color="#101d38"/></linearGradient>
+<radialGradient id="arctic04-spot"><stop offset="0" stop-color="#7affdf" stop-opacity="0.18"/><stop offset="1" stop-color="#7affdf" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#arctic04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#arctic04-bed)"/>
+<path d="M0 1080 L0 370 Q120 371.7 240 369.3 Q360 367.4 480 368.9 Q600 366.2 720 361.7 Q840 348.9 960 362.2 Q1080 389.2 1200 363.2 Q1320 385.9 1440 381 Q1560 362.5 1680 356.8 Q1800 371.1 1920 370 L1920 1080 Z" fill="#101d38" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 493.9 240 518.4 Q360 491.1 480 504.9 Q600 509.1 720 519.8 Q840 514.2 960 518.6 Q1080 526.2 1200 502.5 Q1320 519 1440 508.2 Q1560 492 1680 524.1 Q1800 510.5 1920 512 L1920 1080 Z" fill="#1b3457" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 635.3 240 644.1 Q360 668.2 480 656 Q600 647.3 720 645.5 Q840 655.6 960 663.8 Q1080 645.8 1200 659.2 Q1320 652.8 1440 646.9 Q1560 650.7 1680 659.1 Q1800 642.2 1920 654 L1920 1080 Z" fill="#101d38" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 817.2 240 791.3 Q360 814 480 784.5 Q600 790.2 720 800.6 Q840 804 960 786.2 Q1080 817.4 1200 788.9 Q1320 796.4 1440 786.9 Q1560 813.2 1680 801 Q1800 786.9 1920 796 L1920 1080 Z" fill="#1b3457" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 938.6 240 932 Q360 934.6 480 923.1 Q600 938.8 720 948.3 Q840 939.4 960 931.4 Q1080 928.6 1200 947.2 Q1320 940.4 1440 937.1 Q1560 946.6 1680 927.3 Q1800 945.1 1920 938 L1920 1080 Z" fill="#101d38" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#arctic04-spot)"/>
+</g>
+</svg>

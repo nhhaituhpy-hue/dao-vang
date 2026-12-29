@@ -201,7 +201,7 @@ export class LevelSelect extends SelectScene {
   private openSummary(fromResult = false): void {
     const game = this.game;
     if (!worldComplete(game.save.data, this.world.id)) return;
-    const finale = this.world.id === 'space' && campaignSummary(game.save.data).complete;
+    const finale = this.world.id === WORLDS[WORLDS.length - 1].id && campaignSummary(game.save.data).complete;
     const open = () => void this.openFinale(summary);
     const summary = new WorldSummaryOverlay(game, this.world, finale ? open : undefined);
     game.setOverlay(summary);

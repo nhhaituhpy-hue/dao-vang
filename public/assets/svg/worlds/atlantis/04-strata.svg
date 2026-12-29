@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="atlantis04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="atlantis04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d7585"/><stop offset="0.30" stop-color="#215466"/><stop offset="0.65" stop-color="#16394c"/><stop offset="1" stop-color="#0e2233"/></linearGradient>
+<radialGradient id="atlantis04-spot"><stop offset="0" stop-color="#7afce6" stop-opacity="0.18"/><stop offset="1" stop-color="#7afce6" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#atlantis04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#atlantis04-bed)"/>
+<path d="M0 1080 L0 370 Q120 359.1 240 363.7 Q360 371.1 480 370.6 Q600 372.6 720 369.5 Q840 359.7 960 380.1 Q1080 354 1200 358.8 Q1320 374.3 1440 356.8 Q1560 361.8 1680 373.7 Q1800 350.2 1920 370 L1920 1080 Z" fill="#0e2233" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 514.2 240 516.8 Q360 505.4 480 517.4 Q600 504.5 720 503.7 Q840 512.1 960 501.8 Q1080 523.1 1200 500.3 Q1320 531.2 1440 520.7 Q1560 516.2 1680 508.5 Q1800 510.2 1920 512 L1920 1080 Z" fill="#16394c" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 654.3 240 657.7 Q360 651.7 480 644.4 Q600 641.6 720 665.2 Q840 650.4 960 662.7 Q1080 633.2 1200 644.8 Q1320 636.9 1440 668.4 Q1560 641.3 1680 662.5 Q1800 662.5 1920 654 L1920 1080 Z" fill="#0e2233" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 787.4 240 810.8 Q360 807.1 480 784.4 Q600 782.5 720 794.8 Q840 817.2 960 805.5 Q1080 816.5 1200 786.5 Q1320 808.5 1440 794.5 Q1560 775 1680 793.3 Q1800 779.9 1920 796 L1920 1080 Z" fill="#16394c" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 936.4 240 940 Q360 952.8 480 937.9 Q600 953.5 720 938.3 Q840 932.6 960 937.4 Q1080 938.3 1200 937.7 Q1320 934.7 1440 950 Q1560 951.3 1680 924.8 Q1800 937.4 1920 938 L1920 1080 Z" fill="#0e2233" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#atlantis04-spot)"/>
+</g>
+</svg>

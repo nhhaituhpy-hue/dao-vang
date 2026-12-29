@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="pirate03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#pirate03-crop)">
+<g transform="translate(360 228)"><path d="M-92 0 L-72 42 H76 L104 -6 H62 L52 14 H-62 Z" fill="#4f2b1c"/><line x1="-18" y1="0" x2="-18" y2="-112" stroke="#361c11" stroke-width="7"/><line x1="34" y1="0" x2="34" y2="-96" stroke="#361c11" stroke-width="6"/><path d="M-16 -102 Q36 -62 -16 -24 Z" fill="#fff2d6"/><path d="M36 -86 Q76 -56 36 -26 Z" fill="#f2dfc0"/><path d="M-18 -112 L-48 -102 L-18 -92 Z" fill="#d93838"/></g>
+<g transform="translate(1540 270)"><polygon points="-28,0 -18,-156 18,-156 28,0" fill="#fff4e6"/><rect x="-24" y="-110" width="48" height="28" fill="#d94238"/><rect x="-21" y="-56" width="42" height="26" fill="#d94238"/><rect x="-20" y="-176" width="40" height="22" fill="#ffe98a"/><polygon points="-26,-176 0,-200 26,-176" fill="#2d3c4d"/><polygon points="0,-166 -260,-200 -260,-130" fill="#fff3b0" opacity="0.18"/></g>
+</g>
+</svg>

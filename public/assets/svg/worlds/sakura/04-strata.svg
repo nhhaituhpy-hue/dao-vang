@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sakura04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="sakura04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f5558"/><stop offset="0.30" stop-color="#683c44"/><stop offset="0.65" stop-color="#452834"/><stop offset="1" stop-color="#261522"/></linearGradient>
+<radialGradient id="sakura04-spot"><stop offset="0" stop-color="#ffb5d5" stop-opacity="0.18"/><stop offset="1" stop-color="#ffb5d5" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#sakura04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#sakura04-bed)"/>
+<path d="M0 1080 L0 370 Q120 364 240 361.8 Q360 388 480 368 Q600 374.8 720 373.4 Q840 380 960 359.5 Q1080 361.5 1200 373.8 Q1320 352.8 1440 367.5 Q1560 382.3 1680 375.6 Q1800 351.9 1920 370 L1920 1080 Z" fill="#261522" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 496.1 240 505.6 Q360 500 480 522.3 Q600 504.8 720 505.1 Q840 504 960 522.2 Q1080 496 1200 526.1 Q1320 531.6 1440 506.6 Q1560 494.5 1680 507.2 Q1800 498 1920 512 L1920 1080 Z" fill="#452834" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 661.9 240 647.5 Q360 657.6 480 659.8 Q600 663.1 720 655.2 Q840 666.9 960 647 Q1080 666.2 1200 667.7 Q1320 654 1440 649.2 Q1560 650.5 1680 653.1 Q1800 636.4 1920 654 L1920 1080 Z" fill="#261522" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 805.7 240 807.2 Q360 817.5 480 794.3 Q600 815.7 720 796.8 Q840 800.8 960 784.8 Q1080 774.5 1200 793.7 Q1320 807.1 1440 787 Q1560 790 1680 785.8 Q1800 786.8 1920 796 L1920 1080 Z" fill="#452834" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 932.6 240 935.8 Q360 953.2 480 923.3 Q600 956.9 720 925.8 Q840 917.9 960 952.2 Q1080 953.5 1200 948.2 Q1320 950.1 1440 941.1 Q1560 917.1 1680 938.1 Q1800 917.6 1920 938 L1920 1080 Z" fill="#261522" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#sakura04-spot)"/>
+</g>
+</svg>

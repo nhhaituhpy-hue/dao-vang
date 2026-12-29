@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sky02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="sky02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#96cbff"/><stop offset="1" stop-color="#d4ebff"/></linearGradient>
+<linearGradient id="sky02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ca0e0"/><stop offset="1" stop-color="#96c0f0"/></linearGradient>
+</defs>
+<g clip-path="url(#sky02-crop)">
+<ellipse cx="40" cy="175.7" rx="158.5" ry="57.3" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="215" cy="220.1" rx="150.5" ry="44.2" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="390" cy="180.9" rx="158.7" ry="54.6" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="565" cy="211.9" rx="148.1" ry="63.9" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="740" cy="187.1" rx="122.4" ry="48.9" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="915" cy="208.1" rx="138.6" ry="49.1" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="1090" cy="195.7" rx="168.4" ry="50.7" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="1265" cy="212.9" rx="125.3" ry="51.1" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="1440" cy="187.8" rx="140.4" ry="54.5" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="1615" cy="179.1" rx="161.8" ry="44" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="1790" cy="216.3" rx="132.7" ry="48" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="1965" cy="207.2" rx="124.6" ry="52.8" fill="#ffffff" opacity="0.62"/>
+<ellipse cx="80" cy="244.1" rx="140.4" ry="37.6" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="315" cy="232.8" rx="121.7" ry="45.3" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="550" cy="225" rx="143.1" ry="46.3" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="785" cy="220.4" rx="120.2" ry="48" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="1020" cy="233.1" rx="138" ry="49.4" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="1255" cy="230.7" rx="146.4" ry="48.8" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="1490" cy="223.3" rx="162.6" ry="43.4" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="1725" cy="227.3" rx="174.4" ry="38.4" fill="#d4ebff" opacity="0.88"/>
+<ellipse cx="1960" cy="254.2" rx="124.9" ry="42.8" fill="#d4ebff" opacity="0.88"/>
+</g>
+</svg>

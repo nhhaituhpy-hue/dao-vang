@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="canyon03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#canyon03-crop)">
+<path d="M220 270 L255 120 Q360 72 475 122 L515 270 L452 270 L422 162 Q360 132 308 162 L285 270 Z" fill="#6b231e"/>
+<path d="M255 120 Q360 72 475 122 L462 142 Q360 98 268 142 Z" fill="#d96b3d" opacity="0.65"/>
+<g stroke="#4a1e16" stroke-width="6"><line x1="1420" y1="270" x2="1445" y2="145"/><line x1="1540" y1="270" x2="1520" y2="145"/><line x1="1660" y1="270" x2="1635" y2="145"/><line x1="1380" y1="152" x2="1690" y2="152"/></g>
+<path d="M140 270 V192 M140 232 H118 V206 M140 222 H162 V198" fill="none" stroke="#3c6638" stroke-width="11" stroke-linecap="round"/>
+<path d="M620 270 V192 M620 232 H598 V206 M620 222 H642 V198" fill="none" stroke="#3c6638" stroke-width="11" stroke-linecap="round"/>
+<path d="M1280 270 V192 M1280 232 H1258 V206 M1280 222 H1302 V198" fill="none" stroke="#3c6638" stroke-width="11" stroke-linecap="round"/>
+<path d="M1780 270 V192 M1780 232 H1758 V206 M1780 222 H1802 V198" fill="none" stroke="#3c6638" stroke-width="11" stroke-linecap="round"/>
+</g>
+</svg>

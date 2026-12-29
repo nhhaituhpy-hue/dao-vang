@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="pirate02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="pirate02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c527a"/><stop offset="1" stop-color="#266d94"/></linearGradient>
+<linearGradient id="pirate02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#133c5d"/><stop offset="1" stop-color="#1d5678"/></linearGradient>
+</defs>
+<g clip-path="url(#pirate02-crop)">
+<path d="M0 280 L0 210 Q87.2 114.8 174.5 130.1 Q261.8 173.4 349.1 188.7 Q436.3 121.7 523.6 137 Q610.9 159.3 698.2 174.6 Q785.4 168.1 872.7 183.4 Q960 125 1047.3 140.3 Q1134.5 187.1 1221.8 202.4 Q1309.1 109.8 1396.4 125.1 Q1483.6 132.3 1570.9 147.6 Q1658.2 154.4 1745.5 169.7 Q1832.7 126 1920 141.3 L1920 280 Z" fill="url(#pirate02-h)"/>
+<path d="M0 280 L0 232 Q73.9 165.2 147.7 175.6 Q221.6 220.5 295.4 230.9 Q369.3 175.8 443.1 186.2 Q517 171.3 590.8 181.7 Q664.7 196.3 738.5 206.7 Q812.4 164.9 886.2 175.3 Q960 218.2 1033.8 228.6 Q1107.7 169 1181.5 179.4 Q1255.4 198.4 1329.2 208.8 Q1403.1 175.8 1476.9 186.2 Q1550.8 173.2 1624.6 183.6 Q1698.5 184.3 1772.3 194.7 Q1846.2 165.3 1920 175.7 L1920 280 Z" fill="url(#pirate02-m)"/>
+</g>
+</svg>

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="cosmos04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="cosmos04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#29184d"/><stop offset="0.30" stop-color="#1c1138"/><stop offset="0.65" stop-color="#120b29"/><stop offset="1" stop-color="#090617"/></linearGradient>
+<radialGradient id="cosmos04-spot"><stop offset="0" stop-color="#ffad54" stop-opacity="0.18"/><stop offset="1" stop-color="#ffad54" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#cosmos04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#cosmos04-bed)"/>
+<path d="M0 1080 L0 370 Q120 348.9 240 358.8 Q360 369.5 480 358 Q600 387.6 720 383.3 Q840 380.2 960 363.8 Q1080 375.5 1200 368.2 Q1320 367.1 1440 378.3 Q1560 370.8 1680 356.6 Q1800 378.5 1920 370 L1920 1080 Z" fill="#090617" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 511.4 240 506.2 Q360 516.5 480 505.5 Q600 508 720 514.5 Q840 494.4 960 525.8 Q1080 492.4 1200 506.9 Q1320 507.4 1440 524.4 Q1560 492.7 1680 517.8 Q1800 492.6 1920 512 L1920 1080 Z" fill="#120b29" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 642.3 240 654.1 Q360 658.5 480 647.4 Q600 654.3 720 661.6 Q840 672.2 960 658.7 Q1080 676 1200 668.3 Q1320 640.4 1440 643 Q1560 632.1 1680 655.6 Q1800 645.3 1920 654 L1920 1080 Z" fill="#090617" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 796.5 240 788.9 Q360 776.2 480 793.1 Q600 785.6 720 800.3 Q840 797.4 960 782.1 Q1080 799.1 1200 792.2 Q1320 787.9 1440 793.6 Q1560 809.1 1680 798.1 Q1800 795.5 1920 796 L1920 1080 Z" fill="#120b29" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 919.8 240 949.6 Q360 955.1 480 946 Q600 938.7 720 932.6 Q840 936.7 960 938.6 Q1080 935.2 1200 943.2 Q1320 939.5 1440 924.1 Q1560 952.1 1680 949.1 Q1800 929.9 1920 938 L1920 1080 Z" fill="#090617" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#cosmos04-spot)"/>
+</g>
+</svg>

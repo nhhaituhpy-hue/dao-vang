@@ -104,6 +104,18 @@ const ZEN_ITEMS: Record<string, Record<string, number>> = {
   volcano: { 'hot-gold': 2, ruby: 2, 'diamond-black': 1 },
   temple: { idol: 1, crown: 2, bullion: 2 },
   space: { 'star-shard': 2, amethyst: 2, 'diamond-black': 1 },
+  canyon: { 'ancient-gold': 2, 'sun-crystal': 2, fossil: 1 },
+  swamp: { emerald: 2, opal: 2, lotus: 1, mushroom: 1 },
+  crystal: { opal: 2, amethyst: 2, 'diamond-pink': 2 },
+  pirate: { pearl: 2, chest: 2, 'sea-coin': 2 },
+  sakura: { 'diamond-pink': 2, emerald: 2, crown: 1, lotus: 1 },
+  steampunk: { bullion: 2, 'diamond-black': 2, idol: 1 },
+  arctic: { 'diamond-pink': 2, diamond: 2, 'star-shard': 1 },
+  atlantis: { crown: 2, pearl: 2, chest: 1, 'sea-coin': 2 },
+  sky: { 'sun-crystal': 2, amethyst: 2, 'star-shard': 1, opal: 1 },
+  magma: { 'hot-gold': 2, ruby: 2, 'diamond-black': 1 },
+  cyber: { 'star-shard': 2, 'diamond-black': 2, bullion: 1 },
+  cosmos: { 'star-shard': 2, amethyst: 2, crown: 1, 'diamond-black': 1 },
 };
 
 function presetFor(config: Exclude<SoloConfig, { mode: 'puzzle' }>, stage: number): LevelPreset {
@@ -135,7 +147,7 @@ function presetFor(config: Exclude<SoloConfig, { mode: 'puzzle' }>, stage: numbe
         time: 0, target: 0, seed: seedOf(`zen-${world}-${stage}`),
         counts: {
           'gold-large': 2, 'gold-medium': 4, 'gold-small': 3, 'rock-small': 3, ...special,
-          [world === 'ocean' ? 'sea-mine' : 'tnt']: tnt ? 2 : 0,
+          [world === 'ocean' || world === 'pirate' || world === 'atlantis' ? 'sea-mine' : 'tnt']: tnt ? 2 : 0,
         },
       };
     }

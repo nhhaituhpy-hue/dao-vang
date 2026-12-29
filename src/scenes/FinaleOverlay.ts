@@ -55,11 +55,13 @@ export class FinaleOverlay extends Overlay {
     const cleared = line(687, 373, 39, COLORS.paper);
     art('ui/star', 1025, 368, 48);
     const stars = line(1220, 373, 39, COLORS.goldLight);
-    const rows = MEDALS.map((medal, index) => {
-      const x = 540 + index % 4 * 280;
-      const y = 482 + Math.floor(index / 4) * 146;
-      art(`badges/${medal}`, x - 88, y, 104);
-      return { name: line(x + 52, y - 26, 32, COLORS.paper), score: line(x + 52, y + 26, 34, COLORS.goldLight) };
+    const rows = Array.from({ length: 20 }, (_, index) => {
+      const x = 480 + (index % 5) * 240;
+      const y = 446 + Math.floor(index / 5) * 68;
+      return {
+        name: line(x, y - 14, 24, COLORS.paper),
+        score: line(x, y + 14, 22, COLORS.goldLight),
+      };
     });
     const best = line(960, 748, 40, COLORS.gold);
     const note = line(960, 803, 32, COLORS.cream);
@@ -72,9 +74,11 @@ export class FinaleOverlay extends Overlay {
       note.text = stats.stars === stats.maxStars ? t('finale.perfect') : t('finale.left', { left: stats.maxStars - stats.stars });
       rows.forEach(({ name, score }, index) => {
         const world = stats.worlds[index];
+        if (!world) { name.visible = score.visible = false; return; }
+        name.visible = score.visible = true;
         name.text = t(world.nameKey);
         name.scale.set(1);
-        if (name.width > 160) name.scale.set(160 / name.width);
+        if (name.width > 218) name.scale.set(218 / name.width);
         score.text = `${world.stars} / ${world.total * 3}`;
       });
     };

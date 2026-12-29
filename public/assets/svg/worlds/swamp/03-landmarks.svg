@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="swamp03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#swamp03-crop)">
+<path d="M156 270 Q172 195 175 118 Q182 106 188 122 Q192 198 206 270 Z" fill="#172924"/>
+<ellipse cx="180" cy="118" rx="76" ry="32" fill="#1d4234"/>
+<path d="M132 135 Q128 175 136 195 M215 132 Q218 170 210 192" stroke="#4f8f5c" stroke-width="3" fill="none" opacity="0.65"/>
+<path d="M436 270 Q452 195 455 118 Q462 106 468 122 Q472 198 486 270 Z" fill="#172924"/>
+<ellipse cx="460" cy="118" rx="76" ry="32" fill="#1d4234"/>
+<path d="M412 135 Q408 175 416 195 M495 132 Q498 170 490 192" stroke="#4f8f5c" stroke-width="3" fill="none" opacity="0.65"/>
+<path d="M1316 270 Q1332 195 1335 118 Q1342 106 1348 122 Q1352 198 1366 270 Z" fill="#172924"/>
+<ellipse cx="1340" cy="118" rx="76" ry="32" fill="#1d4234"/>
+<path d="M1292 135 Q1288 175 1296 195 M1375 132 Q1378 170 1370 192" stroke="#4f8f5c" stroke-width="3" fill="none" opacity="0.65"/>
+<path d="M1656 270 Q1672 195 1675 118 Q1682 106 1688 122 Q1692 198 1706 270 Z" fill="#172924"/>
+<ellipse cx="1680" cy="118" rx="76" ry="32" fill="#1d4234"/>
+<path d="M1632 135 Q1628 175 1636 195 M1715 132 Q1718 170 1710 192" stroke="#4f8f5c" stroke-width="3" fill="none" opacity="0.65"/>
+<line x1="340" y1="270" x2="340" y2="180" stroke="#2c1f1a" stroke-width="6"/>
+<circle cx="340" cy="182" r="14" fill="#7affb2" opacity="0.45"/><circle cx="340" cy="182" r="6" fill="#eaffd9"/>
+<line x1="1520" y1="270" x2="1520" y2="180" stroke="#2c1f1a" stroke-width="6"/>
+<circle cx="1520" cy="182" r="14" fill="#7affb2" opacity="0.45"/><circle cx="1520" cy="182" r="6" fill="#eaffd9"/>
+</g>
+</svg>

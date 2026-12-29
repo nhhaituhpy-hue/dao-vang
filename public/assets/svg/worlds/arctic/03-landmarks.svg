@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="arctic03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#arctic03-crop)">
+<polygon points="107.52000000000001,270 150,152 192.48,270" fill="#1b435c"/>
+<polygon points="124.03999999999999,203.92 150,152 175.96,203.92" fill="#e6f5ff"/>
+<polygon points="206.88,270 240,178 273.12,270" fill="#1b435c"/>
+<polygon points="219.76,218.48 240,178 260.24,218.48" fill="#e6f5ff"/>
+<polygon points="1520.4,270 1560,160 1599.6,270" fill="#1b435c"/>
+<polygon points="1535.8,208.39999999999998 1560,160 1584.2,208.39999999999998" fill="#e6f5ff"/>
+<polygon points="1621.76,270 1670,136 1718.24,270" fill="#1b435c"/>
+<polygon points="1640.52,194.95999999999998 1670,136 1699.48,194.95999999999998" fill="#e6f5ff"/>
+<polygon points="1728.32,270 1760,182 1791.68,270" fill="#1b435c"/>
+<polygon points="1740.64,220.72 1760,182 1779.36,220.72" fill="#e6f5ff"/>
+<g transform="translate(460 270)"><path d="M-70 0 A70 64 0 0 1 70 0 Z" fill="#d9ecff"/><rect x="-18" y="-36" width="36" height="22" rx="4" fill="#ffe680"/><line x1="0" y1="-64" x2="0" y2="-110" stroke="#7fb8e0" stroke-width="5"/><circle cx="0" cy="-112" r="7" fill="#7affdf"/></g>
+</g>
+</svg>

@@ -207,7 +207,7 @@ describe('pending collection reports', () => {
       expect((await game.begin(level.id)).ok).toBe(true);
       game.markLaunched();
       let bot = playBot(level, 'aimed', false, 1);
-      for (let seed = 2; bot.sim.stars < 3 && seed <= 60; seed++) {
+      for (let seed = 2; bot.sim.stars < 3 && seed <= 250; seed++) {
         const candidate = playBot(level, 'aimed', false, seed);
         if (candidate.sim.stars >= bot.sim.stars) bot = candidate;
       }
@@ -227,7 +227,7 @@ describe('pending collection reports', () => {
       const receipt = await game.settle({ result: sim.result!, money: sim.money, stars: sim.stars, left: EMPTY_CARRIED, counts: discovery.counts });
       expect(receipt).toMatchObject({ kind: 'win', reward: sim.money, walletAfter: ECONOMY.startingPurse + revenue });
       if (level.index !== 7) continue;
-      if (level.id === 'space-7') expect(await store.transact((d) => setSkin(d, 'royal'))).toBe(true);
+      if (level.id === 'cosmos-7') expect(await store.transact((d) => setSkin(d, 'royal'))).toBe(true);
       const file = await exportSave(store);
       expect(file).toBeTruthy();
       local = storage();
@@ -241,7 +241,7 @@ describe('pending collection reports', () => {
       expect(saved.campaign.wallet).toBe(ECONOMY.startingPurse + revenue);
     }
     const data = new SaveStore(local).data;
-    expect(profileStats(data)).toMatchObject({ cleared: 56, stars: 168, found: 38 });
+    expect(profileStats(data)).toMatchObject({ cleared: 140, stars: 420, found: 38 });
     expect(equippedSkin(data)).toBe('royal');
   });
 

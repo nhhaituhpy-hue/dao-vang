@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="pirate04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="pirate04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b87e42"/><stop offset="0.30" stop-color="#82522d"/><stop offset="0.65" stop-color="#4f3224"/><stop offset="1" stop-color="#27191c"/></linearGradient>
+<radialGradient id="pirate04-spot"><stop offset="0" stop-color="#ffd470" stop-opacity="0.18"/><stop offset="1" stop-color="#ffd470" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#pirate04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#pirate04-bed)"/>
+<path d="M0 1080 L0 370 Q120 390.5 240 375.2 Q360 353.8 480 379.2 Q600 379.2 720 359.9 Q840 363.1 960 360.9 Q1080 362.2 1200 375.8 Q1320 388.4 1440 369.9 Q1560 371.5 1680 379.9 Q1800 362.8 1920 370 L1920 1080 Z" fill="#27191c" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 517.5 240 513.3 Q360 525.4 480 500.7 Q600 524.9 720 502.2 Q840 508.6 960 525.9 Q1080 524.4 1200 504.3 Q1320 492 1440 512.3 Q1560 492.4 1680 526.4 Q1800 520.6 1920 512 L1920 1080 Z" fill="#4f3224" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 665 240 651.7 Q360 644.8 480 660.8 Q600 675.7 720 648.1 Q840 641.5 960 659.2 Q1080 666.8 1200 663.7 Q1320 673.4 1440 644.5 Q1560 650.3 1680 648 Q1800 636 1920 654 L1920 1080 Z" fill="#27191c" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 781.5 240 801 Q360 811.6 480 789.6 Q600 799.8 720 784.9 Q840 781.8 960 784.4 Q1080 792.1 1200 786.7 Q1320 804.3 1440 781.4 Q1560 810.5 1680 792.9 Q1800 803.2 1920 796 L1920 1080 Z" fill="#4f3224" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 949.5 240 942.8 Q360 959 480 923.6 Q600 937.4 720 936.8 Q840 943.1 960 948.3 Q1080 936.4 1200 951.9 Q1320 951.2 1440 949 Q1560 920.8 1680 943.6 Q1800 930.3 1920 938 L1920 1080 Z" fill="#27191c" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#pirate04-spot)"/>
+</g>
+</svg>

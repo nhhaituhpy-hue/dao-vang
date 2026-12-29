@@ -51,6 +51,14 @@ const LATER_EVENTS = [
   'result.star1', 'result.star2', 'result.star3',
 ];
 
+const WIND_WORLDS = new Set(['desert', 'canyon']);
+const LIGHTS_WORLDS = new Set(['jungle', 'swamp', 'sakura']);
+const OCEAN_WORLDS = new Set(['ocean', 'pirate', 'atlantis']);
+const LAVA_WORLDS = new Set(['volcano', 'magma']);
+const ICE_WORLDS = new Set(['ice', 'arctic']);
+const CAVE_WORLDS = new Set(['temple', 'crystal', 'steampunk']);
+const CHEST_WORLDS = new Set(['ocean', 'temple', 'pirate', 'atlantis', 'steampunk']);
+
 const SHARD_TINT: Record<string, number> = {
   trap: 0xb1a6a4, treasure: 0xffb15e, gold: 0xffc23a, gem: 0x7fe9ff, rock: 0x9aa0b4, junk: 0xf1e2c0, animal: 0x8d6e63, plant: 0xa1e851, mystery: 0xc9772e, tnt: 0xd8433b,
 };
@@ -168,13 +176,13 @@ export class GameScene extends Scene {
       this.sim = new LevelSim(this.level, generated.items, { ...options, seed: this.rewardSeed, traditional: this.replayTraditional });
     }
 
-    if (world.id === 'desert') this.ambienceId = game.audio.idsFor('weather.wind')[0] ?? null;
-    if (world.id === 'ocean') this.ambienceId = game.audio.idsFor('ocean.bubbles')[0] ?? null;
-    if (world.id === 'volcano') this.ambienceId = game.audio.idsFor('volcano.lava')[0] ?? null;
+    if (WIND_WORLDS.has(world.id)) this.ambienceId = game.audio.idsFor('weather.wind')[0] ?? null;
+    if (OCEAN_WORLDS.has(world.id)) this.ambienceId = game.audio.idsFor('ocean.bubbles')[0] ?? null;
+    if (LAVA_WORLDS.has(world.id)) this.ambienceId = game.audio.idsFor('volcano.lava')[0] ?? null;
     const targets: LoadTarget[] = [
-      ...(world.id === 'volcano' ? LAVA_TARGETS : []),
-      ...(world.id === 'ocean' ? [BUBBLE_TARGET] : []),
-      ...(world.id === 'desert' ? WIND_TARGETS : []),
+      ...(LAVA_WORLDS.has(world.id) ? LAVA_TARGETS : []),
+      ...(OCEAN_WORLDS.has(world.id) ? [BUBBLE_TARGET] : []),
+      ...(WIND_WORLDS.has(world.id) ? WIND_TARGETS : []),
       ...RIG_TARGETS, ...MINER_TARGETS, ...FX_TEXTURES, ...HUD_TARGETS, ...OVERLAY_TARGETS, ...GAMEOVER_TARGETS, ...SETTINGS_TARGETS, ...PAUSE_TARGETS, ...ROTATE_TARGETS,
       sized('items/coin', 58), sized('ui/speech', 420), sized('fx/glow', 300), sized('shop/mining-bomb', 64),
       ...ItemLayer.targets(this.sim.items), ...(this.solo ? SOLO_RESULT_TARGETS : []),
@@ -190,10 +198,10 @@ export class GameScene extends Scene {
       if (cue === 'bone.collect') return counts.bone || counts['dino-skull'];
       return true;
     });
-    if (world.id === 'ice') cues.push('ice.break', 'ice.crunch');
-    if (world.id === 'jungle') cues.push('jungle.birds');
-    if (world.id === 'ocean' || world.id === 'temple') cues.push('chest.open');
-    if (world.id === 'temple') cues.push('cave.drip', 'winch.snap');
+    if (ICE_WORLDS.has(world.id)) cues.push('ice.break', 'ice.crunch');
+    if (LIGHTS_WORLDS.has(world.id)) cues.push('jungle.birds');
+    if (CHEST_WORLDS.has(world.id)) cues.push('chest.open');
+    if (CAVE_WORLDS.has(world.id)) cues.push('cave.drip', 'winch.snap');
     await game.audio.preload([world.music, ...(this.ambienceId ? [this.ambienceId] : []), ...CORE_LOOPS, ...cues.flatMap((event) => game.audio.idsFor(event))]);
     // A puzzle can end with the first drop. Timed rounds can fetch their result cues later.
     if (this.solo?.config.mode === 'puzzle') this.preloadResults();
@@ -249,13 +257,13 @@ export class GameScene extends Scene {
     this.rig = new RigView(game);
     this.miner = new MinerView(game, this.skin);
     this.world.addChild(tap, this.bg, pitFrame);
-    if (this.level.world === 'desert') {
+    if (WIND_WORLDS.has(this.level.world)) {
       this.wind = new DesertWind(game);
       this.world.addChild(this.wind);
-    } else if (this.level.world === 'jungle') {
+    } else if (LIGHTS_WORLDS.has(this.level.world)) {
       this.lights = new JungleLights(game);
       this.world.addChild(this.lights);
-    } else if (this.level.world === 'ocean') {
+    } else if (OCEAN_WORLDS.has(this.level.world)) {
       this.bubbles = new OceanBubbles(game);
       this.world.addChild(this.bubbles);
     }
@@ -287,7 +295,7 @@ export class GameScene extends Scene {
     else game.audio.playMusic(this.worldDef.music);
     if (sim.activeEffects.length) game.audio.sfx('item.activate');
     game.audio.sfx('round.start');
-    if (this.level.world === 'ice') game.audio.sfx('ice.crunch', { volume: 0.5 });
+    if (ICE_WORLDS.has(this.level.world)) game.audio.sfx('ice.crunch', { volume: 0.5 });
     const bannerOffY = Math.min(-320, game.screen.top - 320);
     this.banner.y = bannerOffY;
     this.tasks.tween(0.5, (p) => {
@@ -479,14 +487,14 @@ export class GameScene extends Scene {
     this.phase = 'play';
     if (this.sim.preset.time > 0) this.tasks.after(1, () => this.preloadResults());
     if (!this.solo) this.sim.clockRunning = true;
-    if (this.level.world === 'temple') {
+    if (CAVE_WORLDS.has(this.level.world)) {
       const drip = (): void => {
         if (this.phase === 'play') this.game.audio.sfx('cave.drip', { volume: 0.45 });
       };
       drip();
       this.tasks.every(7, drip);
     }
-    if (this.level.world === 'jungle') {
+    if (LIGHTS_WORLDS.has(this.level.world)) {
       const birds = (): void => {
         if (this.phase === 'play') this.game.audio.sfx('jungle.birds', { volume: 0.36 });
       };

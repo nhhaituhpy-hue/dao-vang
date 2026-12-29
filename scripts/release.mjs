@@ -78,20 +78,37 @@ function scan(path, bytes) {
 function verifyAssets(files) {
   const source = join(root, 'public', 'assets');
   const originals = inventory(source, 'assets/');
-  check(originals.length === 354, 'Expected 353 source assets plus their manifest');
+  const expectedOriginals = baseline ? 354 : 438;
+  const expectedEntries = baseline ? 353 : 449;
+  const expectedManifestHash = baseline
+    ? '5eddb5796bad2205a36c7be32ab0062d8bf53aa6b1fb2a81cce60bd5cf8e493b'
+    : '5aa9a628459cfd25c952b6ca1d19eb3a614fa56e61b93c0dec7d505005324c1a';
+  check(originals.length === expectedOriginals, `Expected ${expectedOriginals - 1} source assets plus their manifest`);
   for (const path of originals) {
     check(files.get(path)?.bytes.equals(readFileSync(join(root, 'public', path))), `Missing or changed asset: ${path}`);
   }
-  check(files.get(manifestPath).hash === '5eddb5796bad2205a36c7be32ab0062d8bf53aa6b1fb2a81cce60bd5cf8e493b', 'Asset manifest differs from clean-main');
+  check(files.get(manifestPath).hash === expectedManifestHash, 'Asset manifest hash mismatch');
   const manifest = JSON.parse(files.get(manifestPath).bytes);
-  const entries = [...Object.values(manifest.images), ...Object.values(manifest.audio)];
-  check(entries.length === 353 && manifest.pathBase === 'manifest-directory', 'Invalid asset manifest');
-  const remaining = new Set(originals);
-  remaining.delete(manifestPath);
-  for (const entry of entries) {
+  const imageEntries = Object.values(manifest.images);
+  const audioEntries = Object.values(manifest.audio);
+  const entries = [...imageEntries, ...audioEntries];
+  check(entries.length === expectedEntries && manifest.pathBase === 'manifest-directory', 'Invalid asset manifest');
+  const validAssets = new Set(originals);
+  validAssets.delete(manifestPath);
+  const unreferenced = new Set(validAssets);
+  const seenImages = new Set();
+  for (const entry of imageEntries) {
     const path = `assets/${entry.path}`;
-    check(remaining.delete(path) && files.get(path).bytes.length === entry.bytes, `Invalid manifest entry: ${path}`);
+    check(validAssets.has(path) && !seenImages.has(path) && files.get(path).bytes.length === entry.bytes, `Invalid image manifest entry: ${path}`);
+    seenImages.add(path);
+    unreferenced.delete(path);
   }
+  for (const entry of audioEntries) {
+    const path = `assets/${entry.path}`;
+    check(validAssets.has(path) && files.get(path).bytes.length === entry.bytes, `Invalid audio manifest entry: ${path}`);
+    unreferenced.delete(path);
+  }
+  check(unreferenced.size === 0, `Unreferenced source assets: ${[...unreferenced].join(', ')}`);
   return originals;
 }
 

@@ -118,6 +118,174 @@
         "worlds/space/05-geology",
         "worlds/space/06-surface"
       ]
+    },
+    {
+      "id": "canyon",
+      "labelVi": "Hẻm Núi Đỏ",
+      "card": "world-cards/canyon",
+      "music": "music/canyon",
+      "layers": [
+        "worlds/canyon/01-sky",
+        "worlds/canyon/02-horizon",
+        "worlds/canyon/03-landmarks",
+        "worlds/canyon/04-strata",
+        "worlds/canyon/05-geology",
+        "worlds/canyon/06-surface"
+      ]
+    },
+    {
+      "id": "swamp",
+      "labelVi": "Đầm Lầy Ma",
+      "card": "world-cards/swamp",
+      "music": "music/swamp",
+      "layers": [
+        "worlds/swamp/01-sky",
+        "worlds/swamp/02-horizon",
+        "worlds/swamp/03-landmarks",
+        "worlds/swamp/04-strata",
+        "worlds/swamp/05-geology",
+        "worlds/swamp/06-surface"
+      ]
+    },
+    {
+      "id": "crystal",
+      "labelVi": "Hang Pha Lê",
+      "card": "world-cards/crystal",
+      "music": "music/crystal",
+      "layers": [
+        "worlds/crystal/01-sky",
+        "worlds/crystal/02-horizon",
+        "worlds/crystal/03-landmarks",
+        "worlds/crystal/04-strata",
+        "worlds/crystal/05-geology",
+        "worlds/crystal/06-surface"
+      ]
+    },
+    {
+      "id": "pirate",
+      "labelVi": "Vịnh Hải Tặc",
+      "card": "world-cards/pirate",
+      "music": "music/pirate",
+      "layers": [
+        "worlds/pirate/01-sky",
+        "worlds/pirate/02-horizon",
+        "worlds/pirate/03-landmarks",
+        "worlds/pirate/04-strata",
+        "worlds/pirate/05-geology",
+        "worlds/pirate/06-surface"
+      ]
+    },
+    {
+      "id": "sakura",
+      "labelVi": "Thung Lũng Anh Đào",
+      "card": "world-cards/sakura",
+      "music": "music/sakura",
+      "layers": [
+        "worlds/sakura/01-sky",
+        "worlds/sakura/02-horizon",
+        "worlds/sakura/03-landmarks",
+        "worlds/sakura/04-strata",
+        "worlds/sakura/05-geology",
+        "worlds/sakura/06-surface"
+      ]
+    },
+    {
+      "id": "steampunk",
+      "labelVi": "Xưởng Cơ Khí",
+      "card": "world-cards/steampunk",
+      "music": "music/steampunk",
+      "layers": [
+        "worlds/steampunk/01-sky",
+        "worlds/steampunk/02-horizon",
+        "worlds/steampunk/03-landmarks",
+        "worlds/steampunk/04-strata",
+        "worlds/steampunk/05-geology",
+        "worlds/steampunk/06-surface"
+      ]
+    },
+    {
+      "id": "arctic",
+      "labelVi": "Đỉnh Cực Quang",
+      "card": "world-cards/arctic",
+      "music": "music/arctic",
+      "layers": [
+        "worlds/arctic/01-sky",
+        "worlds/arctic/02-horizon",
+        "worlds/arctic/03-landmarks",
+        "worlds/arctic/04-strata",
+        "worlds/arctic/05-geology",
+        "worlds/arctic/06-surface"
+      ]
+    },
+    {
+      "id": "atlantis",
+      "labelVi": "Thành Phố Atlantis",
+      "card": "world-cards/atlantis",
+      "music": "music/atlantis",
+      "layers": [
+        "worlds/atlantis/01-sky",
+        "worlds/atlantis/02-horizon",
+        "worlds/atlantis/03-landmarks",
+        "worlds/atlantis/04-strata",
+        "worlds/atlantis/05-geology",
+        "worlds/atlantis/06-surface"
+      ]
+    },
+    {
+      "id": "sky",
+      "labelVi": "Đảo Mây",
+      "card": "world-cards/sky",
+      "music": "music/sky",
+      "layers": [
+        "worlds/sky/01-sky",
+        "worlds/sky/02-horizon",
+        "worlds/sky/03-landmarks",
+        "worlds/sky/04-strata",
+        "worlds/sky/05-geology",
+        "worlds/sky/06-surface"
+      ]
+    },
+    {
+      "id": "magma",
+      "labelVi": "Lõi Địa Tâm",
+      "card": "world-cards/magma",
+      "music": "music/magma",
+      "layers": [
+        "worlds/magma/01-sky",
+        "worlds/magma/02-horizon",
+        "worlds/magma/03-landmarks",
+        "worlds/magma/04-strata",
+        "worlds/magma/05-geology",
+        "worlds/magma/06-surface"
+      ]
+    },
+    {
+      "id": "cyber",
+      "labelVi": "Thành Phố Neon",
+      "card": "world-cards/cyber",
+      "music": "music/cyber",
+      "layers": [
+        "worlds/cyber/01-sky",
+        "worlds/cyber/02-horizon",
+        "worlds/cyber/03-landmarks",
+        "worlds/cyber/04-strata",
+        "worlds/cyber/05-geology",
+        "worlds/cyber/06-surface"
+      ]
+    },
+    {
+      "id": "cosmos",
+      "labelVi": "Hố Đen Vũ Trụ",
+      "card": "world-cards/cosmos",
+      "music": "music/cosmos",
+      "layers": [
+        "worlds/cosmos/01-sky",
+        "worlds/cosmos/02-horizon",
+        "worlds/cosmos/03-landmarks",
+        "worlds/cosmos/04-strata",
+        "worlds/cosmos/05-geology",
+        "worlds/cosmos/06-surface"
+      ]
     }
   ],
   "rig": {
@@ -710,8 +878,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 6832
     },
@@ -790,8 +958,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 171618
     },
@@ -805,9 +973,9 @@
       ],
       "bytes": 2196,
       "inkBoxPx": [
-        20.0,
-        19.0,
-        175.0,
+        20,
+        19,
+        175,
         188.5
       ]
     },
@@ -821,10 +989,10 @@
       ],
       "bytes": 3849,
       "inkBoxPx": [
-        15.0,
-        11.0,
-        185.0,
-        188.0
+        15,
+        11,
+        185,
+        188
       ]
     },
     "items/bone": {
@@ -838,7 +1006,7 @@
       "bytes": 801,
       "inkBoxPx": [
         10.5,
-        17.0,
+        17,
         186.5,
         180.5
       ]
@@ -853,10 +1021,10 @@
       ],
       "bytes": 1303,
       "inkBoxPx": [
-        6.0,
-        32.0,
-        197.0,
-        166.0
+        6,
+        32,
+        197,
+        166
       ]
     },
     "items/chest": {
@@ -870,7 +1038,7 @@
       "bytes": 2454,
       "inkBoxPx": [
         12.5,
-        34.0,
+        34,
         187.5,
         178.5
       ]
@@ -885,10 +1053,10 @@
       ],
       "bytes": 1364,
       "inkBoxPx": [
-        12.0,
-        11.0,
-        188.0,
-        188.0
+        12,
+        11,
+        188,
+        188
       ]
     },
     "items/crown": {
@@ -901,9 +1069,9 @@
       ],
       "bytes": 1669,
       "inkBoxPx": [
-        3.0,
-        16.0,
-        197.0,
+        3,
+        16,
+        197,
         174.5
       ]
     },
@@ -917,9 +1085,9 @@
       ],
       "bytes": 1608,
       "inkBoxPx": [
-        5.0,
-        27.0,
-        195.0,
+        5,
+        27,
+        195,
         184.5
       ]
     },
@@ -933,9 +1101,9 @@
       ],
       "bytes": 1608,
       "inkBoxPx": [
-        5.0,
-        27.0,
-        195.0,
+        5,
+        27,
+        195,
         184.5
       ]
     },
@@ -949,9 +1117,9 @@
       ],
       "bytes": 1608,
       "inkBoxPx": [
-        5.0,
-        27.0,
-        195.0,
+        5,
+        27,
+        195,
         184.5
       ]
     },
@@ -966,8 +1134,8 @@
       "bytes": 2392,
       "inkBoxPx": [
         10.5,
-        13.0,
-        191.0,
+        13,
+        191,
         182.5
       ]
     },
@@ -981,9 +1149,9 @@
       ],
       "bytes": 1608,
       "inkBoxPx": [
-        5.0,
-        27.0,
-        195.0,
+        5,
+        27,
+        195,
         184.5
       ]
     },
@@ -997,10 +1165,10 @@
       ],
       "bytes": 1151,
       "inkBoxPx": [
-        14.0,
-        16.0,
-        189.0,
-        185.0
+        14,
+        16,
+        189,
+        185
       ]
     },
     "items/gold-01": {
@@ -1013,10 +1181,10 @@
       ],
       "bytes": 3013,
       "inkBoxPx": [
-        7.0,
-        24.0,
-        194.0,
-        179.0
+        7,
+        24,
+        194,
+        179
       ]
     },
     "items/gold-02": {
@@ -1029,10 +1197,10 @@
       ],
       "bytes": 3014,
       "inkBoxPx": [
-        5.0,
-        17.0,
-        194.0,
-        175.0
+        5,
+        17,
+        194,
+        175
       ]
     },
     "items/gold-03": {
@@ -1045,10 +1213,10 @@
       ],
       "bytes": 3018,
       "inkBoxPx": [
-        11.0,
-        17.0,
-        196.0,
-        183.0
+        11,
+        17,
+        196,
+        183
       ]
     },
     "items/gold-04": {
@@ -1061,10 +1229,10 @@
       ],
       "bytes": 3013,
       "inkBoxPx": [
-        4.0,
-        21.0,
-        193.0,
-        180.0
+        4,
+        21,
+        193,
+        180
       ]
     },
     "items/gold-05": {
@@ -1077,10 +1245,10 @@
       ],
       "bytes": 3026,
       "inkBoxPx": [
-        9.0,
-        24.0,
-        192.0,
-        181.0
+        9,
+        24,
+        192,
+        181
       ]
     },
     "items/gold-bag": {
@@ -1094,7 +1262,7 @@
       "bytes": 2387,
       "inkBoxPx": [
         18.5,
-        7.0,
+        7,
         181.5,
         191.5
       ]
@@ -1109,10 +1277,10 @@
       ],
       "bytes": 1112,
       "inkBoxPx": [
-        28.0,
-        8.0,
+        28,
+        8,
         171.5,
-        191.0
+        191
       ]
     },
     "items/hot-gold": {
@@ -1125,10 +1293,10 @@
       ],
       "bytes": 570,
       "inkBoxPx": [
-        21.0,
-        47.0,
-        183.0,
-        171.0
+        21,
+        47,
+        183,
+        171
       ]
     },
     "items/ice-crystal": {
@@ -1141,9 +1309,9 @@
       ],
       "bytes": 2184,
       "inkBoxPx": [
-        20.0,
-        19.0,
-        175.0,
+        20,
+        19,
+        175,
         188.5
       ]
     },
@@ -1157,10 +1325,10 @@
       ],
       "bytes": 2101,
       "inkBoxPx": [
-        16.0,
-        12.0,
-        184.0,
-        181.0
+        16,
+        12,
+        184,
+        181
       ]
     },
     "items/lotus": {
@@ -1189,10 +1357,10 @@
       ],
       "bytes": 1951,
       "inkBoxPx": [
-        12.0,
-        8.0,
-        194.0,
-        190.0
+        12,
+        8,
+        194,
+        190
       ]
     },
     "items/mole-1": {
@@ -1206,9 +1374,9 @@
       "bytes": 2453,
       "inkBoxPx": [
         20.5,
-        38.0,
+        38,
         192.5,
-        171.0
+        171
       ]
     },
     "items/mole-2": {
@@ -1221,8 +1389,8 @@
       ],
       "bytes": 2454,
       "inkBoxPx": [
-        26.0,
-        33.0,
+        26,
+        33,
         192.5,
         174.5
       ]
@@ -1237,10 +1405,10 @@
       ],
       "bytes": 2455,
       "inkBoxPx": [
-        26.0,
-        38.0,
+        26,
+        38,
         192.5,
-        171.0
+        171
       ]
     },
     "items/mole-4": {
@@ -1253,10 +1421,10 @@
       ],
       "bytes": 2452,
       "inkBoxPx": [
-        26.0,
-        41.0,
+        26,
+        41,
         192.5,
-        171.0
+        171
       ]
     },
     "items/mole-gem-1": {
@@ -1269,10 +1437,10 @@
       ],
       "bytes": 3950,
       "inkBoxPx": [
-        15.0,
+        15,
         17.5,
         192.5,
-        171.0
+        171
       ]
     },
     "items/mole-gem-2": {
@@ -1285,7 +1453,7 @@
       ],
       "bytes": 3951,
       "inkBoxPx": [
-        15.0,
+        15,
         12.5,
         192.5,
         174.5
@@ -1301,10 +1469,10 @@
       ],
       "bytes": 3952,
       "inkBoxPx": [
-        15.0,
+        15,
         17.5,
         192.5,
-        171.0
+        171
       ]
     },
     "items/mole-gem-4": {
@@ -1317,10 +1485,10 @@
       ],
       "bytes": 3949,
       "inkBoxPx": [
-        15.0,
+        15,
         20.5,
         192.5,
-        171.0
+        171
       ]
     },
     "items/mushroom": {
@@ -1335,7 +1503,7 @@
       "inkBoxPx": [
         10.5,
         11.5,
-        189.0,
+        189,
         191.5
       ]
     },
@@ -1350,7 +1518,7 @@
       "bytes": 1612,
       "inkBoxPx": [
         18.5,
-        7.0,
+        7,
         181.5,
         191.5
       ]
@@ -1365,9 +1533,9 @@
       ],
       "bytes": 2145,
       "inkBoxPx": [
-        20.0,
-        19.0,
-        175.0,
+        20,
+        19,
+        175,
         188.5
       ]
     },
@@ -1382,9 +1550,9 @@
       "bytes": 1536,
       "inkBoxPx": [
         10.5,
-        13.0,
-        189.0,
-        188.0
+        13,
+        189,
+        188
       ]
     },
     "items/pearl": {
@@ -1400,7 +1568,7 @@
         8.5,
         14.5,
         191.5,
-        187.0
+        187
       ]
     },
     "items/rock-01": {
@@ -1413,10 +1581,10 @@
       ],
       "bytes": 2878,
       "inkBoxPx": [
-        7.0,
-        24.0,
-        194.0,
-        179.0
+        7,
+        24,
+        194,
+        179
       ]
     },
     "items/rock-02": {
@@ -1429,10 +1597,10 @@
       ],
       "bytes": 2879,
       "inkBoxPx": [
-        5.0,
-        17.0,
-        194.0,
-        175.0
+        5,
+        17,
+        194,
+        175
       ]
     },
     "items/rock-03": {
@@ -1445,10 +1613,10 @@
       ],
       "bytes": 2883,
       "inkBoxPx": [
-        11.0,
-        17.0,
-        196.0,
-        183.0
+        11,
+        17,
+        196,
+        183
       ]
     },
     "items/rock-04": {
@@ -1461,10 +1629,10 @@
       ],
       "bytes": 2880,
       "inkBoxPx": [
-        4.0,
-        21.0,
-        193.0,
-        180.0
+        4,
+        21,
+        193,
+        180
       ]
     },
     "items/rock-05": {
@@ -1477,10 +1645,10 @@
       ],
       "bytes": 2893,
       "inkBoxPx": [
-        9.0,
-        24.0,
-        192.0,
-        181.0
+        9,
+        24,
+        192,
+        181
       ]
     },
     "items/ruby": {
@@ -1493,9 +1661,9 @@
       ],
       "bytes": 1608,
       "inkBoxPx": [
-        5.0,
-        27.0,
-        195.0,
+        5,
+        27,
+        195,
         184.5
       ]
     },
@@ -1509,10 +1677,10 @@
       ],
       "bytes": 1086,
       "inkBoxPx": [
-        43.0,
-        36.0,
-        157.0,
-        150.0
+        43,
+        36,
+        157,
+        150
       ]
     },
     "items/sea-mine": {
@@ -1541,10 +1709,10 @@
       ],
       "bytes": 1228,
       "inkBoxPx": [
-        16.0,
-        11.0,
-        183.0,
-        188.0
+        16,
+        11,
+        183,
+        188
       ]
     },
     "items/spikes": {
@@ -1589,9 +1757,9 @@
       ],
       "bytes": 2188,
       "inkBoxPx": [
-        20.0,
-        19.0,
-        175.0,
+        20,
+        19,
+        175,
         188.5
       ]
     },
@@ -1605,10 +1773,10 @@
       ],
       "bytes": 3362,
       "inkBoxPx": [
-        20.0,
-        6.0,
-        180.0,
-        191.0
+        20,
+        6,
+        180,
+        191
       ]
     },
     "items/tnt": {
@@ -1633,7 +1801,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17328
     },
@@ -1643,7 +1811,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17545
     },
@@ -1653,7 +1821,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 16233
     },
@@ -1663,7 +1831,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 18934
     },
@@ -1673,7 +1841,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 16805
     },
@@ -1683,7 +1851,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 16825
     },
@@ -1693,7 +1861,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 19623
     },
@@ -1703,7 +1871,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17204
     },
@@ -1713,7 +1881,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 18030
     },
@@ -1723,7 +1891,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 16748
     },
@@ -1733,7 +1901,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 19162
     },
@@ -1743,7 +1911,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 16907
     },
@@ -1753,7 +1921,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17394
     },
@@ -1763,7 +1931,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17371
     },
@@ -1773,7 +1941,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17805
     },
@@ -1783,7 +1951,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17103
     },
@@ -1793,7 +1961,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17984
     },
@@ -1803,7 +1971,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 16911
     },
@@ -1813,7 +1981,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17441
     },
@@ -1823,7 +1991,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17658
     },
@@ -1833,7 +2001,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17909
     },
@@ -1843,7 +2011,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17699
     },
@@ -1853,7 +2021,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17989
     },
@@ -1863,7 +2031,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17071
     },
@@ -1873,7 +2041,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17488
     },
@@ -1883,7 +2051,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 18072
     },
@@ -1893,7 +2061,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17643
     },
@@ -1903,7 +2071,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 19199
     },
@@ -1913,7 +2081,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 18155
     },
@@ -1923,7 +2091,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17263
     },
@@ -1933,7 +2101,7 @@
       "height": 384,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 18008
     },
@@ -1943,7 +2111,7 @@
       "height": 160,
       "anchor": [
         0.5,
-        0.0
+        0
       ],
       "bytes": 2843
     },
@@ -1953,7 +2121,7 @@
       "height": 160,
       "anchor": [
         0.5,
-        0.0
+        0
       ],
       "bytes": 4824
     },
@@ -1963,7 +2131,7 @@
       "height": 160,
       "anchor": [
         0.5,
-        0.0
+        0
       ],
       "bytes": 4776
     },
@@ -1983,7 +2151,7 @@
       "height": 160,
       "anchor": [
         0.5,
-        0.0
+        0
       ],
       "bytes": 4772
     },
@@ -2013,7 +2181,7 @@
       "height": 96,
       "anchor": [
         0.5,
-        0.0
+        0
       ],
       "bytes": 2183
     },
@@ -2033,7 +2201,7 @@
       "height": 192,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 12249
     },
@@ -2043,7 +2211,7 @@
       "height": 192,
       "anchor": [
         0.5,
-        1.0
+        1
       ],
       "bytes": 17403
     },
@@ -2802,8 +2970,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 4866
     },
@@ -2812,8 +2980,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 5773
     },
@@ -2822,8 +2990,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 45075
     },
@@ -2832,8 +3000,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 84265
     },
@@ -2842,8 +3010,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 177314
     },
@@ -2852,8 +3020,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 45762
     },
@@ -2862,8 +3030,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 14930
     },
@@ -2872,8 +3040,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 11156
     },
@@ -2882,8 +3050,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 95056
     },
@@ -2892,8 +3060,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 77315
     },
@@ -2902,8 +3070,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 164674
     },
@@ -2912,8 +3080,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 50405
     },
@@ -2922,8 +3090,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 4864
     },
@@ -2932,8 +3100,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 43894
     },
@@ -2942,8 +3110,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 59716
     },
@@ -2952,8 +3120,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 80196
     },
@@ -2962,8 +3130,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 180494
     },
@@ -2972,8 +3140,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 85533
     },
@@ -2982,8 +3150,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 4867
     },
@@ -2992,8 +3160,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 24647
     },
@@ -3002,8 +3170,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 34322
     },
@@ -3012,8 +3180,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 80133
     },
@@ -3022,8 +3190,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 179845
     },
@@ -3032,8 +3200,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 86367
     },
@@ -3042,8 +3210,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 6534
     },
@@ -3052,8 +3220,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 16717
     },
@@ -3062,8 +3230,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 46442
     },
@@ -3072,8 +3240,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 80440
     },
@@ -3082,8 +3250,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 146504
     },
@@ -3092,8 +3260,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 36393
     },
@@ -3102,8 +3270,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 21702
     },
@@ -3112,8 +3280,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 7247
     },
@@ -3122,8 +3290,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 37062
     },
@@ -3132,8 +3300,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 76454
     },
@@ -3142,8 +3310,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 154469
     },
@@ -3152,8 +3320,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 63123
     },
@@ -3162,8 +3330,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 4870
     },
@@ -3172,8 +3340,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 11478
     },
@@ -3182,8 +3350,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 68964
     },
@@ -3192,8 +3360,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 81668
     },
@@ -3202,8 +3370,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 193753
     },
@@ -3212,8 +3380,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 33335
     },
@@ -3222,8 +3390,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 4883
     },
@@ -3232,8 +3400,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 15473
     },
@@ -3242,8 +3410,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 52798
     },
@@ -3252,8 +3420,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 78028
     },
@@ -3262,8 +3430,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 140558
     },
@@ -3272,8 +3440,8 @@
       "width": 1920,
       "height": 1080,
       "anchor": [
-        0.0,
-        0.0
+        0,
+        0
       ],
       "bytes": 64508
     },
@@ -3356,6 +3524,846 @@
         0.5
       ],
       "bytes": 36448
+    },
+    "worlds/canyon/01-sky": {
+      "path": "svg/worlds/canyon/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2297
+    },
+    "worlds/canyon/02-horizon": {
+      "path": "svg/worlds/canyon/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1679
+    },
+    "worlds/canyon/03-landmarks": {
+      "path": "svg/worlds/canyon/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1284
+    },
+    "worlds/canyon/04-strata": {
+      "path": "svg/worlds/canyon/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2071
+    },
+    "worlds/canyon/05-geology": {
+      "path": "svg/worlds/canyon/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6774
+    },
+    "worlds/canyon/06-surface": {
+      "path": "svg/worlds/canyon/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5454
+    },
+    "world-cards/canyon": {
+      "path": "world-cards/canyon.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 12528
+    },
+    "worlds/swamp/01-sky": {
+      "path": "svg/worlds/swamp/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4951
+    },
+    "worlds/swamp/02-horizon": {
+      "path": "svg/worlds/swamp/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1336
+    },
+    "worlds/swamp/03-landmarks": {
+      "path": "svg/worlds/swamp/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1814
+    },
+    "worlds/swamp/04-strata": {
+      "path": "svg/worlds/swamp/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2061
+    },
+    "worlds/swamp/05-geology": {
+      "path": "svg/worlds/swamp/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6867
+    },
+    "worlds/swamp/06-surface": {
+      "path": "svg/worlds/swamp/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5476
+    },
+    "world-cards/swamp": {
+      "path": "world-cards/swamp.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 9744
+    },
+    "worlds/crystal/01-sky": {
+      "path": "svg/worlds/crystal/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4888
+    },
+    "worlds/crystal/02-horizon": {
+      "path": "svg/worlds/crystal/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1343
+    },
+    "worlds/crystal/03-landmarks": {
+      "path": "svg/worlds/crystal/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1707
+    },
+    "worlds/crystal/04-strata": {
+      "path": "svg/worlds/crystal/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2077
+    },
+    "worlds/crystal/05-geology": {
+      "path": "svg/worlds/crystal/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6710
+    },
+    "worlds/crystal/06-surface": {
+      "path": "svg/worlds/crystal/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4624
+    },
+    "world-cards/crystal": {
+      "path": "world-cards/crystal.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 10174
+    },
+    "worlds/pirate/01-sky": {
+      "path": "svg/worlds/pirate/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2309
+    },
+    "worlds/pirate/02-horizon": {
+      "path": "svg/worlds/pirate/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1346
+    },
+    "worlds/pirate/03-landmarks": {
+      "path": "svg/worlds/pirate/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1148
+    },
+    "worlds/pirate/04-strata": {
+      "path": "svg/worlds/pirate/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2067
+    },
+    "worlds/pirate/05-geology": {
+      "path": "svg/worlds/pirate/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6912
+    },
+    "worlds/pirate/06-surface": {
+      "path": "svg/worlds/pirate/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5471
+    },
+    "world-cards/pirate": {
+      "path": "world-cards/pirate.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 12724
+    },
+    "worlds/sakura/01-sky": {
+      "path": "svg/worlds/sakura/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2287
+    },
+    "worlds/sakura/02-horizon": {
+      "path": "svg/worlds/sakura/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1402
+    },
+    "worlds/sakura/03-landmarks": {
+      "path": "svg/worlds/sakura/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1673
+    },
+    "worlds/sakura/04-strata": {
+      "path": "svg/worlds/sakura/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2057
+    },
+    "worlds/sakura/05-geology": {
+      "path": "svg/worlds/sakura/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6992
+    },
+    "worlds/sakura/06-surface": {
+      "path": "svg/worlds/sakura/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5872
+    },
+    "world-cards/sakura": {
+      "path": "world-cards/sakura.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 11840
+    },
+    "worlds/steampunk/01-sky": {
+      "path": "svg/worlds/steampunk/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 3735
+    },
+    "worlds/steampunk/02-horizon": {
+      "path": "svg/worlds/steampunk/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1362
+    },
+    "worlds/steampunk/03-landmarks": {
+      "path": "svg/worlds/steampunk/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 3137
+    },
+    "worlds/steampunk/04-strata": {
+      "path": "svg/worlds/steampunk/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2087
+    },
+    "worlds/steampunk/05-geology": {
+      "path": "svg/worlds/steampunk/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6860
+    },
+    "worlds/steampunk/06-surface": {
+      "path": "svg/worlds/steampunk/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4940
+    },
+    "world-cards/steampunk": {
+      "path": "world-cards/steampunk.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 12098
+    },
+    "worlds/arctic/01-sky": {
+      "path": "svg/worlds/arctic/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6911
+    },
+    "worlds/arctic/02-horizon": {
+      "path": "svg/worlds/arctic/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1334
+    },
+    "worlds/arctic/03-landmarks": {
+      "path": "svg/worlds/arctic/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1353
+    },
+    "worlds/arctic/04-strata": {
+      "path": "svg/worlds/arctic/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2065
+    },
+    "worlds/arctic/05-geology": {
+      "path": "svg/worlds/arctic/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6697
+    },
+    "worlds/arctic/06-surface": {
+      "path": "svg/worlds/arctic/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4622
+    },
+    "world-cards/arctic": {
+      "path": "world-cards/arctic.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 12630
+    },
+    "worlds/atlantis/01-sky": {
+      "path": "svg/worlds/atlantis/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4880
+    },
+    "worlds/atlantis/02-horizon": {
+      "path": "svg/worlds/atlantis/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1348
+    },
+    "worlds/atlantis/03-landmarks": {
+      "path": "svg/worlds/atlantis/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1322
+    },
+    "worlds/atlantis/04-strata": {
+      "path": "svg/worlds/atlantis/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2085
+    },
+    "worlds/atlantis/05-geology": {
+      "path": "svg/worlds/atlantis/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 7563
+    },
+    "worlds/atlantis/06-surface": {
+      "path": "svg/worlds/atlantis/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5463
+    },
+    "world-cards/atlantis": {
+      "path": "world-cards/atlantis.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 11228
+    },
+    "worlds/sky/01-sky": {
+      "path": "svg/worlds/sky/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2264
+    },
+    "worlds/sky/02-horizon": {
+      "path": "svg/worlds/sky/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2327
+    },
+    "worlds/sky/03-landmarks": {
+      "path": "svg/worlds/sky/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 791
+    },
+    "worlds/sky/04-strata": {
+      "path": "svg/worlds/sky/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2049
+    },
+    "worlds/sky/05-geology": {
+      "path": "svg/worlds/sky/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6960
+    },
+    "worlds/sky/06-surface": {
+      "path": "svg/worlds/sky/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5448
+    },
+    "world-cards/sky": {
+      "path": "world-cards/sky.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 10676
+    },
+    "worlds/magma/01-sky": {
+      "path": "svg/worlds/magma/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4884
+    },
+    "worlds/magma/02-horizon": {
+      "path": "svg/worlds/magma/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1335
+    },
+    "worlds/magma/03-landmarks": {
+      "path": "svg/worlds/magma/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1061
+    },
+    "worlds/magma/04-strata": {
+      "path": "svg/worlds/magma/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2065
+    },
+    "worlds/magma/05-geology": {
+      "path": "svg/worlds/magma/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 6712
+    },
+    "worlds/magma/06-surface": {
+      "path": "svg/worlds/magma/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4774
+    },
+    "world-cards/magma": {
+      "path": "world-cards/magma.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 11122
+    },
+    "worlds/cyber/01-sky": {
+      "path": "svg/worlds/cyber/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 7364
+    },
+    "worlds/cyber/02-horizon": {
+      "path": "svg/worlds/cyber/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 7422
+    },
+    "worlds/cyber/03-landmarks": {
+      "path": "svg/worlds/cyber/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 934
+    },
+    "worlds/cyber/04-strata": {
+      "path": "svg/worlds/cyber/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2065
+    },
+    "worlds/cyber/05-geology": {
+      "path": "svg/worlds/cyber/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 7559
+    },
+    "worlds/cyber/06-surface": {
+      "path": "svg/worlds/cyber/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 4447
+    },
+    "world-cards/cyber": {
+      "path": "world-cards/cyber.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 11456
+    },
+    "worlds/cosmos/01-sky": {
+      "path": "svg/worlds/cosmos/01-sky.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 9054
+    },
+    "worlds/cosmos/02-horizon": {
+      "path": "svg/worlds/cosmos/02-horizon.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 1342
+    },
+    "worlds/cosmos/03-landmarks": {
+      "path": "svg/worlds/cosmos/03-landmarks.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 846
+    },
+    "worlds/cosmos/04-strata": {
+      "path": "svg/worlds/cosmos/04-strata.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 2071
+    },
+    "worlds/cosmos/05-geology": {
+      "path": "svg/worlds/cosmos/05-geology.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 7536
+    },
+    "worlds/cosmos/06-surface": {
+      "path": "svg/worlds/cosmos/06-surface.svg",
+      "width": 1920,
+      "height": 1080,
+      "anchor": [
+        0,
+        0
+      ],
+      "bytes": 5463
+    },
+    "world-cards/cosmos": {
+      "path": "world-cards/cosmos.webp",
+      "width": 640,
+      "height": 360,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "bytes": 13428
     }
   },
   "audio": {
@@ -3382,7 +4390,7 @@
       "channels": 2,
       "sampleRate": 48000,
       "samples": 1920000,
-      "duration": 40.0,
+      "duration": 40,
       "peakDb": -3.53,
       "loop": true,
       "loopStartSample": 0,
@@ -3896,7 +4904,7 @@
       "channels": 2,
       "sampleRate": 48000,
       "samples": 96000,
-      "duration": 2.0,
+      "duration": 2,
       "peakDb": -14.32,
       "loop": true,
       "loopStartSample": 0,
@@ -4405,7 +5413,7 @@
       "channels": 2,
       "sampleRate": 48000,
       "samples": 288000,
-      "duration": 6.0,
+      "duration": 6,
       "peakDb": -15.23,
       "loop": true,
       "loopStartSample": 0,
@@ -4414,6 +5422,210 @@
       "description": "Gió lùa sườn núi",
       "event": "weather.wind",
       "category": "environment"
+    },
+    "music/canyon": {
+      "path": "audio/music/desert.mp3",
+      "bytes": 982124,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1960851,
+      "duration": 40.851062,
+      "peakDb": -3.67,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1960851,
+      "edgeDelta": 0.002518,
+      "bpm": 94,
+      "bars": 16,
+      "description": "Đàn dây đôi và sáo luyến trên thang âm Phrygian trưởng, trống tay đảo phách.",
+      "title": "Lối qua đồi cát"
+    },
+    "music/swamp": {
+      "path": "audio/music/jungle.mp3",
+      "bytes": 816812,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1631150,
+      "duration": 33.982292,
+      "peakDb": -3.36,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1631150,
+      "edgeDelta": 0.003353,
+      "bpm": 113,
+      "bars": 16,
+      "description": "Marimba và ống gỗ đan nhau, bè bass ngắt, conga và bongo so le.",
+      "title": "Dấu chân trên lá"
+    },
+    "music/crystal": {
+      "path": "audio/music/ice.mp3",
+      "bytes": 961388,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1920000,
+      "duration": 40,
+      "peakDb": -3.53,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1920000,
+      "edgeDelta": 0.008019,
+      "bpm": 72,
+      "bars": 16,
+      "description": "Chuông hộp nhạc, vibraphone ngân dài và lớp dây mờ, nhịp ba thưa.",
+      "title": "Hoa tuyết trên ray"
+    },
+    "music/pirate": {
+      "path": "audio/music/ocean.mp3",
+      "bytes": 824300,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1645714,
+      "duration": 34.285708,
+      "peakDb": -3.32,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1645714,
+      "edgeDelta": 0.004848,
+      "bpm": 84,
+      "bars": 16,
+      "description": "Steel pan và sáo đáp trên nhịp chèo 6/8, đàn điện và tiếng cát xô.",
+      "title": "Con sóng xanh"
+    },
+    "music/sakura": {
+      "path": "audio/music/meadow.mp3",
+      "bytes": 786860,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1570909,
+      "duration": 32.727271,
+      "peakDb": -3.67,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1570909,
+      "edgeDelta": 0.013921,
+      "bpm": 88,
+      "bars": 16,
+      "description": "Valse sáo gỗ trên dây búng, guitar nylon và những nhịp trống mềm.",
+      "title": "Cỏ may trong nắng"
+    },
+    "music/steampunk": {
+      "path": "audio/music/temple.mp3",
+      "bytes": 1139372,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 2275556,
+      "duration": 47.407417,
+      "peakDb": -3.53,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 2275556,
+      "edgeDelta": 0.001314,
+      "bpm": 81,
+      "bars": 16,
+      "description": "Đàn tranh, sáo trúc và chiêng ngân trên giai điệu ngũ cung, trống thưa.",
+      "title": "Bậc đá rêu phong"
+    },
+    "music/arctic": {
+      "path": "audio/music/ice.mp3",
+      "bytes": 961388,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1920000,
+      "duration": 40,
+      "peakDb": -3.53,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1920000,
+      "edgeDelta": 0.008019,
+      "bpm": 72,
+      "bars": 16,
+      "description": "Chuông hộp nhạc, vibraphone ngân dài và lớp dây mờ, nhịp ba thưa.",
+      "title": "Hoa tuyết trên ray"
+    },
+    "music/atlantis": {
+      "path": "audio/music/ocean.mp3",
+      "bytes": 824300,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1645714,
+      "duration": 34.285708,
+      "peakDb": -3.32,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1645714,
+      "edgeDelta": 0.004848,
+      "bpm": 84,
+      "bars": 16,
+      "description": "Steel pan và sáo đáp trên nhịp chèo 6/8, đàn điện và tiếng cát xô.",
+      "title": "Con sóng xanh"
+    },
+    "music/sky": {
+      "path": "audio/music/meadow.mp3",
+      "bytes": 786860,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1570909,
+      "duration": 32.727271,
+      "peakDb": -3.67,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1570909,
+      "edgeDelta": 0.013921,
+      "bpm": 88,
+      "bars": 16,
+      "description": "Valse sáo gỗ trên dây búng, guitar nylon và những nhịp trống mềm.",
+      "title": "Cỏ may trong nắng"
+    },
+    "music/magma": {
+      "path": "audio/music/volcano.mp3",
+      "bytes": 782252,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1562034,
+      "duration": 32.542375,
+      "peakDb": -4.87,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1562034,
+      "edgeDelta": 0.001054,
+      "bpm": 118,
+      "bars": 16,
+      "description": "Trống lớn và bass điện đẩy nhịp dưới kèn đồng, dây gằn cùng tom trầm.",
+      "title": "Mạch lửa ngầm"
+    },
+    "music/cyber": {
+      "path": "audio/music/space.mp3",
+      "bytes": 941804,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1880816,
+      "duration": 39.183667,
+      "peakDb": -4.29,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1880816,
+      "edgeDelta": 0.00137,
+      "bpm": 98,
+      "bars": 16,
+      "description": "Piano điện, hợp âm trôi nổi và arp ngược pha trên nền sub-bass nửa nhịp.",
+      "title": "Quỹ đạo thạch anh"
+    },
+    "music/cosmos": {
+      "path": "audio/music/space.mp3",
+      "bytes": 941804,
+      "channels": 2,
+      "sampleRate": 48000,
+      "samples": 1880816,
+      "duration": 39.183667,
+      "peakDb": -4.29,
+      "loop": true,
+      "loopStartSample": 0,
+      "loopEndSample": 1880816,
+      "edgeDelta": 0.00137,
+      "bpm": 98,
+      "bars": 16,
+      "description": "Piano điện, hợp âm trôi nổi và arp ngược pha trên nền sub-bass nửa nhịp.",
+      "title": "Quỹ đạo thạch anh"
     }
   }
 }

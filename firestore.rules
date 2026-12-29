@@ -5,7 +5,7 @@ rules_version = '2';
 //   fields: uid (string, immutable, == userId == request.auth.uid),
 //   displayName (string 2..24, no '@'/'<'/'>'/'\'/'/'), saveJson (string 2..262144),
 //   saveVersion (int == 2), cloudRevision (int 0..1000000000, monotonic),
-//   cleared (int 0..56), stars (int cleared..min(168, cleared*3)),
+//   cleared (int 0..140), stars (int cleared..min(420, cleared*3)),
 //   wallet (int 0..5000000), bestMoney (int 0..min(2500000, cleared*60000)),
 //   skin (string, allowlisted 9 catalog skins), updatedAt (timestamp == request.time)
 // - Collection verified_progress (ID: userId == Firebase Auth UID):
@@ -75,10 +75,10 @@ service cloud.firestore {
         && data.saveJson is string && data.saveJson.size() >= 2 && data.saveJson.size() <= 262144
         && data.saveVersion is int && data.saveVersion == 2
         && data.cloudRevision is int && data.cloudRevision >= 0 && data.cloudRevision <= 1000000000
-        && data.cleared is int && data.cleared >= 0 && data.cleared <= 56
-        && data.stars is int && data.stars >= data.cleared && data.stars <= data.cleared * 3 && data.stars <= 168
+        && data.cleared is int && data.cleared >= 0 && data.cleared <= 140
+        && data.stars is int && data.stars >= data.cleared && data.stars <= data.cleared * 3 && data.stars <= 420
         && data.wallet is int && data.wallet >= 0 && data.wallet <= 5000000
-        && data.bestMoney is int && data.bestMoney >= 0 && data.bestMoney <= data.cleared * 60000 && data.bestMoney <= 2500000
+        && data.bestMoney is int && data.bestMoney >= 0 && data.bestMoney <= data.cleared * 60000 && data.bestMoney <= 5000000
         && isValidSkin(data.skin)
         && isServerTime(data.updatedAt);
     }

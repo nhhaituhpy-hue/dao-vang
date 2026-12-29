@@ -112,9 +112,12 @@ describe('campaign world gates', () => {
     }
   });
 
-  it('keeps all 56 published levels in campaign order through 8-7', () => {
-    expect(WORLDS.map(({ id }) => id)).toEqual(['meadow', 'desert', 'ice', 'jungle', 'ocean', 'volcano', 'temple', 'space']);
-    expect(CAMPAIGN_LEVELS).toHaveLength(56);
+  it('keeps all 140 published levels in campaign order through 20-7', () => {
+    expect(WORLDS.map(({ id }) => id)).toEqual([
+      'meadow', 'desert', 'ice', 'jungle', 'ocean', 'volcano', 'temple', 'space',
+      'canyon', 'swamp', 'crystal', 'pirate', 'sakura', 'steampunk', 'arctic', 'atlantis', 'sky', 'magma', 'cyber', 'cosmos',
+    ]);
+    expect(CAMPAIGN_LEVELS).toHaveLength(140);
     expect(desert.map(({ id }) => id)).toEqual(['desert-1', 'desert-2', 'desert-3', 'desert-4', 'desert-5', 'desert-6', 'desert-7']);
     expect(ice.map(({ id }) => id)).toEqual(['ice-1', 'ice-2', 'ice-3', 'ice-4', 'ice-5', 'ice-6', 'ice-7']);
     expect(jungle.map(({ id }) => id)).toEqual(['jungle-1', 'jungle-2', 'jungle-3', 'jungle-4', 'jungle-5', 'jungle-6', 'jungle-7']);
@@ -126,7 +129,8 @@ describe('campaign world gates', () => {
     expect(temple.map(levelCode)).toEqual(['7-1', '7-2', '7-3', '7-4', '7-5', '7-6', '7-7']);
     expect(space.map(({ id }) => id)).toEqual(['space-1', 'space-2', 'space-3', 'space-4', 'space-5', 'space-6', 'space-7']);
     expect(space.map(levelCode)).toEqual(['8-1', '8-2', '8-3', '8-4', '8-5', '8-6', '8-7']);
-    expect(CAMPAIGN_LEVELS).toEqual([...throughTemple, ...space]);
+    expect(CAMPAIGN_LEVELS.slice(0, 56)).toEqual([...throughTemple, ...space]);
+    expect(worldLevels('cosmos').map(levelCode)).toEqual(['20-1', '20-2', '20-3', '20-4', '20-5', '20-6', '20-7']);
   });
 
   it('opens 2-1 on loading a completed Meadow and unlocks Ice only after winning 2-7', () => {
@@ -318,7 +322,7 @@ describe('campaign world gates', () => {
     expect(canPlay(data, 'space-2')).toBe('locked');
   });
 
-  it('advances a 49-clear save through Space and ends the campaign at 8-7', () => {
+  it('advances a 49-clear save through Space and unlocks Canyon after 8-7', () => {
     const data = legacySave(throughTemple);
     expect(worldStars(data, 'space')).toBe(0);
     for (const [i, level] of space.entries()) {
@@ -330,11 +334,12 @@ describe('campaign world gates', () => {
       expect(result).toMatchObject({ kind: 'win', unlocked: space[i + 1]?.id ?? null, worldComplete: i === 6 });
     }
     expect(Object.keys(data.levels)).toHaveLength(56);
-    for (const { id } of WORLDS) expect(worldComplete(data, id), id).toBe(true);
+    for (const { id } of WORLDS.slice(0, 8)) expect(worldComplete(data, id), id).toBe(true);
     expect(worldStars(data, 'space')).toBe(14);
-    expect(upcomingLevel(data)?.id).toBe('space-7');
+    expect(upcomingLevel(data)?.id).toBe('canyon-1');
     expect(upcomingLevel(data, 'space')?.id).toBe('space-7');
     expect(nextLevel('space-7')).toBeNull();
+    expect(nextLevel('cosmos-7')).toBeNull();
     expect(findLevel('space-8')).toBeUndefined();
     expect(canPlay(data, 'space-8')).toBe('locked');
   });

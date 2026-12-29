@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<linearGradient id="arctic06-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ebf7ff"/><stop offset="0.55" stop-color="#9cd4f5"/><stop offset="1" stop-color="#4f8ec4"/></linearGradient>
+</defs>
+<polygon points="26,282 28.6,309.5 46,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="94,282 104.9,332.6 114,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="162,282 176.6,314.3 182,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="230,282 237.5,330.9 250,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="298,282 315.1,326.5 318,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="366,282 381.5,304.7 386,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="434,282 437.4,314.7 454,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="502,282 508,333.1 522,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="570,282 584.1,328.4 590,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="638,282 651.1,330.9 658,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="706,282 712.4,331.8 726,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="774,282 787.7,311 794,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="842,282 843.6,316.6 862,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="910,282 917.7,312.9 930,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="978,282 993.8,328.6 998,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1046,282 1061.5,319.8 1066,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1114,282 1118,329.6 1134,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1182,282 1198.7,322.8 1202,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1250,282 1263.7,326.3 1270,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1318,282 1334.7,328.3 1338,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1386,282 1393.3,331 1406,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1454,282 1469.1,313.5 1474,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1522,282 1540.8,331.9 1542,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1590,282 1602.8,317.3 1610,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1658,282 1674,329.2 1678,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1726,282 1727.3,315.5 1746,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1794,282 1796.7,327.5 1814,282" fill="#9cd4f5" opacity="0.82"/>
+<polygon points="1862,282 1863.2,320.3 1882,282" fill="#9cd4f5" opacity="0.82"/>
+<path d="M0 264 L1920 264 L1920 282 L1920 284 L1856 273.8 L1792 288.3 L1728 270.8 L1664 289.2 L1600 273.7 L1536 293.7 L1472 271 L1408 291.6 L1344 276.2 L1280 292.7 L1216 274.1 L1152 289.8 L1088 275.4 L1024 287.4 L960 272.3 L896 288 L832 274.6 L768 290.5 L704 275.1 L640 288.3 L576 277.1 L512 284.4 L448 276.9 L384 284.7 L320 280.9 L256 285 L192 280.5 L128 283.2 L64 281.6 L0 284 Z" fill="url(#arctic06-top)"/>
+<rect x="0" y="264" width="1920" height="4" fill="#ebf7ff" opacity="0.9"/>
+<path d="M48 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M144 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M240 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M336 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M432 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M528 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M624 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M720 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M816 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M912 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1008 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1104 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1200 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1296 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1392 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1488 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1584 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1680 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1776 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+<path d="M1872 265 l-6 -10 l6 3 l4 -12 l3 11 l7 -4 l-5 12 Z" fill="#ebf7ff"/>
+</svg>

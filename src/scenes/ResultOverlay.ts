@@ -3,7 +3,7 @@ import { Overlay } from '../core/Overlay';
 import type { Game } from '../core/Game';
 import type { ActionKind } from '../core/input';
 import type { GameScene } from '../presentation/GameScene';
-import { findLevel, levelCode, nextLevel } from '../config/levels';
+import { findLevel, levelCode, nextLevel, WORLDS } from '../config/levels';
 import type { SettleResult } from '../campaign/rules';
 import { canPlay, worldComplete } from '../campaign/rules';
 import { formatMoney, t } from '../core/i18n';
@@ -192,7 +192,7 @@ export class ResultOverlay extends Overlay {
 
     const next = win ? nextLevel(level.id) : null;
     const complete = win && !next && worldComplete(game.save.data, level.world);
-    const finale = complete && level.world === 'space';
+    const finale = complete && level.world === WORLDS[WORLDS.length - 1].id;
     const nextReady = !!next && canPlay(game.save.data, next.id) === null;
     this.primary = () => {
       if (win && complete) void game.scenes.levels(level.world, true);

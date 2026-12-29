@@ -254,7 +254,7 @@ export class LevelSim {
     this.traditional = options.traditional ?? false;
     this.items = items;
     this.plates = items.filter((item) => item.def.tag === 'trap');
-    if (preset.world === 'volcano') this.lavaY = DESIGN.height;
+    if (preset.world === 'volcano' || preset.world === 'magma') this.lavaY = DESIGN.height;
     this.buffs = { ...NO_BUFFS, ...options.buffs };
     this.gear = { ...NO_GEAR, ...options.gear };
     this.dynamites = options.dynamites ?? preset.dynamites ?? 0;

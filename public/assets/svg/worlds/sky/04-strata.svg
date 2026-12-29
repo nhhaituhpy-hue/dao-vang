@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sky04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="sky04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a67d53"/><stop offset="0.30" stop-color="#7a583b"/><stop offset="0.65" stop-color="#523c31"/><stop offset="1" stop-color="#2f2426"/></linearGradient>
+<radialGradient id="sky04-spot"><stop offset="0" stop-color="#ffdf73" stop-opacity="0.18"/><stop offset="1" stop-color="#ffdf73" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#sky04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#sky04-bed)"/>
+<path d="M0 1080 L0 370 Q120 366 240 365.4 Q360 375.3 480 380.2 Q600 365.7 720 384.9 Q840 359.4 960 371.7 Q1080 362.1 1200 369.7 Q1320 379.2 1440 358.4 Q1560 363.7 1680 375.1 Q1800 353.3 1920 370 L1920 1080 Z" fill="#2f2426" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 500.6 240 498.7 Q360 522.5 480 501 Q600 503.2 720 511.3 Q840 497.9 960 509.4 Q1080 522.6 1200 508.3 Q1320 501.7 1440 497.7 Q1560 525 1680 522 Q1800 490.8 1920 512 L1920 1080 Z" fill="#523c31" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 639.6 240 666.8 Q360 634.2 480 661.4 Q600 642.4 720 661.8 Q840 643.4 960 657.1 Q1080 634.4 1200 656.1 Q1320 673.7 1440 660.6 Q1560 670.3 1680 655.1 Q1800 669.9 1920 654 L1920 1080 Z" fill="#2f2426" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 814 240 796 Q360 787.6 480 794.9 Q600 817.3 720 797.3 Q840 802.5 960 806.4 Q1080 780.7 1200 802 Q1320 780.5 1440 788.3 Q1560 777.3 1680 797.3 Q1800 788.4 1920 796 L1920 1080 Z" fill="#523c31" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 944.7 240 939.1 Q360 931.3 480 939.8 Q600 925.9 720 946.9 Q840 948.2 960 942.7 Q1080 933.7 1200 925.5 Q1320 927.4 1440 926.2 Q1560 959.7 1680 947.6 Q1800 929.4 1920 938 L1920 1080 Z" fill="#2f2426" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#sky04-spot)"/>
+</g>
+</svg>

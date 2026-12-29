@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sakura03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#sakura03-crop)">
+<g transform="translate(420 270)"><rect x="-66" y="-142" width="16" height="142" fill="#c92e3b"/><rect x="50" y="-142" width="16" height="142" fill="#c92e3b"/><rect x="-86" y="-118" width="172" height="14" rx="4" fill="#c92e3b"/><path d="M-104 -148 Q0 -132 104 -148 L96 -130 Q0 -116 -96 -130 Z" fill="#e03846"/><rect x="-10" y="-134" width="20" height="22" fill="#261822"/></g>
+<g transform="translate(180 270) scale(1.05)"><path d="M-14 0 Q-8 -65 -4 -105 H10 Q8 -65 18 0 Z" fill="#4f3233"/><circle cx="-38" cy="-120" r="46" fill="#ff9ec8"/><circle cx="32" cy="-114" r="42" fill="#ffc4de"/><circle cx="0" cy="-148" r="50" fill="#ffb0d2"/><circle cx="-16" cy="-152" r="24" fill="#ffe3ef" opacity="0.7"/></g>
+<g transform="translate(1390 270) scale(1.15)"><path d="M-14 0 Q-8 -65 -4 -105 H10 Q8 -65 18 0 Z" fill="#4f3233"/><circle cx="-38" cy="-120" r="46" fill="#ff9ec8"/><circle cx="32" cy="-114" r="42" fill="#ffc4de"/><circle cx="0" cy="-148" r="50" fill="#ffb0d2"/><circle cx="-16" cy="-152" r="24" fill="#ffe3ef" opacity="0.7"/></g>
+<g transform="translate(1660 270) scale(0.92)"><path d="M-14 0 Q-8 -65 -4 -105 H10 Q8 -65 18 0 Z" fill="#4f3233"/><circle cx="-38" cy="-120" r="46" fill="#ff9ec8"/><circle cx="32" cy="-114" r="42" fill="#ffc4de"/><circle cx="0" cy="-148" r="50" fill="#ffb0d2"/><circle cx="-16" cy="-152" r="24" fill="#ffe3ef" opacity="0.7"/></g>
+</g>
+</svg>

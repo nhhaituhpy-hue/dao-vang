@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="steampunk02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="steampunk02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4f3528"/><stop offset="1" stop-color="#70492e"/></linearGradient>
+<linearGradient id="steampunk02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#36231c"/><stop offset="1" stop-color="#4f3224"/></linearGradient>
+</defs>
+<g clip-path="url(#steampunk02-crop)">
+<path d="M0 280 L0 210 Q87.2 117.2 174.5 132.5 Q261.8 152.7 349.1 168 Q436.3 134.2 523.6 149.5 Q610.9 122.3 698.2 137.6 Q785.4 141.1 872.7 156.4 Q960 131.7 1047.3 147 Q1134.5 191.9 1221.8 207.2 Q1309.1 121.4 1396.4 136.7 Q1483.6 131.8 1570.9 147.1 Q1658.2 127.3 1745.5 142.6 Q1832.7 119.1 1920 134.4 L1920 280 Z" fill="url(#steampunk02-h)"/>
+<path d="M0 280 L0 232 Q73.9 164.5 147.7 174.9 Q221.6 220.4 295.4 230.8 Q369.3 164 443.1 174.4 Q517 188.9 590.8 199.3 Q664.7 178.9 738.5 189.3 Q812.4 163.8 886.2 174.2 Q960 194.7 1033.8 205.1 Q1107.7 163.7 1181.5 174.1 Q1255.4 216.4 1329.2 226.8 Q1403.1 178 1476.9 188.4 Q1550.8 166.4 1624.6 176.8 Q1698.5 187 1772.3 197.4 Q1846.2 166.3 1920 176.7 L1920 280 Z" fill="url(#steampunk02-m)"/>
+</g>
+</svg>

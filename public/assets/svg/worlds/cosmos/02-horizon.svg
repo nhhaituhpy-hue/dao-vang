@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="cosmos02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="cosmos02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#160c36"/><stop offset="1" stop-color="#2e185e"/></linearGradient>
+<linearGradient id="cosmos02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e0824"/><stop offset="1" stop-color="#211145"/></linearGradient>
+</defs>
+<g clip-path="url(#cosmos02-crop)">
+<path d="M0 280 L0 210 Q87.2 111.1 174.5 126.4 Q261.8 157.2 349.1 172.5 Q436.3 113.4 523.6 128.7 Q610.9 138.9 698.2 154.2 Q785.4 130.3 872.7 145.6 Q960 125.9 1047.3 141.2 Q1134.5 178 1221.8 193.3 Q1309.1 117.9 1396.4 133.2 Q1483.6 130.7 1570.9 146 Q1658.2 150.2 1745.5 165.5 Q1832.7 145.6 1920 160.9 L1920 280 Z" fill="url(#cosmos02-h)"/>
+<path d="M0 280 L0 232 Q73.9 174.1 147.7 184.5 Q221.6 216.1 295.4 226.5 Q369.3 163.8 443.1 174.2 Q517 195 590.8 205.4 Q664.7 193.8 738.5 204.2 Q812.4 179.9 886.2 190.3 Q960 210.4 1033.8 220.8 Q1107.7 164.6 1181.5 175 Q1255.4 220 1329.2 230.4 Q1403.1 173.9 1476.9 184.3 Q1550.8 182.2 1624.6 192.6 Q1698.5 204.8 1772.3 215.2 Q1846.2 165 1920 175.4 L1920 280 Z" fill="url(#cosmos02-m)"/>
+</g>
+</svg>

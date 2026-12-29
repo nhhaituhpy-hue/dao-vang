@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="cosmos03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#cosmos03-crop)">
+<g transform="translate(360 198)"><circle cx="0" cy="0" r="66" fill="none" stroke="#ffad54" stroke-width="9" opacity="0.7"/><circle cx="0" cy="0" r="50" fill="none" stroke="#82c8ff" stroke-width="3" opacity="0.8"/></g>
+<circle cx="1430" cy="168" r="28" fill="#32215c"/><circle cx="1421.6" cy="162.4" r="6.16" fill="#1a1033"/>
+<circle cx="1560" cy="118" r="18" fill="#32215c"/><circle cx="1554.6" cy="114.4" r="3.96" fill="#1a1033"/>
+<circle cx="1690" cy="188" r="34" fill="#32215c"/><circle cx="1679.8" cy="181.2" r="7.48" fill="#1a1033"/>
+</g>
+</svg>

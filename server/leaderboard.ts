@@ -300,7 +300,7 @@ function computeCampaignTotals(levels: Record<string, LevelProgressRecord>): {
     starsRaw += rec.bestStars;
     moneyRaw += rec.bestMoney;
   }
-  const stars = clampInt(starsRaw, cleared, Math.min(168, cleared * 3));
+  const stars = clampInt(starsRaw, cleared, Math.min(VALID_CAMPAIGN_LEVELS.size * 3, cleared * 3));
   const bestMoney = clampInt(moneyRaw, 1, Math.min(MAX_CAMPAIGN_MONEY, cleared * MAX_PER_LEVEL_MONEY));
   return {
     cleared,

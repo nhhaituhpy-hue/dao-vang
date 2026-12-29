@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="swamp04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="swamp04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2f4d36"/><stop offset="0.30" stop-color="#21382c"/><stop offset="0.65" stop-color="#182825"/><stop offset="1" stop-color="#0e1719"/></linearGradient>
+<radialGradient id="swamp04-spot"><stop offset="0" stop-color="#7affb2" stop-opacity="0.18"/><stop offset="1" stop-color="#7affb2" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#swamp04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#swamp04-bed)"/>
+<path d="M0 1080 L0 370 Q120 378.7 240 367.7 Q360 375.6 480 383.8 Q600 367.8 720 381.5 Q840 373.2 960 384.1 Q1080 367.3 1200 367.7 Q1320 385.7 1440 359.9 Q1560 378.3 1680 384.9 Q1800 353.9 1920 370 L1920 1080 Z" fill="#0e1719" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 493.1 240 515 Q360 506.8 480 518.9 Q600 508.7 720 508.9 Q840 530.3 960 521.4 Q1080 492.8 1200 526.8 Q1320 506.9 1440 526.9 Q1560 492.6 1680 516.7 Q1800 503.9 1920 512 L1920 1080 Z" fill="#182825" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 669.5 240 669 Q360 674.6 480 645.6 Q600 632.1 720 655.7 Q840 675 960 654.5 Q1080 666.4 1200 660.3 Q1320 659.1 1440 643.9 Q1560 660.8 1680 648.3 Q1800 660.6 1920 654 L1920 1080 Z" fill="#0e1719" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 786.7 240 805.5 Q360 809.9 480 805.5 Q600 786.9 720 803 Q840 791.5 960 809 Q1080 783.5 1200 797.2 Q1320 808.1 1440 782.8 Q1560 791.2 1680 795.5 Q1800 792.5 1920 796 L1920 1080 Z" fill="#182825" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 918.3 240 941.4 Q360 956.5 480 923.9 Q600 920.1 720 934.9 Q840 939 960 935.5 Q1080 959.9 1200 923.5 Q1320 944.3 1440 928.5 Q1560 933.8 1680 935.7 Q1800 920 1920 938 L1920 1080 Z" fill="#0e1719" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#swamp04-spot)"/>
+</g>
+</svg>

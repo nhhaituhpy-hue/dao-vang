@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sky03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#sky03-crop)">
+<path d="M252 154 Q340 244 428 154 Z" fill="#7d593d"/>
+<ellipse cx="340" cy="154" rx="92" ry="16" fill="#7ed96c"/>
+<rect x="330" y="162" width="20" height="116" fill="#8ceeff" opacity="0.6"/>
+<circle cx="312" cy="132" r="22" fill="#46a34a"/>
+<path d="M1398 144 Q1500 234 1602 144 Z" fill="#7d593d"/>
+<ellipse cx="1500" cy="144" rx="106" ry="16" fill="#7ed96c"/>
+<rect x="1490" y="152" width="20" height="126" fill="#8ceeff" opacity="0.6"/>
+<circle cx="1472" cy="122" r="22" fill="#46a34a"/>
+</g>
+</svg>

@@ -261,7 +261,7 @@ describe('zero-gravity movement', () => {
 describe('campaign finale', () => {
   it('requires every official win, ignores the demo and never mutates the save on review', () => {
     const data = sanitizeSave(null);
-    expect(campaignSummary(data)).toMatchObject({ complete: false, total: 56, cleared: 0, stars: 0, maxStars: 168, bestMoney: 0 });
+    expect(campaignSummary(data)).toMatchObject({ complete: false, total: 140, cleared: 0, stars: 0, maxStars: 420, bestMoney: 0 });
     data.levels['meadow-demo'] = { bestMoney: 999999, bestStars: 3, plays: 1, wins: 1, rewarded: 0 };
     let best = 0;
     for (const level of CAMPAIGN_LEVELS) {
@@ -275,23 +275,24 @@ describe('campaign finale', () => {
     }
     const snapshot = structuredClone(data);
     const summary = campaignSummary(data);
-    expect(summary).toMatchObject({ complete: true, total: 56, cleared: 56, stars: 56, bestMoney: best });
-    expect(summary.worlds.map((world) => world.stars)).toEqual(Array(8).fill(7));
+    expect(summary).toMatchObject({ complete: true, total: 140, cleared: 140, stars: 140, bestMoney: best });
+    expect(summary.worlds.map((world) => world.stars)).toEqual(Array(20).fill(7));
     expect(summary.worlds.map((world) => world.id)).toEqual(WORLDS.map((world) => world.id));
     expect(campaignSummary(data)).toEqual(summary);
     expect(data).toEqual(snapshot);
     expect(worldUnlocked(data, 'space')).toBe(true);
+    expect(worldUnlocked(data, 'cosmos')).toBe(true);
     expect(worldUnlocked(data, 'unknown')).toBe(false);
   });
 
-  it('shows 168 stars without adding a new reward, and keeps them through a new journey', () => {
+  it('shows 420 stars without adding a new reward, and keeps them through a new journey', () => {
     const data = sanitizeSave(null);
     for (const level of CAMPAIGN_LEVELS) {
       const bestMoney = level.starTargets![2];
       data.levels[level.id] = { bestMoney, bestStars: 3, plays: 4, wins: 3, rewarded: bestMoney };
     }
     const before = campaignSummary(data);
-    expect(before.stars).toBe(168);
+    expect(before.stars).toBe(420);
     expect(before.worlds.every((world) => world.stars === 21)).toBe(true);
     data.campaign.lives = 0;
     startNewJourney(data);

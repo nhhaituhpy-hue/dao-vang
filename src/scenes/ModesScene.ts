@@ -51,6 +51,7 @@ export class ModesScene extends Scene {
   private interference = false;
   private index = 0;
   private world = WORLDS[0].id;
+  private zenPage = 0;
   private tnt = false;
   private day = '';
   private dirty = false;
@@ -292,21 +293,41 @@ export class ModesScene extends Scene {
 
   private zen(): void {
     const vi = getLang() === 'vi';
+    const pageSize = 8;
+    const pageCount = Math.max(1, Math.ceil(this.worlds.length / pageSize));
+    this.zenPage = Math.max(0, Math.min(pageCount - 1, this.zenPage));
     const note = vi ? 'Chọn môi trường  ·  Chơi vô hạn, không tính thành tích' : 'Choose a world  ·  Endless play, no records or achievements';
     this.sheet.text(note, 960, 198, 35, 1570, OUTLINE);
-    this.worlds.forEach((world, i) => {
-      const card = this.sheet.panel(330 + (i % 4) * 420, 345 + Math.floor(i / 4) * 235, 368, 218, 0.36);
+    const slice = this.worlds.slice(this.zenPage * pageSize, (this.zenPage + 1) * pageSize);
+    slice.forEach((world, slot) => {
+      const card = this.sheet.panel(330 + (slot % 4) * 420, 345 + Math.floor(slot / 4) * 235, 368, 218, 0.36);
       this.sheet.art(world.card, 326, 0, -3, card);
       const name = t(WORLDS.find((entry) => entry.id === world.id)!.nameKey);
-      this.sheet.text(name, 0, 49, 42, 310, OUTLINE, card);
+      this.sheet.text(name, 0, 49, 40, 310, OUTLINE, card);
       if (this.world === world.id) {
         this.sheet.art('ui/round-mint', 72, 144, -73, card);
         this.sheet.art('ui/icon-check', 46, 144, -73, card);
       }
       this.card(card, 368, 218, () => { this.world = world.id; this.draw(); });
     });
+    const prev = new Button(this.game, {
+      round: true, width: 88, skin: 'violet', icon: 'ui/icon-play', iconSize: 42,
+      onPress: () => { this.zenPage = (this.zenPage - 1 + pageCount) % pageCount; this.draw(); },
+    });
+    const mirror = new Container();
+    mirror.position.set(560, 760);
+    mirror.scale.x = -1;
+    mirror.addChild(prev);
+    this.sheet.addChild(mirror);
+    const next = new Button(this.game, {
+      round: true, width: 88, skin: 'violet', icon: 'ui/icon-play', iconSize: 42,
+      onPress: () => { this.zenPage = (this.zenPage + 1) % pageCount; this.draw(); },
+    });
+    next.position.set(780, 760);
+    this.sheet.addChild(next);
+    this.sheet.text(`${this.zenPage + 1} / ${pageCount}`, 670, 760, 40, 120, OUTLINE);
     const state = this.tnt ? (vi ? 'Bật' : 'On') : (vi ? 'Tắt' : 'Off');
-    this.button(960, 760, {
+    this.button(1140, 760, {
       width: 366, skin: this.tnt ? 'mint' : 'slate', icon: 'items/tnt', iconSize: 66, textSize: 40, label: `TNT: ${state}`,
       onPress: () => { this.tnt = !this.tnt; this.draw(); },
     });

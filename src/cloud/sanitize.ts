@@ -5,7 +5,7 @@
 export const NICKNAME_MIN = 2;
 export const NICKNAME_MAX = 24;
 export const MAX_WALLET = 5_000_000;
-export const MAX_CAMPAIGN_MONEY = 2_500_000;
+export const MAX_CAMPAIGN_MONEY = 5_000_000;
 export const MAX_PER_LEVEL_MONEY = 60_000;
 export const MAX_TIME_ATTACK = 300_000;
 export const MAX_DAILY_SCORE = 100_000;

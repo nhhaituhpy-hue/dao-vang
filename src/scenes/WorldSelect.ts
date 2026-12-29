@@ -100,18 +100,32 @@ function lockedHint(worldId: string): string {
     : t('worlds.soon');
 }
 
-/** All manifest cards are visible, but only worlds with official levels can be entered. */
+const WORLD_PAGE_SIZE = 8;
+
+/** All manifest cards are visible across pages, and only worlds with official levels can be entered. */
 export class WorldSelect extends SelectScene {
   readonly id = 'worlds';
   private readonly cards: Container[] = [];
   private readonly refreshCards: (() => void)[] = [];
   private selected = 0;
   private pin!: Container;
+  private prevBtn!: Button;
+  private nextBtn!: Button;
+  private pageLabel!: Text;
+
+  private get pageCount(): number {
+    return Math.max(1, Math.ceil(this.worlds.length / WORLD_PAGE_SIZE));
+  }
+
+  private get currentPage(): number {
+    return Math.floor(this.selected / WORLD_PAGE_SIZE);
+  }
 
   preload(): Promise<void> {
     return this.loadSelector([
       ...this.worlds.map((world) => sized(world.card, 378)),
       sized('ui/panel', 408), sized('ui/icon-play', 84), sized('ui/star', 38),
+      sized('ui/round-violet', 100),
     ]);
   }
 
@@ -120,23 +134,61 @@ export class WorldSelect extends SelectScene {
     this.worlds.forEach((world, i) => this.addCard(world, i));
     this.pin = icon(this.game, 'ui/pin', 78);
     this.addChild(this.pin);
+
+    const makeNav = (step: number): Button => new Button(this.game, {
+      skin: 'violet', round: true, width: 100, icon: 'ui/icon-play', iconSize: 48,
+      onPress: () => this.turnPage(step),
+    });
+    this.prevBtn = makeNav(-1);
+    const mirror = new Container();
+    mirror.position.set(750, 948);
+    mirror.scale.x = -1;
+    mirror.addChild(this.prevBtn);
+    this.addChild(mirror);
+    this.nextBtn = makeNav(1);
+    this.nextBtn.position.set(1170, 948);
+    this.addChild(this.nextBtn);
+    this.pageLabel = makeText(this.game, '', { size: 38, weight: '800', color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 7 });
+    this.pageLabel.anchor.set(0.5);
+    this.pageLabel.position.set(960, 948);
+    this.addChild(this.pageLabel);
+    this.hint.y = 1030;
+
     const current = upcomingLevel(this.game.save.data)?.world;
     this.selected = Math.max(0, this.worlds.findIndex((world) => world.id === current));
     this.focusCard(this.selected);
     this.refresh();
   }
 
+  private turnPage(step: number): void {
+    const nextPage = Math.max(0, Math.min(this.pageCount - 1, this.currentPage + step));
+    if (nextPage === this.currentPage) return;
+    this.game.audio.sfx('ui.tab');
+    this.focusCard(nextPage * WORLD_PAGE_SIZE);
+  }
+
+  private syncPage(): void {
+    const page = this.currentPage;
+    this.cards.forEach((card, i) => {
+      card.visible = Math.floor(i / WORLD_PAGE_SIZE) === page;
+    });
+    this.prevBtn.setEnabled(page > 0);
+    this.nextBtn.setEnabled(page + 1 < this.pageCount);
+    this.pageLabel.text = t('shop.page', { n: page + 1, total: this.pageCount });
+  }
+
   private addCard(world: ManifestWorld, index: number): void {
     const game = this.game;
+    const slot = index % WORLD_PAGE_SIZE;
     const card = new Container();
-    card.position.set(300 + (index % 4) * 440, 400 + Math.floor(index / 4) * 360);
+    card.position.set(300 + (slot % 4) * 440, 385 + Math.floor(slot / 4) * 345);
     const frame = icon(game, 'ui/panel', 408);
     const picture = icon(game, world.card, 378);
     picture.y = -25;
     const state = icon(game, 'ui/icon-lock', 84);
     state.y = -32;
     const name = makeLabel(game, WORLDS.find((entry) => entry.id === world.id)!.nameKey, {
-      size: 42, weight: '800', color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 8,
+      size: 40, weight: '800', color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 8,
     });
     name.anchor.set(0.5);
     name.y = 46;
@@ -153,6 +205,8 @@ export class WorldSelect extends SelectScene {
       state.texture = game.assets.texture(open ? 'ui/icon-play' : 'ui/icon-lock', 84);
       star.visible = open;
       name.style.fill = open ? COLORS.goldLight : COLORS.paper;
+      name.scale.set(1);
+      if (name.width > 352) name.scale.set(352 / name.width);
       status.style.fill = open ? COLORS.gold : COLORS.cream;
       status.position.set(open ? 20 : 0, 106);
       status.text = open ? t('worlds.stars', { n: worldStars(game.save.data, world.id) }) : lockedHint(world.id);
@@ -163,9 +217,10 @@ export class WorldSelect extends SelectScene {
     card.eventMode = 'static';
     card.hitArea = new Rectangle(-204, -146, 408, 292);
     card.on('pointerover', () => {
-      if (!game.input.coarse) this.focusCard(index);
+      if (!game.input.coarse && card.visible) this.focusCard(index);
     });
     card.on('pointertap', () => {
+      if (!card.visible) return;
       this.focusCard(index);
       this.enter();
     });
@@ -175,6 +230,7 @@ export class WorldSelect extends SelectScene {
 
   protected refreshLabels(): void {
     for (const refresh of this.refreshCards) refresh();
+    this.pageLabel.text = t('shop.page', { n: this.currentPage + 1, total: this.pageCount });
     const vi = getLang() === 'vi';
     this.hint.text = this.game.input.coarse
       ? (vi ? 'Chạm vào thẻ để chọn thế giới' : 'Tap a card to choose a world')
@@ -188,6 +244,7 @@ export class WorldSelect extends SelectScene {
     const card = this.cards[index];
     card.scale.set(1.04);
     this.pin.position.set(card.x - 164, card.y - 111);
+    this.syncPage();
   }
 
   private enter(): void {

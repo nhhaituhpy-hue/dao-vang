@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sakura02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="sakura02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7c70a8"/><stop offset="1" stop-color="#b88ab8"/></linearGradient>
+<linearGradient id="sakura02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4e4a73"/><stop offset="1" stop-color="#755e82"/></linearGradient>
+</defs>
+<g clip-path="url(#sakura02-crop)">
+<path d="M0 280 L0 210 Q96 127 192 140.5 Q288 186.7 384 200.2 Q480 137.2 576 150.7 Q672 146.8 768 160.3 Q864 135.5 960 149 Q1056 137.9 1152 151.4 Q1248 159.8 1344 173.3 Q1440 122.5 1536 136 Q1632 168.8 1728 182.3 Q1824 147.9 1920 161.4 L1920 280 Z" fill="url(#sakura02-h)"/>
+<path d="M510 270 L710 82 Q760 72 810 82 L1010 270 Z" fill="#5e5285"/>
+<path d="M666 124 L710 82 Q760 72 810 82 L854 124 Q818 112 790 132 Q760 112 732 132 Q702 110 666 124 Z" fill="#fff4fa"/>
+<path d="M0 280 L0 230 Q80 178.9 160 187.9 Q240 196.4 320 205.4 Q400 172.8 480 181.8 Q560 210.7 640 219.7 Q720 198.1 800 207.1 Q880 174.4 960 183.4 Q1040 205 1120 214 Q1200 177.3 1280 186.3 Q1360 198.7 1440 207.7 Q1520 192.8 1600 201.8 Q1680 180 1760 189 Q1840 191.6 1920 200.6 L1920 280 Z" fill="url(#sakura02-m)"/>
+</g>
+</svg>

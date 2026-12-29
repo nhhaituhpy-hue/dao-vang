@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="sakura01-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="sakura01-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0.00" stop-color="#4d74c7"/><stop offset="0.52" stop-color="#e89ec6"/><stop offset="1.00" stop-color="#ffe6f0"/></linearGradient>
+<radialGradient id="sakura01-glow"><stop offset="0" stop-color="#ffbad6" stop-opacity="0.72"/><stop offset="0.45" stop-color="#ffbad6" stop-opacity="0.25"/><stop offset="1" stop-color="#ffbad6" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#sakura01-crop)">
+<rect x="0" y="0" width="1920" height="270" fill="url(#sakura01-sky)"/>
+<ellipse cx="760" cy="98" rx="220" ry="167.2" fill="url(#sakura01-glow)"/>
+<circle cx="760" cy="98" r="44" fill="#fff6f8" opacity="0.95"/>
+<g transform="translate(45 153.9) scale(1.1)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<g transform="translate(364.4 87.5) scale(0.8)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<g transform="translate(672.3 171.3) scale(1)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<g transform="translate(937.3 171.4) scale(1.2)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<g transform="translate(1220.9 168.8) scale(1.1)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<g transform="translate(1548.3 123.8) scale(1)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<g transform="translate(1835.5 86.7) scale(1.2)" opacity="0.48"><path d="M-110 8 Q-95 -14 -68 -10 Q-52 -42 -16 -32 Q8 -64 46 -32 Q74 -36 86 -10 Q112 -10 120 8 Z" fill="#fffdf4"/></g>
+<rect x="0" y="0" width="1920" height="4" fill="#4d74c7"/>
+</g>
+</svg>

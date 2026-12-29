@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="steampunk04-crop"><rect x="0" y="270" width="1920" height="810"/></clipPath>
+<linearGradient id="steampunk04-bed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6e462d"/><stop offset="0.30" stop-color="#4f3224"/><stop offset="0.65" stop-color="#36231c"/><stop offset="1" stop-color="#1e1414"/></linearGradient>
+<radialGradient id="steampunk04-spot"><stop offset="0" stop-color="#f2b84b" stop-opacity="0.18"/><stop offset="1" stop-color="#f2b84b" stop-opacity="0"/></radialGradient>
+</defs>
+<g clip-path="url(#steampunk04-crop)">
+<rect x="0" y="270" width="1920" height="810" fill="url(#steampunk04-bed)"/>
+<path d="M0 1080 L0 370 Q120 385.4 240 360.7 Q360 351.8 480 367.5 Q600 380.8 720 359 Q840 359.8 960 356.7 Q1080 387.4 1200 359.3 Q1320 376.2 1440 381.3 Q1560 376.4 1680 368.4 Q1800 358.3 1920 370 L1920 1080 Z" fill="#1e1414" opacity="0.2"/>
+<path d="M0 1080 L0 512 Q120 526.5 240 501.2 Q360 528.2 480 509.5 Q600 527.1 720 512.3 Q840 527.4 960 526.4 Q1080 494.8 1200 508.9 Q1320 497 1440 502.2 Q1560 503.7 1680 508.4 Q1800 528.4 1920 512 L1920 1080 Z" fill="#36231c" opacity="0.2"/>
+<path d="M0 1080 L0 654 Q120 650.2 240 667.9 Q360 637.4 480 649.6 Q600 658 720 645.9 Q840 646.9 960 646.2 Q1080 641.2 1200 664.7 Q1320 671.7 1440 661.7 Q1560 666.5 1680 643.2 Q1800 660.7 1920 654 L1920 1080 Z" fill="#1e1414" opacity="0.3"/>
+<path d="M0 1080 L0 796 Q120 809.5 240 787.7 Q360 775.8 480 804 Q600 801.9 720 784.7 Q840 811.3 960 803.1 Q1080 778.2 1200 787.3 Q1320 775.6 1440 790.1 Q1560 807 1680 791.8 Q1800 782.3 1920 796 L1920 1080 Z" fill="#36231c" opacity="0.3"/>
+<path d="M0 1080 L0 938 Q120 956.9 240 933.8 Q360 954.8 480 927.9 Q600 942.3 720 937.6 Q840 919.9 960 948.2 Q1080 919.7 1200 930.4 Q1320 927 1440 927.2 Q1560 958.5 1680 938.2 Q1800 937.9 1920 938 L1920 1080 Z" fill="#1e1414" opacity="0.4"/>
+<ellipse cx="960" cy="540" rx="760" ry="380" fill="url(#steampunk04-spot)"/>
+</g>
+</svg>

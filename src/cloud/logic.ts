@@ -1,5 +1,6 @@
 import type { FieldValue } from 'firebase/firestore';
 import { campaignSummary } from '../campaign/rules';
+import { CAMPAIGN_LEVELS } from '../config/levels';
 import { SAVE_VERSION, type SaveData } from '../core/settings';
 import { vietnamDay } from '../modes/records';
 import { equippedSkin } from '../profile/catalog';
@@ -116,8 +117,8 @@ export function summarizeSave(data: SaveData): {
   skin: string;
 } {
   const summary = campaignSummary(data);
-  const cleared = clampInt(summary.cleared, 0, 56);
-  const stars = cleared === 0 ? 0 : clampInt(summary.stars, cleared, Math.min(168, cleared * 3));
+  const cleared = clampInt(summary.cleared, 0, CAMPAIGN_LEVELS.length);
+  const stars = cleared === 0 ? 0 : clampInt(summary.stars, cleared, Math.min(CAMPAIGN_LEVELS.length * 3, cleared * 3));
   const bestMoney = cleared === 0 ? 0 : clampInt(summary.bestMoney, 0, Math.min(MAX_CAMPAIGN_MONEY, cleared * MAX_PER_LEVEL_MONEY));
   return {
     cleared,

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="crystal02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="crystal02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2d1d63"/><stop offset="1" stop-color="#523691"/></linearGradient>
+<linearGradient id="crystal02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1446"/><stop offset="1" stop-color="#3a246e"/></linearGradient>
+</defs>
+<g clip-path="url(#crystal02-crop)">
+<path d="M0 280 L0 210 Q87.2 77.5 174.5 98.2 Q261.8 158.2 349.1 178.9 Q436.3 77.9 523.6 98.6 Q610.9 104.1 698.2 124.8 Q785.4 98.5 872.7 119.2 Q960 78.7 1047.3 99.4 Q1134.5 144 1221.8 164.7 Q1309.1 76.1 1396.4 96.8 Q1483.6 172.9 1570.9 193.6 Q1658.2 117.4 1745.5 138.1 Q1832.7 108.9 1920 129.6 L1920 280 Z" fill="url(#crystal02-h)"/>
+<path d="M0 280 L0 232 Q73.9 168 147.7 178.4 Q221.6 197.6 295.4 208 Q369.3 168.1 443.1 178.5 Q517 178.7 590.8 189.1 Q664.7 174.7 738.5 185.1 Q812.4 179.7 886.2 190.1 Q960 205.6 1033.8 216 Q1107.7 164.3 1181.5 174.7 Q1255.4 183.4 1329.2 193.8 Q1403.1 191.3 1476.9 201.7 Q1550.8 168.9 1624.6 179.3 Q1698.5 194.7 1772.3 205.1 Q1846.2 163.9 1920 174.3 L1920 280 Z" fill="url(#crystal02-m)"/>
+</g>
+</svg>

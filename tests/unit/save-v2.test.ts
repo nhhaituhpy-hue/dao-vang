@@ -715,14 +715,14 @@ describe('campaign progress across reloads', () => {
     }
     const saved = new SaveStore(storage).data;
     const summary = campaignSummary(saved);
-    expect(summary).toMatchObject({ complete: true, total: 56, cleared: 56, maxStars: 168 });
+    expect(summary).toMatchObject({ complete: true, total: 140, cleared: 140, maxStars: 420 });
     expect(summary.bestMoney).toBe(wallet - ECONOMY.startingPurse + revivals * shopItem('revival').price);
     expect(Object.values(saved.levels).reduce((sum, record) => sum + record.plays, 0)).toBe(attempts);
     expect(saved.campaign).toMatchObject({ lives, wallet, inventory: {}, runs: {} });
     expect(revivals).toBeGreaterThanOrEqual(0);
   });
 
-  it('retains 168 earned stars and pays nothing for replaying the same 56 scores after journal rollover', async () => {
+  it('retains 420 earned stars and pays nothing for replaying the same 140 scores after journal rollover', async () => {
     const storage = new MemoryStorage();
     vi.stubGlobal('sessionStorage', new MemoryStorage());
     let bestMoney = 0;
@@ -744,7 +744,7 @@ describe('campaign progress across reloads', () => {
         });
       }
       const saved = new SaveStore(storage).data;
-      expect(campaignSummary(saved)).toMatchObject({ complete: true, stars: 168, bestMoney });
+      expect(campaignSummary(saved)).toMatchObject({ complete: true, stars: 420, bestMoney });
       expect(saved.campaign.journal).toHaveLength(ECONOMY.journal);
       expect(saved.campaign.runs).toEqual({});
     }

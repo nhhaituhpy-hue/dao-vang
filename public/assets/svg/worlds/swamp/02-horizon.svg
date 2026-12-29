@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="swamp02-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+<linearGradient id="swamp02-h" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c3e3a"/><stop offset="1" stop-color="#295748"/></linearGradient>
+<linearGradient id="swamp02-m" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#132d2b"/><stop offset="1" stop-color="#1e4238"/></linearGradient>
+</defs>
+<g clip-path="url(#swamp02-crop)">
+<path d="M0 280 L0 210 Q87.2 109.8 174.5 125.1 Q261.8 187.8 349.1 203.1 Q436.3 117.7 523.6 133 Q610.9 168.2 698.2 183.5 Q785.4 121.1 872.7 136.4 Q960 113.1 1047.3 128.4 Q1134.5 188.3 1221.8 203.6 Q1309.1 112 1396.4 127.3 Q1483.6 149.5 1570.9 164.8 Q1658.2 114.8 1745.5 130.1 Q1832.7 120.7 1920 136 L1920 280 Z" fill="url(#swamp02-h)"/>
+<path d="M0 280 L0 232 Q73.9 164.3 147.7 174.7 Q221.6 220.6 295.4 231 Q369.3 164 443.1 174.4 Q517 175.9 590.8 186.3 Q664.7 183.1 738.5 193.5 Q812.4 173.1 886.2 183.5 Q960 198.7 1033.8 209.1 Q1107.7 168.1 1181.5 178.5 Q1255.4 178.1 1329.2 188.5 Q1403.1 178.5 1476.9 188.9 Q1550.8 169.3 1624.6 179.7 Q1698.5 221.2 1772.3 231.6 Q1846.2 164 1920 174.4 L1920 280 Z" fill="url(#swamp02-m)"/>
+</g>
+</svg>

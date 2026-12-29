@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" data-anchor="0,0" width="1920" height="1080" viewBox="0 0 1920 1080" stroke-linejoin="round" stroke-linecap="round">
+<defs>
+<clipPath id="magma03-crop"><rect x="0" y="0" width="1920" height="270"/></clipPath>
+</defs>
+<g clip-path="url(#magma03-crop)">
+<polygon points="166,270 212,102 230,118 274,270" fill="#210912"/>
+<path d="M218 124 L210 177.6 L228 228 L220 270" fill="none" stroke="#ff962e" stroke-width="4" opacity="0.88"/>
+<polygon points="360,270 392,152 410,168 440,270" fill="#210912"/>
+<path d="M398 174 L390 205.1 L408 240.5 L400 270" fill="none" stroke="#ff962e" stroke-width="4" opacity="0.88"/>
+<polygon points="1418,270 1472,88 1490,104 1542,270" fill="#210912"/>
+<path d="M1478 110 L1470 169.89999999999998 L1488 224.5 L1480 270" fill="none" stroke="#ff962e" stroke-width="4" opacity="0.88"/>
+<polygon points="1644,270 1682,138 1700,154 1736,270" fill="#210912"/>
+<path d="M1688 160 L1680 197.39999999999998 L1698 237 L1690 270" fill="none" stroke="#ff962e" stroke-width="4" opacity="0.88"/>
+</g>
+</svg>
