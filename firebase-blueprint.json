@@ -1,0 +1,232 @@
+{
+  "entities": {
+    "UserSave": {
+      "title": "User Save Profile",
+      "description": "Private owner-only account profile and portable JSON cloud save for a signed-in player.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Player display name shown in account UI.",
+          "maxLength": 80
+        },
+        "saveJson": {
+          "type": "string",
+          "description": "Serialized portable SaveData JSON validated by transfer.ts.",
+          "maxLength": 262144
+        },
+        "saveVersion": {
+          "type": "number",
+          "description": "Schema version of SaveData (currently 2)."
+        },
+        "cloudRevision": {
+          "type": "number",
+          "description": "Monotonic cloud save revision counter."
+        },
+        "cleared": {
+          "type": "number",
+          "description": "Campaign levels cleared (0..56)."
+        },
+        "stars": {
+          "type": "number",
+          "description": "Total campaign stars earned (0..168)."
+        },
+        "wallet": {
+          "type": "number",
+          "description": "Current campaign wallet."
+        },
+        "bestMoney": {
+          "type": "number",
+          "description": "Sum of best money across campaign levels."
+        },
+        "skin": {
+          "type": "string",
+          "description": "Equipped miner skin ID.",
+          "maxLength": 24,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Client sync timestamp in milliseconds since Unix epoch."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "saveJson",
+        "saveVersion",
+        "cloudRevision",
+        "cleared",
+        "stars",
+        "wallet",
+        "bestMoney",
+        "skin",
+        "updatedAt"
+      ]
+    },
+    "CampaignLeaderboardEntry": {
+      "title": "Campaign Leaderboard Entry",
+      "description": "PII-free global campaign ranking entry keyed by player UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name.",
+          "maxLength": 60
+        },
+        "skin": {
+          "type": "string",
+          "description": "Equipped miner skin ID.",
+          "maxLength": 24,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "stars": {
+          "type": "number",
+          "description": "Total campaign stars (0..168)."
+        },
+        "cleared": {
+          "type": "number",
+          "description": "Campaign levels cleared (0..56)."
+        },
+        "bestMoney": {
+          "type": "number",
+          "description": "Sum of best campaign level earnings."
+        },
+        "rankScore": {
+          "type": "number",
+          "description": "Composite ranking score: stars * 100000000 + bestMoney."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds since Unix epoch."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "skin",
+        "stars",
+        "cleared",
+        "bestMoney",
+        "rankScore",
+        "updatedAt"
+      ]
+    },
+    "TimeAttackLeaderboardEntry": {
+      "title": "Time Attack Leaderboard Entry",
+      "description": "PII-free global Time Attack high score entry keyed by player UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name.",
+          "maxLength": 60
+        },
+        "skin": {
+          "type": "string",
+          "description": "Equipped miner skin ID.",
+          "maxLength": 24,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "score": {
+          "type": "number",
+          "description": "Best Time Attack score."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds since Unix epoch."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "skin",
+        "score",
+        "updatedAt"
+      ]
+    },
+    "DailyLeaderboardEntry": {
+      "title": "Daily Challenge Leaderboard Entry",
+      "description": "PII-free global Daily Challenge score entry per Vietnam day and player UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Owner Firebase Auth UID.",
+          "maxLength": 128
+        },
+        "day": {
+          "type": "string",
+          "description": "Vietnam date string YYYY-MM-DD.",
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public display name.",
+          "maxLength": 60
+        },
+        "skin": {
+          "type": "string",
+          "description": "Equipped miner skin ID.",
+          "maxLength": 24,
+          "pattern": "^[a-z0-9-]+$"
+        },
+        "score": {
+          "type": "number",
+          "description": "Best score achieved on this day."
+        },
+        "streak": {
+          "type": "number",
+          "description": "Player daily streak count."
+        },
+        "updatedAt": {
+          "type": "number",
+          "description": "Timestamp in milliseconds since Unix epoch."
+        }
+      },
+      "required": [
+        "uid",
+        "day",
+        "displayName",
+        "skin",
+        "score",
+        "streak",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserSave",
+      "description": "Private owner-only user cloud save document."
+    },
+    "/leaderboard_campaign/{userId}": {
+      "schema": "CampaignLeaderboardEntry",
+      "description": "Global Campaign leaderboard ordered by rankScore descending."
+    },
+    "/leaderboard_time_attack/{userId}": {
+      "schema": "TimeAttackLeaderboardEntry",
+      "description": "Global Time Attack leaderboard ordered by score descending."
+    },
+    "/leaderboard_daily/{day}/entries/{userId}": {
+      "schema": "DailyLeaderboardEntry",
+      "description": "Global Daily Challenge leaderboard per Vietnam day ordered by score descending."
+    }
+  }
+}

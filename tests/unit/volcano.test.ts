@@ -89,15 +89,21 @@ describe('rising lava', () => {
     expect(sim.money).toBe(1700);
   });
 
-  it.each([143, 130.5])('6-5: submerged crates leave the shield for the remaining chain at %d degrees', (angle) => {
-    const level = worldLevels('volcano')[4];
+  it('submerged crates leave the shield for the remaining chain', () => {
     for (const shield of [0, 1]) {
-      const { items } = generateLevel(level);
-      const sim = new LevelSim(level, items, { gear: { shield } });
+      const items = [
+        placed('tnt', 500, 960, 1),
+        placed('tnt', 640, 960, 2),
+        placed('tnt', 960, 620, 3),
+        placed('tnt', 1100, 620, 4),
+        placed('ruby', 1180, 620, 5),
+        placed('diamond-black', 960, 740, 6),
+      ];
+      const sim = volcano(items, { gear: { shield } });
       advance(sim, 11);
       expect(items.filter((item) => item.kind === 'tnt' && sim.gone.has(item.uid))).toHaveLength(2);
       expect(sim.shield).toBe(shield);
-      sim.angleDeg = angle;
+      sim.angleDeg = 90;
       sim.press();
       const events = run(sim, () => sim.state === 'swing');
       const blasts = events.filter((event) => event.type === 'explode');
@@ -113,12 +119,12 @@ describe('rising lava', () => {
   it('keeps both jaws through closure and overtime while a nearby item sinks', () => {
     const sim = volcano([placed('ruby', 960, 764, 1), placed('hot-gold', 960, 870, 2), placed('obsidian', 1200, 876, 3)], { gear: { doubleHook: true } });
     // Start just late enough for the lava to cross the second centre during closure.
-    advance(sim, 8.1);
+    advance(sim, 7.9);
     sim.angleDeg = 90;
     sim.press();
     run(sim, () => sim.state === 'grab');
     expect(sim.heldItems()).toHaveLength(2);
-    advance(sim, 0.08);
+    advance(sim, 0.16);
     expect(sim.lavaY!).toBeLessThan(870);
     expect(sim.gone).toEqual(new Set([3]));
     sim.timeLeft = STEP / 2;
@@ -143,7 +149,7 @@ describe('published Volcano layouts', () => {
     const { items } = generateLevel(level, level.seed, 1);
     const sim = new LevelSim(level, items, { gear: { shield: 1 } });
     sim.clockRunning = false;
-    advance(sim, 2.2);
+    advance(sim, TUNING.introTicks * STEP);
     sim.clockRunning = true;
     const lost = new Set<number>();
     for (let tick = 0; tick < (level.time + 1) / STEP && !sim.result; tick++) {

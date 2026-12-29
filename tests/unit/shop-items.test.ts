@@ -149,12 +149,13 @@ describe('mining bomb', () => {
     expect(sim.useBomb()).toEqual([]);
     for (let i = 0; i < 20; i++) sim.step(STEP);
     expect(sim.gone.size).toBe(0);
-    // The nugget is banked before the fuse ends; the blast then breaks the streak it built.
+    // The bomb detonates while the heavy nugget is still climbing, sparing the gold on the hook.
     const events = run(sim, exploded);
     expect(events.find((e) => e.type === 'explode')).toMatchObject({ cause: 'bomb' });
-    expect(events.some((e) => e.type === 'collect' && e.item.uid === 1)).toBe(true);
-    expect(uids(sim)).toEqual([1, 2, 3]);
     expect(sim.combo).toBe(0);
+    const bank = run(sim, collected);
+    expect(bank.some((e) => e.type === 'collect' && e.item.uid === 1)).toBe(true);
+    expect(uids(sim)).toEqual([1, 2, 3]);
     expect(sim.money).toBe(500);
     expect(sim.useBomb()).toEqual([]);
   });
@@ -442,8 +443,8 @@ describe('slowdown', () => {
 
   it('stretches the swing but never the level clock', () => {
     const normal = toTheEdge(false);
-    expect(normal).toBeGreaterThan(0.4);
-    expect(normal).toBeLessThan(0.6);
+    expect(normal).toBeGreaterThan(0.6);
+    expect(normal).toBeLessThan(0.85);
     expect(toTheEdge(true) / normal).toBeCloseTo(TUNING.slowdown.swingScale, 1);
     const sim = new LevelSim(preset({ time: 60 }), [], { gear: { slowdown: 1 } });
     sim.useSlowdown();
@@ -463,8 +464,8 @@ describe('slowdown', () => {
     // Back to full speed: a quarter period to the edge again.
     sim.phase = 0;
     const again = secondsUntil(sim, () => sim.angleDeg > 154, 4000);
-    expect(again).toBeGreaterThan(0.4);
-    expect(again).toBeLessThan(0.6);
+    expect(again).toBeGreaterThan(0.6);
+    expect(again).toBeLessThan(0.85);
     expect(sim.snapshot().slowdown).toBe(1);
   });
 });

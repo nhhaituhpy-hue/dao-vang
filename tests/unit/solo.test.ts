@@ -63,17 +63,17 @@ function sprites(run: SoloRun): Map<string, string> {
 }
 
 describe('solo lifecycle', () => {
-  it.each<SoloConfig>([daily, attack, zen, { mode: 'puzzle', index: 0 }])('$mode swings for exactly 132 ticks before accepting input', (config) => {
+  it.each<SoloConfig>([daily, attack, zen, { mode: 'puzzle', index: 0 }])('$mode swings for exactly TUNING.introTicks ticks before accepting input', (config) => {
     const run = new SoloRun(config);
     expect(run.stage).toBe(1);
     expect(run.sim.preset).toBe(run.level);
-    for (let i = 0; i < 132; i++) {
+    for (let i = 0; i < TUNING.introTicks; i++) {
       expect(run.intro).toBe(true);
       expect(run.press()).toBeNull();
       expect(run.dynamite()).toEqual([]);
       run.step(DT);
     }
-    expect(run.sim.phase).toBeCloseTo(1);
+    expect(run.sim.phase).toBeCloseTo(0.5);
     expect(run.sim.timeLeft).toBe(run.level.time);
     expect(run.intro).toBe(false);
     const timed = config.mode === 'daily' || config.mode === 'time-attack';
@@ -307,6 +307,15 @@ describe('Time Attack', () => {
 
   it('a lotus already on the hook at zero adds playable seconds and exits overtime', () => {
     const run = play(attack);
+    const lotus = run.sim.items.find((i) => i.kind === 'lotus')!;
+    const angle = Math.atan2(lotus.y - PIVOT.y, lotus.x - PIVOT.x) * 180 / Math.PI;
+    // Remove anything sitting directly in front of the lotus so the overtime test grabs it cleanly.
+    for (let guard = 0; guard < 5; guard++) {
+      const live = run.sim.items.filter((i) => !run.sim.gone.has(i.uid));
+      const hit = firstHit(live, angle);
+      if (!hit || hit === lotus) break;
+      run.sim.gone.add(hit.uid);
+    }
     launchAt(run, (i) => i.kind === 'lotus');
     until(run, () => !!run.sim.grabbed);
     run.sim.timeLeft = DT / 2;

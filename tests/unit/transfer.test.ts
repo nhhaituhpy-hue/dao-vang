@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { beginRun, buyItem, EMPTY_CARRIED, settleRun } from '../../src/campaign/rules';
+import { ECONOMY, shopItem } from '../../src/config/shop';
 import { SAVE_BACKUP_KEY, SAVE_IMPORTED_KEY, SAVE_IMPORT_BACKUP_KEY, SAVE_KEY, SaveStore, sanitizeSave, type SaveData } from '../../src/core/settings';
 import { beginDaily, dailyInfo, finishDaily, recordTimeAttack } from '../../src/modes/records';
 import { exportSave, importSave, previewSave } from '../../src/profile/transfer';
@@ -137,7 +138,7 @@ describe('portable saves', () => {
     const reload = new SaveStore(local);
     expect(reload.data).toEqual(preview.data);
     expect(reload.data).toMatchObject({ stats: source.data.stats, tutorialDone: false, settings: source.settings,
-      campaign: { wallet: 100, inventory: { dynamite: 1 } }, arcade: { timeAttack: [], profile: source.data.arcade.profile } });
+      campaign: { wallet: ECONOMY.startingPurse, inventory: { dynamite: 1 } }, arcade: { timeAttack: [], profile: source.data.arcade.profile } });
     expect(reload.data.levels).toEqual({ 'meadow-1': record });
     expect(await previewSave(local.getItem(SAVE_IMPORT_BACKUP_KEY)!, reload)).not.toBeNull();
     reload.save();
@@ -178,7 +179,7 @@ describe('portable saves', () => {
     const preview = (await previewSave(JSON.stringify(raw), store))!;
     const data = preview.data;
     expect(data.version).toBe(2);
-    expect(data.campaign.wallet).toBe(100);
+    expect(data.campaign.wallet).toBe(ECONOMY.startingPurse);
     const run = beginRun(data, 'meadow-1');
     if (!run.ok) throw new Error('start failed');
     expect(settleRun(data, run.ticket, { result: 'win', stars: 2, money: 1200, left: EMPTY_CARRIED })).toMatchObject({ reward: 0 });
@@ -311,7 +312,7 @@ describe('a PR4 tab still running during and after replacement', () => {
     expect(reload.data.levels).toEqual({});
     expect(reload.data.arcade.profile).toEqual(file.arcade.profile);
     expect(reload.data.arcade.tickets).toEqual([null]);
-    expect(reload.campaign.wallet).toBe(740);
+    expect(reload.campaign.wallet).toBe(800 - shopItem('dynamite').price);
     expect(reload.campaign.inventory).toEqual({ dynamite: 1 });
     const run = await reload.transact((d) => beginRun(d, 'meadow-1'));
     if (!run?.ok) throw new Error('started run required');
@@ -338,7 +339,7 @@ describe('a PR4 tab still running during and after replacement', () => {
     const reload = new SaveStore(local);
     expect(await exportSave(reload)).toBeNull();
     expect(await previewSave(FILE, reload)).toBeNull();
-    expect(reload.campaign).toMatchObject({ wallet: 100, runs: {} });
+    expect(reload.campaign).toMatchObject({ wallet: ECONOMY.startingPurse, runs: {} });
   });
 
   it('repairs a corrupt private copy only from an intact current primary; fails closed with only legacy copies', async () => {

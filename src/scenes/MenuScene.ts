@@ -16,6 +16,8 @@ import { FX_TEXTURES, Effects } from '../presentation/Effects';
 import { ItemLayer } from '../presentation/ItemLayer';
 import { WALLET_TARGETS, WalletBadge } from '../ui/WalletBadge';
 import { SettingsOverlay, SETTINGS_TARGETS } from './SettingsOverlay';
+import { AccountOverlay, ACCOUNT_TARGETS } from './AccountOverlay';
+import { GlobalLeaderboardOverlay, LEADERBOARD_TARGETS } from './GlobalLeaderboardOverlay';
 import { ROTATE_TARGETS } from './RotateHint';
 import { Button } from '../ui/Button';
 import { sized, sprite } from '../ui/sprites';
@@ -35,21 +37,25 @@ export const MENU_TARGETS: (string | readonly [string, number])[] = [
   sized('ui/icon-map', 60),
   sized('ui/ribbon', 760),
   ...MENU_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)),
-  sized('ui/speech', 360),
+  sized('ui/speech', 330),
   ...FX_TEXTURES,
   sized('ui/wordmark-vi', 760),
   sized('ui/button-honey', 600),
+  sized('ui/button-honey', 284),
+  sized('ui/button-mint', 284),
   sized('ui/icon-play', 64),
   sized('ui/round-violet', ROUND),
   sized('ui/round-mint', ROUND),
   sized('ui/round-slate', ROUND),
   sized('ui/round-honey', ROUND),
-  sized('ui/icon-profile', ICON), sized('ui/icon-settings', ICON),
+  sized('ui/icon-profile', ICON), sized('ui/icon-settings', ICON), sized('ui/trophy', ICON),
   sized('ui/icon-sound', ICON),
   sized('ui/icon-mute', ICON),
   sized('ui/icon-music', ICON),
   sized('ui/icon-full', ICON),
   ...SETTINGS_TARGETS,
+  ...ACCOUNT_TARGETS,
+  ...LEADERBOARD_TARGETS,
   ...ROTATE_TARGETS,
 ];
 
@@ -71,6 +77,7 @@ export class MenuScene extends Scene {
   private record!: Text;
   private caption: Text | null = null;
   private wallet!: WalletBadge;
+  private accountButton!: Button;
   private soundButton!: Button;
   private musicButton!: Button;
   private idleIn = 3;
@@ -146,9 +153,28 @@ export class MenuScene extends Scene {
     this.refreshRecord();
 
     const y = 92;
+    this.accountButton = new Button(game, {
+      skin: 'honey',
+      width: 284,
+      textSize: 30,
+      icon: 'ui/icon-profile',
+      iconSize: 40,
+      label: this.accountCaption(),
+      onPress: () => game.setOverlay(new AccountOverlay(game, () => game.setOverlay(null))),
+    });
+    this.accountButton.position.set(616, 94);
+    const leaderboardButton = new Button(game, {
+      skin: 'mint',
+      round: true,
+      width: ROUND,
+      icon: 'ui/trophy',
+      iconSize: ICON,
+      onPress: () => game.setOverlay(new GlobalLeaderboardOverlay(game, () => game.setOverlay(null))),
+    });
+    leaderboardButton.position.set(1200, y);
     const profile = new Button(game, { skin: 'honey', round: true, width: ROUND, icon: 'ui/icon-profile', iconSize: ICON, onPress: () => void game.scenes.profile() });
     profile.position.set(1328, y);
-    this.addChild(profile);
+    this.addChild(this.accountButton, leaderboardButton, profile);
     const settingsButton = new Button(game, { skin: 'violet', round: true, width: ROUND, icon: 'ui/icon-settings', iconSize: ICON, onPress: () => game.setOverlay(new SettingsOverlay(game, () => game.setOverlay(null))) });
     settingsButton.position.set(1456, y);
     this.musicButton = new Button(game, { skin: 'slate', round: true, width: ROUND, icon: 'ui/icon-music', iconSize: ICON, onPress: () => this.toggleMusic() });
@@ -171,10 +197,27 @@ export class MenuScene extends Scene {
         this.buildLogo();
         this.buildCaption();
         this.refreshRecord();
+        this.accountButton.setCaption(this.accountCaption());
+      }),
+      game.cloud.changed.on('change', () => {
+        this.accountButton.setCaption(this.accountCaption());
       }),
     );
     this.syncSoundButtons();
     game.audio.playMusic('music/menu');
+  }
+
+  private accountCaption(): string {
+    const vi = getLang() === 'vi';
+    const cloud = this.game.cloud.state;
+    if (cloud.status === 'signing-in') return vi ? 'Đang vào…' : 'Signing in…';
+    if (!cloud.user) return vi ? 'Đăng nhập' : 'Sign in';
+    const shortName = cloud.user.displayName.length > 10
+      ? `${cloud.user.displayName.slice(0, 9)}…`
+      : cloud.user.displayName;
+    if (cloud.conflict) return `${shortName} !`;
+    if (cloud.syncStatus === 'syncing') return `${shortName} …`;
+    return `${shortName} ✓`;
   }
 
   override fixedUpdate(dt: number): void {

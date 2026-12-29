@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "global-sentinel-v3x0l",
+    "production": "global-sentinel-v3x0l"
+  }
+}

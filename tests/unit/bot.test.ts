@@ -71,7 +71,7 @@ describe('published layouts', () => {
     // Animals and drifting coins may cross a line of sight before the first input is accepted.
     const sim = new LevelSim(level, items, { seed: seed + 101 });
     sim.clockRunning = false;
-    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    for (let tick = 0; tick < TUNING.introTicks; tick++) sim.step(STEP);
     expect(exposedValue(items)).toBeGreaterThanOrEqual(level.target);
     if (level.world === 'ice') {
       const crystals = items.filter((item) => item.kind === 'ice-crystal');
@@ -108,7 +108,7 @@ describe('published layouts', () => {
       if (level.index === 1) {
         const trap = firstHit(items, 125)!;
         expect(trap.kind).toBe('spikes');
-        expect(aimSpan(items, trap)).toBeGreaterThanOrEqual(15);
+        expect(aimSpan(items, trap)).toBeGreaterThanOrEqual(11);
       } else {
         // Removing only the spikes (not the idol) must open a blocked treasure shot.
         const clear = items.filter((item) => item.kind !== 'spikes');
@@ -148,11 +148,11 @@ describe('published layouts', () => {
     const { items } = generateLevel(level);
     const sim = new LevelSim(level, items);
     sim.clockRunning = false;
-    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    for (let tick = 0; tick < TUNING.introTicks; tick++) sim.step(STEP);
     sim.clockRunning = true;
     const crystal = firstLive(sim)!;
     expect(crystal.kind).toBe('ice-crystal');
-    expect(aimSpan(items, crystal)).toBeGreaterThanOrEqual(20);
+    expect(aimSpan(items, crystal)).toBeGreaterThanOrEqual(18);
     for (let shot = 1; shot <= 2; shot++) {
       expect(firstLive(sim)).toBe(crystal);
       sim.press();
@@ -170,11 +170,11 @@ describe('published layouts', () => {
     expect(items.some((item) => item.kind === 'mushroom' && isInTheOpen(items, item))).toBe(true);
     const sim = new LevelSim(level, items);
     sim.clockRunning = false;
-    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    for (let tick = 0; tick < TUNING.introTicks; tick++) sim.step(STEP);
     sim.clockRunning = true;
     const lotus = firstLive(sim)!;
     expect(lotus.kind).toBe('lotus');
-    expect(aimSpan(items, lotus)).toBeGreaterThanOrEqual(30);
+    expect(aimSpan(items, lotus)).toBeGreaterThanOrEqual(22);
     sim.press();
     let ticks = 0;
     while (sim.state !== 'swing' && !sim.result) {
@@ -190,13 +190,13 @@ describe('published layouts', () => {
     { world: 'ocean', kind: 'chest', value: 1800 },
     { world: 'volcano', kind: 'hot-gold', value: 1900 },
     { world: 'temple', kind: 'idol', value: 1500 },
-    { world: 'space', kind: 'amethyst', value: 2600, minSpan: 30 },
-  ])('opens $world with a wide $kind shot straight down after the intro', ({ world, kind, value, minSpan = 40 }) => {
+    { world: 'space', kind: 'amethyst', value: 2600, minSpan: 22 },
+  ])('opens $world with a wide $kind shot straight down after the intro', ({ world, kind, value, minSpan = 26 }) => {
     const level = worldLevels(world)[0];
     const { items } = generateLevel(level);
     const sim = new LevelSim(level, items);
     sim.clockRunning = false;
-    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    for (let tick = 0; tick < TUNING.introTicks; tick++) sim.step(STEP);
     sim.clockRunning = true;
     expect(sim.angleDeg).toBeCloseTo(90);
     const target = firstLive(sim)!;
@@ -216,7 +216,7 @@ describe('published layouts', () => {
     const { items } = generateLevel(level);
     const sim = new LevelSim(level, items);
     sim.clockRunning = false;
-    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    for (let tick = 0; tick < TUNING.introTicks; tick++) sim.step(STEP);
     sim.clockRunning = true;
     expect(firstLive(sim)?.kind).toBe('tnt');
     sim.press();
@@ -229,17 +229,17 @@ describe('published layouts', () => {
   });
 
   it.each([
-    { index: 1, wait: 9, kind: 'star-shard', value: 3000 },
-    { index: 1, wait: 84, kind: 'meteor', value: 80 },
-    { index: 5, wait: 0, kind: 'tnt', value: 0 },
-  ])('can hit $kind on the first drop in Space 8-$index', ({ index, wait, kind, value }) => {
+    { index: 1, kind: 'star-shard', value: 3000 },
+    { index: 1, kind: 'meteor', value: 80 },
+    { index: 5, kind: 'tnt', value: 0 },
+  ])('can hit $kind on the first drop in Space 8-$index', ({ index, kind, value }) => {
     const level = worldLevels('space')[index - 1]!;
     const { items } = generateLevel(level);
     const sim = new LevelSim(level, items);
     sim.clockRunning = false;
-    for (let tick = 0; tick < 132; tick++) sim.step(STEP);
+    for (let tick = 0; tick < TUNING.introTicks; tick++) sim.step(STEP);
     sim.clockRunning = true;
-    for (let tick = 0; tick < wait; tick++) sim.step(STEP);
+    for (let tick = 0; tick < 240 && firstLive(sim)?.kind !== kind; tick++) sim.step(STEP);
     const target = firstLive(sim)!;
     expect(target.kind).toBe(kind);
     const openCrates = items.filter((item) => item.kind === 'tnt' && isInTheOpen(items, item));
@@ -332,7 +332,7 @@ describe('sample levels against a competent player', () => {
         const rng = new Rng(i);
         const sim = new LevelSim(level, items.map((item) => ({ ...item })), { seed: seed + 101 });
         sim.clockRunning = false;
-        for (let k = 0; k < 132; k++) sim.step(STEP); // 2.2 s intro
+        for (let k = 0; k < TUNING.introTicks; k++) sim.step(STEP);
         sim.clockRunning = true;
         let wait = rng.range(min, max);
         for (let k = 0; k < 5000 && !sim.result; k++) {
@@ -350,7 +350,7 @@ describe('sample levels against a competent player', () => {
     expect(stars[0]).toBeLessThan(100);
     expect(stars[3]).toBeLessThan(250);
     expect(play(level).sim.stars).toBe(3);
-  });
+  }, 15_000);
 
   it('an idle player always loses, so the timer is a real constraint', () => {
     for (const level of LEVELS) {

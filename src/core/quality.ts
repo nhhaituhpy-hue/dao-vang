@@ -20,13 +20,15 @@ export const TIER_EFFECTS: Record<Tier, TierEffects> = {
   low: { particles: 0.25, parallax: false, glow: false, shake: 0.5 },
 };
 
-/** "Auto" picks a tier from the device: phones get Medium, low-memory devices get Low. */
+/** "Auto" defaults to High on modern devices (including iPad/iOS where deviceMemory is absent),
+ * stepping down only when the browser explicitly reports low RAM. */
 export function detectAutoTier(): Tier {
   const nav = navigator as Navigator & { deviceMemory?: number };
+  const memory = nav.deviceMemory;
+  if (typeof memory === 'number' && memory <= 2) return 'low';
   const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   const mobile = coarse || /Android|iPhone|iPad|iPod|Mobile/i.test(nav.userAgent);
-  if ((nav.deviceMemory ?? 8) <= 2) return 'low';
-  if (mobile) return (nav.deviceMemory ?? 4) <= 4 ? 'low' : 'medium';
+  if (mobile && typeof memory === 'number' && memory <= 4) return 'medium';
   return 'high';
 }
 

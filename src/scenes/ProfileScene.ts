@@ -11,6 +11,7 @@ import { ProgressBar } from '../ui/ProgressBar';
 import { icon, sized } from '../ui/sprites';
 import { COLORS, makeText } from '../ui/text';
 import { TRANSFER_TARGETS, openTransfer } from './ProfileTransferOverlay';
+import { AccountOverlay, ACCOUNT_TARGETS } from './AccountOverlay';
 import { BOOK_TARGETS, ModePage, RecordsOverlay } from './RecordsOverlay';
 import { ROTATE_TARGETS } from './RotateHint';
 
@@ -77,11 +78,12 @@ export class ProfileScene extends Scene {
     await Promise.all([
       ...this.layers.map((layer) => assets.getLayer(layer)),
       assets.load([
-        ...BOOK_TARGETS, ...ROTATE_TARGETS, ...TRANSFER_TARGETS,
+        ...BOOK_TARGETS, ...ROTATE_TARGETS, ...TRANSFER_TARGETS, ...ACCOUNT_TARGETS,
         ...collection(save.data).map((item) => sized(item.icon, ITEM_SIZE)),
         ...wardrobe(save.data).map((skin) => sized(skin.icon, MINER_SIZE)),
         sized('ui/pin', 74), sized('ui/round-mint', 62), sized('ui/ribbon', 760),
         sized('ui/button-honey', 440), sized('ui/button-violet', 444), sized('ui/button-mint', 444),
+        sized('ui/button-honey', 360), sized('ui/button-mint', 360), sized('ui/button-violet', 360),
         sized('ui/progress-track', BAR), sized('ui/progress-fill', 378 * (BAR / 400)),
         sized('ui/crest', 56), sized('ui/star', 56), sized('items/coin', 56),
       ]),
@@ -101,6 +103,7 @@ export class ProfileScene extends Scene {
       this.dirty = true;
     }));
     this.on('destroyed', langChanged.on('change', () => { this.dirty = true; }));
+    this.on('destroyed', game.cloud.changed.on('change', () => { this.dirty = true; }));
     game.audio.playMusic('music/menu');
   }
 
@@ -136,6 +139,12 @@ export class ProfileScene extends Scene {
     const stats = profileStats(data);
     const skins = wardrobe(data);
     const worn = skins.find((skin) => skin.equipped)!;
+    const cloud = this.game.cloud.state;
+    const accountBadge = cloud.user
+      ? `${cloud.user.displayName} ${cloud.conflict ? '!' : '✓'}`
+      : (vi ? 'Chơi dạng khách' : 'Guest mode');
+    this.sheet.text(accountBadge, 296, 96, 36, 460, OUTLINE);
+
     const open = (page: 'collection' | 'wardrobe') => {
       this.page = page;
       this.preview = page === 'wardrobe' ? skins.indexOf(worn) : 0;
@@ -186,9 +195,15 @@ export class ProfileScene extends Scene {
       [vi ? 'P1 thắng' : 'P1 wins', formatMoney(stats.versus[0])],
       [vi ? 'P2 thắng' : 'P2 wins', formatMoney(stats.versus[1])],
     ]);
-    this.button(700, 957, { width: 444, skin: 'mint', label: vi ? 'Xuất bản lưu' : 'Export save',
+    this.button(560, 957, {
+      width: 360,
+      skin: 'honey',
+      label: cloud.user ? (vi ? 'Tài khoản Cloud' : 'Cloud Account') : (vi ? 'Đăng nhập Google' : 'Google Sign-In'),
+      onPress: () => this.game.setOverlay(new AccountOverlay(this.game, () => this.game.setOverlay(null))),
+    });
+    this.button(960, 957, { width: 360, skin: 'mint', label: vi ? 'Xuất bản lưu' : 'Export save',
       onPress: () => openTransfer(this.game, 'export') });
-    this.button(1220, 957, { width: 444, skin: 'violet', label: vi ? 'Nhập bản lưu' : 'Import save',
+    this.button(1360, 957, { width: 360, skin: 'violet', label: vi ? 'Nhập bản lưu' : 'Import save',
       onPress: () => openTransfer(this.game, 'import') });
   }
 

@@ -26,10 +26,10 @@ export interface LevelSummary {
 export const OVERLAY_TARGETS: (string | readonly [string, number])[] = [
   sized('ui/panel', 1000),
   sized('ui/round-slate', 110),
-  sized('ui/star', 150),
-  sized('ui/star', 170),
-  sized('ui/star-empty', 150),
-  sized('ui/star-empty', 170),
+  sized('ui/star', 124),
+  sized('ui/star', 146),
+  sized('ui/star-empty', 124),
+  sized('ui/star-empty', 146),
   sized('ui/ribbon', 420),
   sized('ui/button-honey', 300),
   sized('ui/button-slate', 300),
@@ -87,84 +87,82 @@ export class ResultOverlay extends Overlay {
     panel.position.set(960, 540);
     // The panel goes in first so everything else is drawn above it.
     this.content.addChild(panel);
-    const title = makeLabel(game, win ? 'result.win' : 'result.lose', { size: 78, color: win ? COLORS.gold : COLORS.red, stroke: COLORS.ink, strokeWidth: 13 });
+    const title = makeLabel(game, win ? 'result.win' : 'result.lose', { size: 70, color: win ? COLORS.gold : COLORS.red, stroke: COLORS.ink, strokeWidth: 12 });
     title.anchor.set(0.5);
-    title.position.set(960, campaign ? 276 : 288);
+    title.position.set(960, campaign ? 270 : 284);
 
-    // Stars pop in one by one; the middle one is the biggest.
-    const starX = [800, 960, 1120];
+    // Stars pop in one by one in a light arch; the middle one is slightly larger.
+    const starPos: readonly [number, number][] = [
+      [826, campaign ? 386 : 412],
+      [960, campaign ? 374 : 400],
+      [1094, campaign ? 386 : 412],
+    ];
     for (let i = 0; i < 3; i++) {
       const filled = i < this.stars;
-      const size = i === 1 ? 170 : 150;
+      const size = i === 1 ? 146 : 124;
+      const [sx, sy] = starPos[i] as readonly [number, number];
       const star = icon(game, filled ? 'ui/star' : 'ui/star-empty', size);
-      star.position.set(starX[i] as number, campaign ? 404 : 432);
-      star.alpha = filled ? 1 : 0.7;
+      star.position.set(sx, sy);
+      star.alpha = filled ? 1 : 0.65;
       const rest = size / star.texture.width;
       star.scale.set(0);
       this.content.addChild(star);
-      this.tasks.after(0.35 + i * 0.28, () => {
+      this.tasks.after(0.32 + i * 0.25, () => {
         if (filled) game.audio.sfx(STAR_CUES[i] as 'result.star1');
-        this.tasks.tween(0.38, (p) => star.scale.set(rest * ease.outBack(p)));
+        this.tasks.tween(0.36, (p) => star.scale.set(rest * ease.outBack(p)));
       });
     }
 
-    const moneyText = makeText(game, `${t('result.money')}  ${formatMoney(money)}$`, { size: 48, color: COLORS.gold, stroke: COLORS.ink, strokeWidth: 9 });
+    const moneyText = makeText(game, `${formatMoney(money)}$`, { size: 58, color: COLORS.gold, stroke: COLORS.ink, strokeWidth: 10 });
     moneyText.anchor.set(0.5);
-    moneyText.position.set(960, campaign ? 522 : 556);
+    moneyText.position.set(960, campaign ? 496 : 532);
+
     const nextGoal = this.scene.level.starTargets?.[this.stars];
     const goal = `${t('result.target')} ${formatMoney(target)}$`;
     const nextStar = nextGoal ? `  ·  ${t('result.nextStar', { money: formatMoney(nextGoal) })}` : '';
-    const detail = makeText(game, win ? goal + nextStar : t('result.loseBody'), { size: 28, color: win ? COLORS.cream : COLORS.red, stroke: COLORS.ink, strokeWidth: 5 });
+    const detail = makeText(game, win ? goal + nextStar : t('result.loseBody'), { size: 26, color: win ? COLORS.cream : COLORS.red, stroke: COLORS.ink, strokeWidth: 5 });
     detail.anchor.set(0.5);
-    detail.position.set(960, campaign ? 564 : 602);
+    detail.position.set(960, campaign ? 548 : 584);
+    if (detail.width > 820) detail.scale.set(820 / detail.width);
 
     this.content.addChild(title, moneyText, detail);
 
     if (settled) {
-      // The purse: what this level paid, and the balance before and after.
+      // One concise purse line instead of stacked reward + wallet paragraphs.
       const reward = settled.reward;
-      let rewardKey: 'result.reward.first' | 'result.reward.improve' | 'result.reward.none' = 'result.reward.none';
-      if (win && reward > 0) rewardKey = settled.firstClear ? 'result.reward.first' : 'result.reward.improve';
-      const rewardText = win
-        ? t(rewardKey, { money: formatMoney(reward) })
-        : `${t('result.reward.loss')}  ·  ${t('result.livesLeft', { n: settled.livesAfter })}`;
-      const rewardLine = makeText(game, rewardText, { size: 32, color: reward > 0 ? COLORS.gold : COLORS.cream, stroke: COLORS.ink, strokeWidth: 6 });
-      rewardLine.anchor.set(0.5);
-      rewardLine.position.set(960, 606);
-      const wallet = makeText(game, t('result.wallet', { before: formatMoney(settled.walletBefore), after: formatMoney(settled.walletAfter) }), { size: 26, color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 5 });
-      wallet.anchor.set(0.5);
-      wallet.position.set(960, 642);
-      this.content.addChild(rewardLine, wallet);
-      if (reward > 0) {
-        this.tasks.after(0.6, () => {
-          const coins = icon(game, 'items/coin', 40);
-          coins.position.set(960 + rewardLine.width / 2 + 30, 606);
+      const purseText = win
+        ? reward > 0
+          ? `${t('shop.wallet')}: ${formatMoney(settled.walletAfter)}$  (+${formatMoney(reward)}$)`
+          : `${t('shop.wallet')}: ${formatMoney(settled.walletAfter)}$`
+        : `${t('result.livesLeft', { n: settled.livesAfter })}  ·  ${t('shop.wallet')}: ${formatMoney(settled.walletAfter)}$`;
+      const purseLine = makeText(game, purseText, { size: 32, color: win && reward > 0 ? COLORS.goldLight : COLORS.paper, stroke: COLORS.ink, strokeWidth: 6 });
+      purseLine.anchor.set(0.5);
+      purseLine.position.set(960, 616);
+      if (purseLine.width > 820) purseLine.scale.set(820 / purseLine.width);
+      this.content.addChild(purseLine);
+      if (win && reward > 0) {
+        this.tasks.after(0.55, () => {
+          const coins = icon(game, 'items/coin', 38);
+          coins.position.set(960 + purseLine.width / 2 + 28, 616);
           this.content.addChild(coins);
           this.tasks.tween(0.5, (p) => {
-            coins.y = 606 - 40 * Math.sin(p * Math.PI);
+            coins.y = 616 - 36 * Math.sin(p * Math.PI);
             coins.alpha = 1 - p * p;
           }, () => coins.destroy());
         });
       }
     }
 
-    const stats: [string, string][] = [
-      [t('result.grabs'), String(grabs)],
-      [t('result.accuracy'), `${grabs ? Math.min(100, Math.round((hits / grabs) * 100)) : 0}%`],
-      [t('result.combo'), `×${maxCombo}`],
-    ];
-    stats.forEach(([label, value], i) => {
-      const x = 740 + i * 220;
-      const caption = makeText(game, label, { size: 22, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 4 });
-      caption.anchor.set(0.5);
-      caption.position.set(x, campaign ? 690 : 644);
-      const number = makeText(game, value, { size: 34, color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 5 });
-      number.anchor.set(0.5);
-      number.position.set(x, campaign ? 726 : 680);
-      this.content.addChild(caption, number);
-    });
+    // Single airy summary strip with clear whitespace above the action buttons.
+    const accuracy = grabs ? Math.min(100, Math.round((hits / grabs) * 100)) : 0;
+    const statsText = `${t('result.grabs')}: ${grabs}   ·   ${t('result.accuracy')}: ${accuracy}%   ·   ${t('result.combo')}: ×${maxCombo}`;
+    const statsLine = makeText(game, statsText, { size: 24, color: COLORS.cream, stroke: COLORS.ink, strokeWidth: 4, alpha: 0.92 });
+    statsLine.anchor.set(0.5);
+    statsLine.position.set(960, campaign ? 684 : 648);
+    if (statsLine.width > 820) statsLine.scale.set(820 / statsLine.width);
+    this.content.addChild(statsLine);
 
-    const ribbon = (key: TextKey, vars: Record<string, string | number> | undefined, x: number, colour: string): void => {
+    const ribbon = (key: TextKey, vars: Record<string, string | number> | undefined, colour: string): void => {
       const badge = new Container();
       const plate = sprite(game, 'ui/ribbon', 420);
       plate.anchor.set(0.5);
@@ -172,15 +170,14 @@ export class ResultOverlay extends Overlay {
       label.anchor.set(0.5);
       label.position.set(0, -10);
       badge.addChild(plate, label);
-      badge.position.set(x, 177);
-      badge.rotation = x < 960 ? -0.05 : 0.05;
+      badge.position.set(960, 178);
       if (label.width > 332) label.scale.set(332 / label.width);
       badge.scale.set(0.52);
       this.content.addChild(badge);
-      this.tasks.after(1.3, () => this.tasks.tween(0.4, (p) => badge.scale.set(0.52 + 0.34 * ease.outBack(p))));
+      this.tasks.after(1.0, () => this.tasks.tween(0.38, (p) => badge.scale.set(0.52 + 0.32 * ease.outBack(p))));
     };
-    if (this.summary.newBest) ribbon('result.newBest', undefined, 658, COLORS.goldLight);
-    if (settled?.unlocked) ribbon('result.unlocked', { code: levelCode(findLevel(settled.unlocked) ?? level) }, 1262, COLORS.mint);
+    if (settled?.unlocked) ribbon('result.unlocked', { code: levelCode(findLevel(settled.unlocked) ?? level) }, COLORS.mint);
+    else if (this.summary.newBest) ribbon('result.newBest', undefined, COLORS.goldLight);
 
     if (!campaign) {
       if (this.report) game.toast(t('save.failed'));

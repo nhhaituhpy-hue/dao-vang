@@ -53,13 +53,13 @@ function aimAndDrop(sim: LevelSim, x: number, y: number): void {
 }
 
 describe('pendulum', () => {
-  it('stays inside the swing cone and crosses the centre every 2.2 s', () => {
+  it('stays inside the swing cone and crosses the centre on the configured period', () => {
     const sim = new LevelSim(preset({ time: 60 }), []);
     let min = Infinity;
     let max = -Infinity;
     let previous = sim.angleDeg;
     const crossings: number[] = [];
-    for (let i = 1; i <= 60 * 25; i++) {
+    for (let i = 1; i <= 60 * 36; i++) {
       sim.step(STEP);
       min = Math.min(min, sim.angleDeg);
       max = Math.max(max, sim.angleDeg);
@@ -127,10 +127,10 @@ describe('drop and pull', () => {
     };
     const light = ticksToBank('diamond');
     const heavy = ticksToBank('gold-giant');
-    expect(heavy).toBeGreaterThan(light * 1.4);
-    expect(pullSpeedFor(1, false)).toBeCloseTo(758.6, 1);
-    expect(pullSpeedFor(6, false)).toBeCloseTo(297.3, 1);
-    expect(pullSpeedFor(6, true)).toBeCloseTo(446, 0);
+    expect(heavy).toBeGreaterThan(light * 2.2);
+    expect(pullSpeedFor(1, false)).toBeCloseTo(631.6, 1);
+    expect(pullSpeedFor(6, false)).toBeCloseTo(140.3, 1);
+    expect(pullSpeedFor(6, true)).toBeCloseTo(217.5, 0);
     expect(pullSpeedFor(0, false)).toBe(TUNING.pullMax);
   });
 

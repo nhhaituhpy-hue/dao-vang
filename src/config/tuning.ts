@@ -10,31 +10,32 @@ export const SURFACE_Y = 270;
 export const TUNING = {
   /** Fixed simulation step in seconds; rendering interpolates between steps. */
   simStep: 1 / 60,
-  /** Opening swing: 2.2 s at 60 Hz, independent of how many steps a frame batches. */
-  introTicks: 132,
+  /** Opening swing: half-period (1.6 s at 60 Hz) so the claw finishes pointing straight down. */
+  introTicks: 96,
 
   swing: {
     minDeg: 25,
     maxDeg: 155,
-    period: 2.2,
-    minPeriod: 1.55,
+    period: 3.2,
+    minPeriod: 2.2,
   },
 
-  dropSpeed: 1100,
-  retractSpeed: 900,
-  pullBase: 1100,
-  pullWeightK: 0.45,
-  pullMin: 90,
-  pullMax: 900,
-  /** Strength drink: pull speed x1.5 for the level. */
-  strengthMultiplier: 1.5,
+  dropSpeed: 860,
+  retractSpeed: 760,
+  pullBase: 960,
+  pullWeightK: 0.52,
+  pullWeightExp: 1.35,
+  pullMin: 85,
+  pullMax: 760,
+  /** Strength drink: pull speed x1.55 for the level. */
+  strengthMultiplier: 1.55,
 
   /** Rope length while the claw hangs clear of the winch, and when an item is banked. */
-  idleLength: 96,
-  collectLength: 40,
+  idleLength: 76,
+  collectLength: 36,
   /** The jaw bites this far ahead of the rope tip; its mouth is this wide. */
-  jawOffset: 70,
-  jawRadius: 26,
+  jawOffset: 52,
+  jawRadius: 20,
 
   grabCloseSeconds: 0.08,
   rearmSeconds: 0.15,

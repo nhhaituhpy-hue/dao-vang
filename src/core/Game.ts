@@ -14,6 +14,7 @@ import { Overlay } from './Overlay';
 import { TIER_CAP, TIER_EFFECTS, resolveTier, type Tier, type TierEffects } from './quality';
 import { setLang, t, langChanged } from './i18n';
 import { Campaign } from '../campaign/Campaign';
+import { CloudService } from '../cloud/service';
 import { Tasks, ease } from './tasks';
 import { installDebug } from './debug';
 import { compactBatchSlots, registerRendererGc } from './rendererGc';
@@ -42,6 +43,8 @@ export class Game {
   readonly save = new SaveStore();
   /** Wallet, lives, bag and the open run, committed through the save's transactions. */
   readonly campaign = new Campaign(this.save);
+  /** Google Sign-In, background Firestore save sync and global leaderboards. */
+  readonly cloud = new CloudService();
   readonly input = new Input();
   audio!: AudioEngine;
   /** Timers that keep running while the game is paused (curtain, overlays). */
@@ -142,6 +145,18 @@ export class Game {
 
     // A run this tab left open (reload, crash) is abandoned before anything else happens.
     await this.campaign.recover();
+    this.cloud.start(this.save);
+    let conflictNotified = false;
+    this.cloud.changed.on('change', (state) => {
+      if (state.conflict && !conflictNotified) {
+        conflictNotified = true;
+        if (this.scene?.id === 'menu' && !this.overlay) {
+          this.toast(this.settings.lang === 'vi' ? 'Có bản lưu khác trên Cloud — mở Tài khoản để chọn.' : 'Different Cloud save found — open Account to choose.', 5);
+        }
+      } else if (!state.conflict) {
+        conflictNotified = false;
+      }
+    });
     this.applySettings();
     offline.subscribe(() => this.announceUpdate());
     this.input.hapticsEnabled = () => this.save.settings.haptics;
@@ -160,7 +175,7 @@ export class Game {
   private announceUpdate(): void {
     if (!this.updateAnnounced && offline.state.update && this.scene?.id === 'menu' && !this.blocked && !this.loading) {
       this.updateAnnounced = true;
-      this.toast(t('offline.new'), 5);
+      if (!offline.applyUpdate()) this.toast(t('offline.new'), 5);
     }
   }
 

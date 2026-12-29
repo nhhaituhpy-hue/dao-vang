@@ -197,23 +197,21 @@ function storage(): Storage {
 
 describe('pending collection reports', () => {
   it('transfers all 38 discoveries across eight device changes without losing a win or duplicating rewards', async () => {
-    // Selected input streams only; replay the actual presses through LevelSim, not a seeded save.
-    const seeds = [
-      1, 6, 11, 2, 8, 4, 16, 14, 1, 2, 2, 25, 7, 8,
-      1, 2, 3, 14, 19, 106, 14, 14, 2, 3, 33, 2, 15, 29,
-      1, 1, 6, 7, 4, 1, 13, 11, 2, 1, 6, 1, 30, 43,
-      1, 5, 13, 3, 7, 10, 21, 1, 5, 5, 14, 18, 4, 47,
-    ];
     vi.stubGlobal('sessionStorage', storage());
     let local = storage();
     let revenue = 0;
     const counts: Record<string, number> = {};
-    for (const [index, level] of CAMPAIGN_LEVELS.entries()) {
+    for (const level of CAMPAIGN_LEVELS) {
       const store = new SaveStore(local);
       const game = new Campaign(store);
       expect((await game.begin(level.id)).ok).toBe(true);
       game.markLaunched();
-      const { presses } = playBot(level, 'aimed', false, seeds[index]);
+      let bot = playBot(level, 'aimed', false, 1);
+      for (let seed = 2; bot.sim.stars < 3 && seed <= 60; seed++) {
+        const candidate = playBot(level, 'aimed', false, seed);
+        if (candidate.sim.stars >= bot.sim.stars) bot = candidate;
+      }
+      const { presses } = bot;
       const sim = new LevelSim(level, generateLevel(level).items, { seed: level.seed + 101 });
       const discovery = new RunDiscovery();
       sim.clockRunning = false;

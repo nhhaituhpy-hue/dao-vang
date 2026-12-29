@@ -1,4 +1,4 @@
-import { Container, Graphics, Sprite } from 'pixi.js';
+import { Container, Sprite } from 'pixi.js';
 import type { Game } from '../core/Game';
 import { sprite } from '../ui/sprites';
 import { makeText, type TextLook } from '../ui/text';
@@ -74,7 +74,6 @@ const rand = (range: readonly [number, number]): number => range[0] + Math.rando
 export class Effects extends Container {
   private readonly normal = new Container();
   private readonly additive = new Container();
-  private readonly flashLayer: Graphics;
   private readonly live: Particle[] = [];
   private readonly pool: Record<'normal' | 'additive', Sprite[]> = { normal: [], additive: [] };
   private readonly anims: Anim[] = [];
@@ -83,10 +82,7 @@ export class Effects extends Container {
 
   constructor(private readonly game: Game) {
     super();
-    this.flashLayer = new Graphics().rect(-2400, -2400, 6720, 5880).fill(0xffffff);
-    this.flashLayer.blendMode = 'add';
-    this.flashLayer.alpha = 0;
-    this.addChild(this.normal, this.additive, this.flashLayer);
+    this.addChild(this.normal, this.additive);
   }
 
   private get share(): number {
@@ -210,12 +206,9 @@ export class Effects extends Container {
     this.burst({ texture: 'fx/smoke', x, y, count: 7, speed: [40, 120], life: [0.6, 1.1], size: [70, 130], tint: 0x4a3a44, alpha: 0.55, rise: 120, endScale: 1.6 });
   }
 
-  /** White additive flash over the whole scene (not the HUD). */
-  flash(alpha: number, dur = 0.22): void {
-    this.flashLayer.alpha = alpha;
-    this.animate(dur, (p) => {
-      this.flashLayer.alpha = alpha * (1 - p);
-    });
+  /** Kept as a no-op: full-screen white flashes are disabled to avoid jarring strobing. */
+  flash(_alpha: number, _dur = 0.22): void {
+    // Intentionally empty.
   }
 
   /** Add trauma (0..1); the camera shakes by trauma squared and decays. */

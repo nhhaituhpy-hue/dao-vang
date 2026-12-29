@@ -13,10 +13,10 @@ export const MINER_POSES = [
 ] as const;
 export type Pose = (typeof MINER_POSES)[number];
 
-export const MINER_WIDTH = 216;
-export const MINER_X = 815;
+export const MINER_WIDTH = 164;
+export const MINER_X = 846;
 export const MINER_Y = 271;
-export const MINER_TARGETS: (string | readonly [string, number])[] = [...MINER_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)), sized('ui/speech', 360)];
+export const MINER_TARGETS: (string | readonly [string, number])[] = [...MINER_POSES.map((pose) => sized(`miner/miner-${pose}`, MINER_WIDTH)), sized('ui/speech', 330)];
 
 /** Pin the validated outfit to this scene so a change in another tab cannot invalidate a live rig. */
 export async function loadMinerSkin(game: Game, poses: readonly Pose[] = MINER_POSES): Promise<string> {
@@ -85,15 +85,15 @@ export class MinerView extends Container {
     this.hideBubble();
     const bubble = new Container();
     // Flipped so the tail sits at the bottom-right corner, pointing at the miner.
-    const plate = sprite(this.game, 'ui/speech', 360);
+    const plate = sprite(this.game, 'ui/speech', 330);
     plate.anchor.set(0.5);
     plate.scale.x *= -1;
-    const look: TextLook = { size: 30, color: COLORS.ink, font: 'body', weight: '700', wrapWidth: 296, lineHeight: 36 };
+    const look: TextLook = { size: 28, color: COLORS.ink, font: 'body', weight: '700', wrapWidth: 270, lineHeight: 33 };
     const text = makeText(this.game, t(key), look);
     text.anchor.set(0.5);
-    text.position.set(0, -12);
+    text.position.set(0, -10);
     bubble.addChild(plate, (text as Text));
-    bubble.position.set(-150, -182);
+    bubble.position.set(-126, -148);
     bubble.scale.set(0.4);
     this.addChild(bubble);
     this.bubble = bubble;

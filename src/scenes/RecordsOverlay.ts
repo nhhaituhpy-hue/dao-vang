@@ -8,6 +8,7 @@ import { puzzleName } from '../modes/solo';
 import { Button } from '../ui/Button';
 import { icon, sized } from '../ui/sprites';
 import { COLORS, makeText, type TextLook } from '../ui/text';
+import { GlobalLeaderboardOverlay } from './GlobalLeaderboardOverlay';
 
 const PANEL = 840;
 const BADGE = 174;
@@ -17,7 +18,8 @@ const OUTLINE = { color: COLORS.paper, stroke: COLORS.ink, strokeWidth: 7 };
 
 export const BOOK_TARGETS = [
   sized('ui/panel', PANEL), sized('ui/ribbon', 700), sized('ui/round-slate', 128), sized('ui/icon-back', 64),
-  sized('ui/button-mint', 344), sized('ui/icon-lock', 46), sized('ui/icon-check', 46), sized('ui/trophy', 140),
+  sized('ui/button-mint', 344), sized('ui/button-honey', 360), sized('ui/button-violet', 360), sized('ui/button-slate', 280),
+  sized('ui/icon-lock', 46), sized('ui/icon-check', 46), sized('ui/trophy', 140),
 ];
 
 /** Shared paper, lettering and header for the mode selector and its two record books. */
@@ -108,7 +110,17 @@ export class RecordsOverlay extends Overlay {
       badges.slice(offset, offset + PER_PAGE).forEach((entry, i) => this.achievement(entry, i));
     } else {
       sheet.heading(vi ? 'Bảng xếp hạng' : 'Leaderboards', () => this.close());
-      sheet.text(vi ? 'Trên thiết bị này' : 'On this device', 290, 96, 41, 460, OUTLINE);
+      const globalBtn = new Button(this.game, {
+        skin: 'honey',
+        width: 300,
+        textSize: 31,
+        icon: 'ui/trophy',
+        iconSize: 42,
+        label: vi ? 'BXH Toàn cầu' : 'Global Top',
+        onPress: () => this.game.setOverlay(new GlobalLeaderboardOverlay(this.game, () => this.game.setOverlay(null))),
+      });
+      globalBtn.position.set(240, 98);
+      sheet.addChild(globalBtn);
       this.pages = 4;
       this.scores();
     }

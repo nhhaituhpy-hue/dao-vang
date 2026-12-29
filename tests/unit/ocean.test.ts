@@ -47,7 +47,7 @@ describe('underwater current', () => {
     }
   });
 
-  it.each([[0, 372207], [0, 395966], [2, 1401678]])('stays inside both cone edges on map %i, seed %i', (index, seed) => {
+  it.each([[0, 372207], [0, 31106119], [2, 1401678]])('stays inside both cone edges on map %i, seed %i', (index, seed) => {
     const level = worldLevels('ocean')[index];
     const { items } = generateLevel(level, seed, 1);
     const sim = new LevelSim(level, items);
@@ -142,16 +142,18 @@ describe('underwater current', () => {
   });
 
   it('keeps a missed magnetic pearl clear of a neighbouring coin for a full tide', () => {
-    const gem = pearl(1090, 680);
-    const drifting = coin(1070, 805, 2);
+    const gem = pearl(1095, 680);
+    const drifting = coin(1100, 805, 2);
     const sim = mine([gem, drifting], { gear: { magnet: 1 } });
     const period = Math.round(TUNING.current.period / STEP);
     step(sim, period / 4);
+    sim.phase = 0;
+    sim.angleDeg = 90;
     sim.armMagnet();
     sim.press();
     run(sim, () => sim.state !== 'drop');
     expect(sim.state).toBe('retract');
-    expect(gem.x).toBeLessThan(1090);
+    expect(gem.x).toBeLessThan(1095);
     const resting = [gem.x, gem.y];
     let minGap = Infinity;
     let left = Infinity;
@@ -163,8 +165,8 @@ describe('underwater current', () => {
       right = Math.max(right, drifting.x);
       expect([gem.x, gem.y]).toEqual(resting);
     }
-    expect(left).toBeCloseTo(1070 - TUNING.current.amplitude, 6);
-    expect(right).toBeCloseTo(1070 + TUNING.current.amplitude, 6);
+    expect(left).toBeCloseTo(1100 - TUNING.current.amplitude, 6);
+    expect(right).toBeCloseTo(1100 + TUNING.current.amplitude, 6);
     expect(minGap).toBeGreaterThanOrEqual(-1e-6);
     expect(sim.gone.size).toBe(0);
   });

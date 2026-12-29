@@ -337,6 +337,10 @@ async function command(event) {
 
 self.addEventListener('message', (event) => {
   if (!event.data?.type) return;
+  if (event.data.type === 'SKIP_WAITING') {
+    event.waitUntil(Promise.resolve(self.skipWaiting?.()));
+    return;
+  }
   event.waitUntil(command(event).catch((error) => {
     event.ports[0]?.postMessage({ ...totals, done: 0, bytes: 0, phase: 'error', error: errorCode(error) });
   }));

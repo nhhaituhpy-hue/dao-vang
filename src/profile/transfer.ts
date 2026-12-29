@@ -13,7 +13,7 @@ const pending = new WeakMap<ImportPreview, { store: SaveStore; stamp: string; da
 
 /** Local recovery is deliberately tolerant; a replacement file must instead be a complete save.
  * Fill only fields omitted by known older writers, then require an exact sanitized round trip. */
-function parseFile(text: string): SaveData | null {
+export function parseSaveFile(text: string): SaveData | null {
   if (typeof text !== 'string' || text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES) return null;
   try {
     const raw: unknown = JSON.parse(text);
@@ -60,7 +60,7 @@ export function exportSave(store: SaveStore): Promise<string | null> {
   return store.transfer((current) => {
     current.arcade.tickets.fill(null);
     const text = JSON.stringify(current);
-    return parseFile(text) ? { result: text } : null;
+    return parseSaveFile(text) ? { result: text } : null;
   });
 }
 
@@ -84,12 +84,12 @@ function replacement(incoming: SaveData, current: SaveData): SaveData | null {
 }
 
 export async function previewSave(text: string, store: SaveStore): Promise<ImportPreview | null> {
-  const incoming = parseFile(text);
+  const incoming = parseSaveFile(text);
   // A forged date far in the future could lock the local Daily challenge indefinitely.
   if (!incoming || incoming.arcade.day > vietnamDay()) return null;
   return store.transfer((current, stamp) => {
     // Refuse to overwrite a save we could not recover from its archived JSON.
-    if (!parseFile(JSON.stringify(current))) return null;
+    if (!parseSaveFile(JSON.stringify(current))) return null;
     const data = replacement(incoming, current);
     if (!data) return null;
     const preview: ImportPreview = { data: structuredClone(data) };

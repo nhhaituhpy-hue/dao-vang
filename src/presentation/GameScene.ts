@@ -610,17 +610,22 @@ export class GameScene extends Scene {
       return;
     }
     if (tag === 'gold' || tag === 'gem' || tag === 'treasure') {
-      this.fx.burst({ texture: 'fx/sparkle', x: b.x, y: b.y, count: tag === 'gem' ? 10 : 7, additive: true, tint: tag === 'gem' ? 0x9ff3ff : 0xffe27a, speed: [120, 320], life: [0.3, 0.55], size: [18, 40], spin: 3 });
-      if (heavy) {
-        game.hitstop(0.06);
-        this.fx.shake(0.25);
-      }
-      if (item.def.value >= 800) {
-        // The golden moment: a breath of slow motion and a flash.
-        game.hitstop(0.1);
-        if (!this.sim.traditional) game.slowmo(0.35, 0.4);
-        this.fx.flash(0.18, 0.3);
-        this.fx.burst({ texture: 'fx/cross', x: b.x, y: b.y, count: 4, additive: true, tint: 0xffffff, size: [50, 90], life: [0.4, 0.7], spin: 2, speed: [40, 120] });
+      const highValue = item.def.value >= 800;
+      this.fx.burst({
+        texture: 'fx/sparkle',
+        x: b.x,
+        y: b.y,
+        count: highValue ? 9 : (tag === 'gem' ? 8 : 6),
+        additive: false,
+        alpha: 0.9,
+        tint: tag === 'gem' ? 0x9ff3ff : 0xffd54f,
+        speed: [110, 270],
+        life: [0.28, 0.52],
+        size: highValue ? [16, 30] : [14, 26],
+        spin: 3,
+      });
+      if (heavy) this.fx.shake(0.12);
+      if (highValue) {
         this.miner.react(item.def.value >= 1000 ? 'treasure' : 'surprised', 0.9, 40);
         if (item.kind === 'amethyst') this.miner.say('talk.amethyst');
         else if (item.kind === 'star-shard') this.miner.say('talk.starShard');
@@ -637,7 +642,7 @@ export class GameScene extends Scene {
         else if (item.kind === 'diamond-pink') this.miner.say('talk.pinkDiamond');
         else if (item.kind === 'sun-crystal') this.miner.say('talk.sunCrystal');
         else this.miner.say(tag === 'gem' ? 'talk.gem' : 'talk.giant');
-        game.input.haptic([30, 40, 80]);
+        game.input.haptic([24, 30, 50]);
       } else if (item.def.value >= 500) {
         this.miner.react('excited', 0.6, 30);
       }
@@ -748,7 +753,6 @@ export class GameScene extends Scene {
     if (destroyed.filter((item) => item.def.tag === 'tnt').length > 1) game.audio.sfx('tnt.chain', { volume: 0.8 });
     if (destroyed.some((item) => item.kind === 'sea-mine')) this.miner.say('talk.mine', 1.6);
     this.fx.blast(x, y, cause === 'bomb' ? 300 : 340);
-    this.fx.flash(cause === 'dynamite' ? 0.2 : 0.35, 0.3);
     this.fx.shake(cause === 'dynamite' ? 0.5 : 0.8);
     game.hitstop(0.08);
     game.input.haptic([40, 30, 110]);

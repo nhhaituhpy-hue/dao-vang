@@ -592,10 +592,11 @@ describe('buying', () => {
 
   it('refuses everything but a revival charm while this tab is in a level', () => {
     const data = fresh();
-    data.campaign.wallet = 1000;
+    const purse = shopItem('revival').price + shopItem('strength').price;
+    data.campaign.wallet = purse;
     expect(buyItem(data, 'strength', true)).toMatchObject({ ok: false, reason: 'invalid' });
     expect(buyItem(data, 'revival', true)).toMatchObject({ ok: true, held: 1 });
-    expect(data.campaign.wallet).toBe(1000 - shopItem('revival').price);
+    expect(data.campaign.wallet).toBe(purse - shopItem('revival').price);
     expect(buyItem(data, 'strength', false)).toMatchObject({ ok: true });
   });
 

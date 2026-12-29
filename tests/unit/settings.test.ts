@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SaveStore, SAVE_VERSION, sanitizeSave, type SaveData } from '../../src/core/settings';
+import { detectAutoTier } from '../../src/core/quality';
 
 class MemoryStorage implements Storage {
   private map = new Map<string, string>();
@@ -31,13 +32,27 @@ const BACKUP = `${KEY}.backup`;
 
 afterEach(() => vi.unstubAllGlobals());
 
+describe('detectAutoTier', () => {
+  it('keeps high quality on iPad/Safari where deviceMemory is absent, and steps down only on reported low RAM', () => {
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (iPad; CPU OS 18_0 like Mac OS X)' });
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    expect(detectAutoTier()).toBe('high');
+
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)', deviceMemory: 4 });
+    expect(detectAutoTier()).toBe('medium');
+
+    vi.stubGlobal('navigator', { userAgent: 'Mozilla/5.0 (Linux; Android 14)', deviceMemory: 2 });
+    expect(detectAutoTier()).toBe('low');
+  });
+});
+
 describe('sanitizeSave', () => {
   it('returns defaults for anything that is not an object', () => {
     for (const junk of [null, undefined, 0, 'x', [], true]) {
       const save = sanitizeSave(junk);
       expect(save.version).toBe(SAVE_VERSION);
       expect(save.settings.lang).toBe('vi');
-      expect(save.settings.quality).toBe('auto');
+      expect(save.settings.quality).toBe('high');
       expect(save.levels).toEqual({});
     }
   });
@@ -48,7 +63,7 @@ describe('sanitizeSave', () => {
       tutorialDone: true,
       stats: { launches: 3.7, grabs: Number.NaN, maxCombo: '4', playSeconds: 12 },
     });
-    expect(save.settings).toEqual({ lang: 'vi', music: 1, sfx: 0, haptics: true, reducedMotion: false, quality: 'auto' });
+    expect(save.settings).toEqual({ lang: 'vi', music: 1, sfx: 0, haptics: true, reducedMotion: false, quality: 'high' });
     expect(save.tutorialDone).toBe(true);
     expect(save.stats).toEqual({ launches: 3.7, grabs: 0, misses: 0, gold: 0, gems: 0, maxCombo: 0, playSeconds: 12 });
   });

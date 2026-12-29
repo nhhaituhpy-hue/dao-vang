@@ -4,13 +4,13 @@ import { PIVOT } from '../config/tuning';
 import { sized, sprite } from '../ui/sprites';
 
 export const RIG = {
-  winchWidth: 181,
-  clawWidth: 115,
-  ropeScale: 0.55,
+  winchWidth: 140,
+  clawWidth: 84,
+  ropeScale: 0.42,
   /** Winch frame is 320x192; the wheel and crank turn around (160, 96) in it. */
   winchNative: { width: 320, height: 192, axleX: 160, axleY: 96 },
   winchX: 960,
-  winchY: 275,
+  winchY: 274,
 } as const;
 
 const DEG = Math.PI / 180;

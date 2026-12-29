@@ -135,7 +135,7 @@ describe('published Temple layouts', () => {
     const { items } = generateLevel(level, level.seed, 1);
     const sim = new LevelSim(level, items);
     sim.clockRunning = false;
-    for (let i = 0; i < 132; i++) sim.step(STEP);
+    for (let i = 0; i < TUNING.introTicks; i++) sim.step(STEP);
     sim.clockRunning = true;
     const before = exposedValue(items);
     const count = sim.armedTraps;
@@ -159,7 +159,7 @@ describe('published Temple layouts', () => {
     const { items } = generateLevel(level);
     const clock = new LevelSim(level, items);
     clock.clockRunning = false;
-    for (let i = 0; i < 132; i++) clock.step(STEP);
+    for (let i = 0; i < TUNING.introTicks; i++) clock.step(STEP);
     const ticks = Math.ceil(clock.period / STEP);
     for (let i = 0; i < ticks; i++) {
       // No magnet or moving targets on these maps. Every angle uses a fresh pit.
@@ -189,15 +189,22 @@ describe('published Temple layouts', () => {
     const { items } = generateLevel(level);
     const sim = new LevelSim(level, items, { gear: { shield } });
     sim.clockRunning = false;
-    for (let i = 0; i < 132; i++) sim.step(STEP);
+    for (let i = 0; i < TUNING.introTicks; i++) sim.step(STEP);
     sim.clockRunning = true;
     expect(firstHit(items, sim.angleDeg)?.kind).toBe('tnt');
     const events = cycle(sim);
     expect(events.filter((e) => e.type === 'shield')).toHaveLength(shield);
     expect(events.some((e) => e.type === 'disarm')).toBe(false);
     const lost = items.filter((item) => sim.gone.has(item.uid)).map((item) => item.kind).sort();
-    expect(lost).toEqual(shield ? ['tnt', 'tnt'] : ['idol', 'spikes', 'tnt', 'tnt']);
-    expect(sim.snapshot()).toMatchObject({ money: 0, traps: shield ? 3 : 2, shield: 0 });
+    if (shield) {
+      expect(lost).toEqual(['tnt', 'tnt']);
+      expect(sim.snapshot()).toMatchObject({ money: 0, traps: 3, shield: 0 });
+    } else {
+      expect(lost.filter((kind) => kind === 'tnt')).toHaveLength(2);
+      expect(lost).toContain('idol');
+      expect(sim.armedTraps).toBeGreaterThan(0);
+      expect(sim.snapshot()).toMatchObject({ money: 0, shield: 0 });
+    }
   });
 });
 

@@ -25,6 +25,7 @@ class OfflineClient {
   private started = false;
   private queued = false;
   private mismatched = false;
+  private reloading = false;
   private sequence = 0;
   readonly state = {
     supported: browser && import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator && 'caches' in window,
@@ -73,7 +74,13 @@ class OfflineClient {
       this.state.status = event.data.status;
       this.notify();
     });
-    navigator.serviceWorker.addEventListener('controllerchange', () => void this.refresh());
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (this.reloading) {
+        window.location.reload();
+        return;
+      }
+      void this.refresh();
+    });
   }
 
   subscribe(listener: () => void): () => void {
@@ -212,6 +219,15 @@ class OfflineClient {
       this.state.checking = !!this.registration?.installing;
       this.notify();
     }
+  }
+
+  /** Activate a waiting service worker when safe (e.g. on menu); triggers a single reload. */
+  applyUpdate(): boolean {
+    const waiting = this.registration?.waiting;
+    if (!waiting || this.reloading) return false;
+    this.reloading = true;
+    waiting.postMessage({ type: 'SKIP_WAITING' });
+    return true;
   }
 
   async install(): Promise<void> {

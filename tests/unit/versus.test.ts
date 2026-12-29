@@ -31,7 +31,7 @@ function contest(sim: VersusSim, first: Side = 1): Side {
   const gem = sim.items[0];
   shoot(sim, first, gem);
   shoot(sim, first === 1 ? 2 : 1, gem);
-  const hits = run(sim, 0.3).filter((e) => e.type === 'grab');
+  const hits = run(sim, 0.45).filter((e) => e.type === 'grab');
   expect(hits).toHaveLength(1);
   expect(hits[0]).toMatchObject({ item: { uid: gem.uid } });
   return sim.claimed.get(gem.uid)!;
@@ -103,7 +103,7 @@ describe('Versus: shared mine', () => {
     shoot(sim, 1, sim.items[0]);
     sim.step(dt);
     shoot(sim, 2, sim.items[0]);
-    run(sim, 0.3);
+    run(sim, 0.45);
     expect(sim.player(1).grabbed?.kind).toBe('diamond');
     expect(sim.player(2).state).toBe('drop');
     expect(sim.claimed.size).toBe(1);
@@ -254,12 +254,12 @@ describe('Versus: interference', () => {
     sim.use(1, 'heavy');
     sim.press(1);
     sim.press(2);
-    sim.timeLeft = 0.2;
-    run(sim, 0.3);
+    sim.timeLeft = 0.6;
+    run(sim, 0.72);
     expect(sim.player(1).score).toBe(150);
     expect(sim.player(2).state).toBe('pull');
     expect(sim.winner).toBeNull();
-    run(sim, 0.3);
+    run(sim, 0.8);
     expect(sim.player(2).score).toBe(150);
     expect(sim.overtime).toBe(1);
   });

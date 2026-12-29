@@ -135,10 +135,11 @@ export interface SimSnapshot {
   effects: string[];
 }
 
-/** Pull speed for a grabbed item: heavier is slower, the strength drink speeds it up (plan section 4). */
+/** Pull speed for a grabbed item: heavier is much slower, the strength drink speeds it up. */
 export function pullSpeedFor(weight: number, strength: boolean): number {
   const power = strength ? TUNING.strengthMultiplier : 1;
-  const v = (TUNING.pullBase * power) / (1 + TUNING.pullWeightK * weight);
+  const load = weight > 0 ? Math.pow(weight, TUNING.pullWeightExp) : 0;
+  const v = (TUNING.pullBase * power) / (1 + TUNING.pullWeightK * load);
   return Math.max(TUNING.pullMin, Math.min(TUNING.pullMax, v));
 }
 

@@ -35,7 +35,7 @@ interface ItemView {
 /** Text shown above an item by the x-ray glasses: the true value, or what a bag will pay. */
 export type Reveal = (item: PlacedItem) => string | null;
 
-const hasGlow = (def: ItemDef): boolean => (def.tag === 'gold' && (def.size >= 150 || def.id === 'bullion')) || def.tag === 'gem' || def.tag === 'mystery' || def.tag === 'plant' || def.tag === 'treasure';
+const hasGlow = (def: ItemDef): boolean => (def.tag === 'gold' && (def.size >= 110 || def.id === 'bullion')) || def.tag === 'gem' || def.tag === 'mystery' || def.tag === 'plant' || def.tag === 'treasure';
 const shellSize = (def: ItemDef): number => def.size * 1.08;
 const glowSize = (def: ItemDef): number => def.size * 1.7;
 

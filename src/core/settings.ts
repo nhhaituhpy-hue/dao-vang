@@ -238,7 +238,7 @@ function arcade(raw: unknown): ArcadeData {
 
 const DEFAULT_SAVE: SaveData = {
   version: SAVE_VERSION,
-  settings: { lang: 'vi', music: 0.7, sfx: 0.85, haptics: true, reducedMotion: false, traditional: false, quality: 'auto' },
+  settings: { lang: 'vi', music: 0.7, sfx: 0.85, haptics: true, reducedMotion: false, traditional: false, quality: 'high' },
   tutorialDone: false,
   levels: {},
   stats: { launches: 0, grabs: 0, misses: 0, gold: 0, gems: 0, maxCombo: 0, playSeconds: 0 },

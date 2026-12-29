@@ -181,7 +181,8 @@ export class ShopScene extends Scene {
     card.addChild(paper, art, tag, coin);
     const name = this.text(card, 0, 39, 34, { wrapWidth: 223, lineHeight: 32, weight: '800' });
     fit(name, t(item.nameKey), 222, 66);
-    const price = this.text(card, 21, 96, 37, { color: COLORS.gold, weight: '800' }, `${formatMoney(item.price)}$`);
+    const price = this.text(card, 23, 96, 36, { color: COLORS.gold, weight: '800' });
+    fit(price, `${formatMoney(item.price)}$`, 114, 44);
     const count = this.text(card, 88, -91, 36, { color: COLORS.green, ...OUTLINE });
     const check = new Container();
     check.position.set(-99, -106);

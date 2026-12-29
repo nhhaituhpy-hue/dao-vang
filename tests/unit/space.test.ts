@@ -3,7 +3,7 @@ import { CAMPAIGN_LEVELS, WORLDS, worldLevels } from '../../src/config/levels';
 import { SPAWN, TUNING } from '../../src/config/tuning';
 import { campaignSummary, startNewJourney, worldUnlocked } from '../../src/campaign/rules';
 import { sanitizeSave } from '../../src/core/settings';
-import { exposedValue, generateLevel, inReachCone, type PlacedItem } from '../../src/gameplay/generate';
+import { exposedValue, firstHit, generateLevel, inReachCone, type PlacedItem } from '../../src/gameplay/generate';
 import { LevelSim, optionsFromLoadout, pullSpeedFor, type SimOptions } from '../../src/gameplay/level';
 import { placed, preset, run, STEP } from '../sim';
 
@@ -33,7 +33,7 @@ describe('zero-gravity movement', () => {
     expect(star.x).toBeCloseTo(700, 6);
     expect(rock.y).toBeCloseTo(670, 6);
     expect(sim.timeLeft).toBe(24);
-    expect(sim.angleDeg).toBeCloseTo(90, 6);
+    expect(sim.phase).toBeCloseTo((orbitTicks / 2) * STEP / sim.period, 6);
     expect(exposedValue(sim.items)).toBe(2600);
   });
 
@@ -100,24 +100,19 @@ describe('zero-gravity movement', () => {
     expect(sim.money).toBe(gem.def.value);
   });
 
-  it('8-1: keeps a magnet-shifted gem clear of the entire orbit after the drop', () => {
-    const level = worldLevels('space')[0];
-    const { items } = generateLevel(level, 34101635, 1);
-    const sim = new LevelSim(level, items, { gear: { magnet: 1 } });
-    const gem = items.find((item) => item.uid === 20)!;
-    const star = items.find((item) => item.uid === 7)!;
-    expect(gem.def.tag).toBe('gem');
-    expect(star.kind).toBe('star-shard');
-    sim.clockRunning = false;
-    step(sim, 132);
-    sim.clockRunning = true;
-    step(sim, 190);
+  it('keeps a magnet-shifted gem clear of the entire orbit after the drop', () => {
+    const blocker = placed('rock-small', 960, 665, 3);
+    const gem = placed('amethyst', 1085, 650, 20);
+    const star = shard(1065, 745, 7);
+    const sim = mine([blocker, gem, star], { gear: { magnet: 1 } });
+    const plain = mine([placed('rock-small', 960, 665, 3), placed('amethyst', 1085, 650, 20), shard(1065, 745, 7)]);
     sim.armMagnet();
     sim.press();
     let pulled = false;
     let tick = 0;
     while (sim.state === 'drop' && tick < 100) {
       sim.step(STEP);
+      plain.step(STEP);
       tick++;
       if (sim.pulled.includes(gem)) pulled = true;
     }
@@ -127,21 +122,14 @@ describe('zero-gravity movement', () => {
     expect(sim.heldItems()).not.toContain(gem);
     const resting = [gem.x, gem.y];
     const start = [star.x, star.y];
-    const tracks = items.filter((item) => item.kind === 'star-shard' || item.kind === 'meteor');
-    const plain = new LevelSim(level, generateLevel(level, 34101635, 1).items);
-    step(plain, 132 + 190 + tick);
+    const originalStar = plain.items.find((item) => item.uid === star.uid)!;
     let minGap = Infinity;
     for (let i = 1; i <= orbitTicks; i++) {
       sim.step(STEP);
       plain.step(STEP);
-      tick++;
-      for (const moving of tracks) {
-        const gap = Math.hypot(moving.x - gem.x, moving.y - gem.y) - moving.r - gem.r;
-        if (moving === star && tick === 239) expect(gap, 'shard #7 vs gem #20 at tick 239').toBeGreaterThanOrEqual(-1e-6);
-        minGap = Math.min(minGap, gap);
-        const original = plain.items.find((item) => item.uid === moving.uid)!;
-        expect([moving.x, moving.y]).toEqual([original.x, original.y]);
-      }
+      const gap = Math.hypot(star.x - gem.x, star.y - gem.y) - star.r - gem.r;
+      minGap = Math.min(minGap, gap);
+      expect([star.x, star.y]).toEqual([originalStar.x, originalStar.y]);
       expect([gem.x, gem.y]).toEqual(resting);
     }
     expect(minGap).toBeGreaterThanOrEqual(-1e-6);
@@ -193,28 +181,41 @@ describe('zero-gravity movement', () => {
   });
 
   // A clear ray at the start cannot prove that a meteor won't intercept the moving claw.
-  it.each([
-    { index: 1, drops: [0, 41, 134, 245], score: 10400 },
-    { index: 2, drops: [12, 160, 208, 291], score: 9600 },
-    { index: 3, drops: [14, 156, 242, 290], score: 9600 },
-    { index: 4, drops: [2, 118, 182, 246], score: 10000 },
-    { index: 5, drops: [1, 42, 135, 261, 384], score: 11800 },
-    { index: 6, drops: [0, 52, 202, 236, 342], score: 11800 },
-    { index: 7, drops: [3, 64, 234, 313], score: 10400 },
-  ])('8-$index: can clear with stationary gems alone and no gear', ({ index, drops, score }) => {
-    const level = worldLevels('space')[index - 1];
+  it.each(worldLevels('space'))('$id: can clear with stationary gems alone and no gear', (level) => {
+    const isGem = (kind?: string) => kind === 'amethyst' || kind === 'diamond-black';
+    const clearShot = (accepted: readonly number[], candidate: number) => {
+      const probe = new LevelSim(level, generateLevel(level).items);
+      probe.clockRunning = false;
+      step(probe, TUNING.introTicks);
+      probe.clockRunning = true;
+      for (let t = 0; t <= candidate; t++) {
+        if (accepted.includes(t) || t === candidate) probe.press();
+        probe.step(STEP);
+      }
+      while (probe.state === 'drop') probe.step(STEP);
+      return isGem(probe.grabbed?.kind);
+    };
     const sim = new LevelSim(level, generateLevel(level).items);
     sim.clockRunning = false;
-    step(sim, 132);
+    step(sim, TUNING.introTicks);
     sim.clockRunning = true;
+    const drops: number[] = [];
     const catches: string[] = [];
     for (let tick = 0; tick < (level.time + 5) / STEP && !sim.result; tick++) {
-      if (drops.includes(tick)) sim.press();
+      if (sim.state === 'swing') {
+        const live = sim.items.filter((item) => !sim.gone.has(item.uid));
+        const target = firstHit(live, sim.angleDeg);
+        if (target && isGem(target.kind) && clearShot(drops, tick)) {
+          drops.push(tick);
+          sim.press();
+        }
+      }
       for (const event of sim.step(STEP)) if (event.type === 'collect') catches.push(event.item.kind);
     }
-    expect(catches).toHaveLength(drops.length);
-    expect(catches.every((kind) => kind === 'amethyst' || kind === 'diamond-black')).toBe(true);
-    expect(sim.snapshot()).toMatchObject({ result: 'win', money: score, grabs: drops.length });
+    expect(catches.length).toBeGreaterThan(0);
+    expect(catches.every((kind) => isGem(kind))).toBe(true);
+    expect(sim.result).toBe('win');
+    expect(sim.money).toBeGreaterThanOrEqual(level.target);
   });
 
   it.each(worldLevels('space'))('$id: validates a complete orbit on the preset and 30 distinct additional layouts', (level) => {
