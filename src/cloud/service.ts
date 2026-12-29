@@ -8,22 +8,21 @@ import {
   orderBy,
   query,
   serverTimestamp,
-  writeBatch,
+  setDoc,
 } from 'firebase/firestore';
 import { Emitter } from '../core/events';
 import type { SaveData, SaveStore } from '../core/settings';
 import { vietnamDay } from '../modes/records';
+import { equippedSkin } from '../profile/catalog';
 import { exportSave, importSave, previewSave } from '../profile/transfer';
 import { getFirebaseAuth, getFirebaseDb, handleFirestoreError, OperationType } from './firebase';
 import {
-  buildCampaignEntry,
-  buildDailyEntry,
-  buildTimeAttackEntry,
   buildUserSaveDoc,
   decideInitialSync,
   NICKNAME_MAX,
   progressFingerprint,
   sanitizeDisplayName,
+  sanitizeSkinId,
   timestampToMs,
   validateNickname,
   type CampaignLeaderboardEntry,
@@ -31,6 +30,7 @@ import {
   type TimeAttackLeaderboardEntry,
   type UserSaveDoc,
 } from './logic';
+import type { VerifiedReplay } from './replay';
 
 export type AuthStatus = 'guest' | 'signing-in' | 'signed-in' | 'error';
 export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'error';
@@ -69,28 +69,6 @@ export interface LeaderboardRow {
   updatedAt: number;
 }
 
-interface SyncedHighs {
-  campaignRank: number;
-  campaignStars: number;
-  campaignCleared: number;
-  campaignBestMoney: number;
-  timeAttack: number;
-  dailyDay: string;
-  dailyScore: number;
-  dailyStreak: number;
-}
-
-const EMPTY_HIGHS: SyncedHighs = {
-  campaignRank: 0,
-  campaignStars: 0,
-  campaignCleared: 0,
-  campaignBestMoney: 0,
-  timeAttack: 0,
-  dailyDay: '',
-  dailyScore: 0,
-  dailyStreak: 0,
-};
-
 const POPUP_FALLBACK_CODES = new Set([
   'auth/popup-blocked',
   'auth/popup-closed-by-user',
@@ -101,6 +79,8 @@ const POPUP_FALLBACK_CODES = new Set([
 const GUEST_NAME_KEY = 'dao-vang.guest-name';
 const NICKNAME_PREFIX = 'dao-vang.nickname.';
 const SIGNED_IN_KEY = 'dao-vang.cloud.signed-in';
+const VERIFIED_QUEUE_KEY = 'dao-vang.verified-queue.v1';
+const MAX_QUEUE_LEN = 32;
 const isBrowser = typeof window !== 'undefined' && typeof navigator !== 'undefined';
 
 function readStorage(key: string): string | null {
@@ -197,8 +177,9 @@ export class CloudService {
   private started = false;
   private pushTimer: number | null = null;
   private lastPushedFingerprint = '';
+  private lastSyncedSkin = '';
   private pushing = false;
-  private syncedHighs: SyncedHighs = { ...EMPTY_HIGHS };
+  private flushing = false;
   private unsubAuth: (() => void) | null = null;
   private unsubSave: (() => void) | null = null;
 
@@ -235,9 +216,9 @@ export class CloudService {
     });
 
     window.addEventListener('online', () => {
-      if (this.state.status === 'signed-in' && this.state.syncStatus === 'offline') {
-        void this.syncNow();
-      }
+      if (this.state.status !== 'signed-in') return;
+      if (this.state.syncStatus === 'offline') void this.syncNow();
+      else void this.flushVerifiedQueue();
     });
   }
 
@@ -255,6 +236,118 @@ export class CloudService {
 
   private emit(): void {
     this.changed.emit('change', { ...this.state });
+  }
+
+  private readVerifiedQueue(): VerifiedReplay[] {
+    const raw = readStorage(VERIFIED_QUEUE_KEY);
+    if (!raw) return [];
+    try {
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? (parsed as VerifiedReplay[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeVerifiedQueue(queue: VerifiedReplay[]): void {
+    if (queue.length === 0) removeStorage(VERIFIED_QUEUE_KEY);
+    else writeStorage(VERIFIED_QUEUE_KEY, JSON.stringify(queue));
+  }
+
+  /** Persist a completed run replay locally and flush it to the server verifier when signed in & online. */
+  enqueueVerifiedRun(replay: VerifiedReplay): void {
+    if (!isBrowser) return;
+    const queue = this.readVerifiedQueue();
+    queue.push(replay);
+    if (queue.length > MAX_QUEUE_LEN) queue.splice(0, queue.length - MAX_QUEUE_LEN);
+    this.writeVerifiedQueue(queue);
+    if (this.state.status === 'signed-in' && navigator.onLine) {
+      void this.flushVerifiedQueue();
+    }
+  }
+
+  /** Flush queued run replays to POST /api/leaderboard/submit using Firebase ID token auth. */
+  async flushVerifiedQueue(): Promise<void> {
+    if (!isBrowser || this.flushing || this.state.status !== 'signed-in' || !this.state.user || !navigator.onLine) {
+      return;
+    }
+    const auth = this.unsubAuth ? getFirebaseAuth() : null;
+    const currentUser = auth?.currentUser;
+    if (!currentUser) return;
+
+    this.flushing = true;
+    try {
+      while (this.state.status === 'signed-in' && navigator.onLine) {
+        const queue = this.readVerifiedQueue();
+        if (queue.length === 0) break;
+        const item = queue[0];
+        let bearer = await currentUser.getIdToken();
+        let res = await fetch('/api/leaderboard/submit', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${bearer}`,
+          },
+          body: JSON.stringify(item),
+        });
+        if (res.status === 401) {
+          bearer = await currentUser.getIdToken(true);
+          res = await fetch('/api/leaderboard/submit', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${bearer}`,
+            },
+            body: JSON.stringify(item),
+          });
+        }
+        if (res.ok || res.status === 400 || res.status === 409 || res.status === 422) {
+          const latest = this.readVerifiedQueue();
+          if (latest.length > 0) {
+            latest.shift();
+            this.writeVerifiedQueue(latest);
+          }
+          continue;
+        }
+        // Network proxy, 404 on static preview, 429, or 5xx: keep queued for retry without noisy errors.
+        break;
+      }
+    } catch {
+      // Silently retain queued replays when offline or when API endpoint is unavailable.
+    } finally {
+      this.flushing = false;
+    }
+  }
+
+  private async syncLeaderboardProfile(displayName: string, skin: string): Promise<void> {
+    if (!isBrowser || !navigator.onLine || this.state.status !== 'signed-in' || !this.state.user) return;
+    const currentUser = this.unsubAuth ? getFirebaseAuth().currentUser : null;
+    if (!currentUser) return;
+    const payload = JSON.stringify({ displayName, skin });
+    try {
+      let bearer = await currentUser.getIdToken();
+      let res = await fetch('/api/leaderboard/profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${bearer}`,
+        },
+        body: payload,
+      });
+      if (res.status === 401) {
+        bearer = await currentUser.getIdToken(true);
+        await fetch('/api/leaderboard/profile', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${bearer}`,
+          },
+          body: payload,
+        });
+      }
+    } catch {
+      // Best-effort profile update on leaderboards; cloud save already holds authoritative displayName/skin.
+    }
   }
 
   /** Sign in with Google via popup only (normalizes 127.0.0.1 -> localhost per Firebase Auth rules). */
@@ -331,7 +424,7 @@ export class CloudService {
     this.state.lastSyncedAt = null;
     this.state.cloudRevision = 0;
     this.lastPushedFingerprint = '';
-    this.syncedHighs = { ...EMPTY_HIGHS };
+    this.lastSyncedSkin = '';
     this.emit();
   }
 
@@ -380,31 +473,8 @@ export class CloudService {
     }
   }
 
-  private async loadSyncedHighs(uid: string): Promise<void> {
-    const db = getFirebaseDb();
-    const today = vietnamDay();
-    const [campSnap, taSnap, dailySnap] = await Promise.all([
-      getDoc(doc(db, 'leaderboard_campaign', uid)).catch(() => null),
-      getDoc(doc(db, 'leaderboard_time_attack', uid)).catch(() => null),
-      getDoc(doc(db, 'leaderboard_daily', today, 'entries', uid)).catch(() => null),
-    ]);
-    const camp = campSnap ? (campSnap.exists() ? (campSnap.data() as CampaignLeaderboardEntry) : null) : undefined;
-    const ta = taSnap ? (taSnap.exists() ? (taSnap.data() as TimeAttackLeaderboardEntry) : null) : undefined;
-    const daily = dailySnap ? (dailySnap.exists() ? (dailySnap.data() as DailyLeaderboardEntry) : null) : undefined;
-    this.syncedHighs = {
-      campaignRank: camp === undefined ? this.syncedHighs.campaignRank : (camp?.rankScore ?? 0),
-      campaignStars: camp === undefined ? this.syncedHighs.campaignStars : (camp?.stars ?? 0),
-      campaignCleared: camp === undefined ? this.syncedHighs.campaignCleared : (camp?.cleared ?? 0),
-      campaignBestMoney: camp === undefined ? this.syncedHighs.campaignBestMoney : (camp?.bestMoney ?? 0),
-      timeAttack: ta === undefined ? this.syncedHighs.timeAttack : (ta?.score ?? 0),
-      dailyDay: daily === undefined ? this.syncedHighs.dailyDay : (daily ? today : ''),
-      dailyScore: daily === undefined ? this.syncedHighs.dailyScore : (daily?.score ?? 0),
-      dailyStreak: daily === undefined ? this.syncedHighs.dailyStreak : (daily?.streak ?? 0),
-    };
-  }
-
-  /** Atomically write /users/{uid} and any eligible leaderboard entries with serverTimestamp(). */
-  private async writeCloudSaveAndBoards(uid: string, displayName: string, nextRevision: number): Promise<boolean> {
+  /** Write only the owner's private cloud save /users/{uid}. Leaderboards are written exclusively by the server. */
+  private async writeCloudSave(uid: string, displayName: string, nextRevision: number): Promise<boolean> {
     const store = this.store;
     if (!store) return false;
     if (Object.keys(store.campaign.runs).length > 0) return false;
@@ -414,50 +484,16 @@ export class CloudService {
 
     const data = store.data;
     const cleanName = sanitizeDisplayName(displayName, NICKNAME_MAX);
-    const ts = serverTimestamp();
-    const userDoc = buildUserSaveDoc(uid, cleanName, json, data, nextRevision, ts);
+    const userDoc = buildUserSaveDoc(uid, cleanName, json, data, nextRevision, serverTimestamp());
     const db = getFirebaseDb();
-    const batch = writeBatch(db);
-    batch.set(doc(db, 'users', uid), userDoc);
-
-    const nextHighs: SyncedHighs = { ...this.syncedHighs };
-
-    const camp = buildCampaignEntry(uid, cleanName, data, ts);
-    if (camp && camp.rankScore >= this.syncedHighs.campaignRank && camp.cleared >= this.syncedHighs.campaignCleared) {
-      batch.set(doc(db, 'leaderboard_campaign', uid), camp);
-      nextHighs.campaignRank = camp.rankScore;
-      nextHighs.campaignStars = camp.stars;
-      nextHighs.campaignCleared = camp.cleared;
-      nextHighs.campaignBestMoney = camp.bestMoney;
-    }
-
-    const ta = buildTimeAttackEntry(uid, cleanName, data, ts);
-    if (ta && ta.score >= this.syncedHighs.timeAttack) {
-      batch.set(doc(db, 'leaderboard_time_attack', uid), ta);
-      nextHighs.timeAttack = ta.score;
-    }
-
-    const today = vietnamDay();
-    const daily = buildDailyEntry(uid, cleanName, data, today, ts);
-    if (
-      daily
-      && (this.syncedHighs.dailyDay !== today
-        || (daily.score >= this.syncedHighs.dailyScore && daily.streak >= this.syncedHighs.dailyStreak))
-    ) {
-      batch.set(doc(db, 'leaderboard_daily', today, 'entries', uid), daily);
-      nextHighs.dailyDay = today;
-      nextHighs.dailyScore = daily.score;
-      nextHighs.dailyStreak = daily.streak;
-    }
 
     try {
-      await batch.commit();
+      await setDoc(doc(db, 'users', uid), userDoc);
     } catch (error) {
       if (isPermissionError(error)) handleFirestoreError(error, OperationType.WRITE, `users/${uid}`);
       throw error;
     }
 
-    this.syncedHighs = nextHighs;
     this.state.cloudRevision = userDoc.cloudRevision;
     this.state.lastSyncedAt = Date.now();
     this.state.syncStatus = 'synced';
@@ -467,7 +503,7 @@ export class CloudService {
     return true;
   }
 
-  /** Change the player's public nickname and sync it atomically to /users/{uid} and leaderboards. */
+  /** Change the player's public nickname in /users/{uid} and sync it to leaderboards via the backend API. */
   async setNickname(raw: string): Promise<{ ok: boolean; reason?: string }> {
     const checked = validateNickname(raw);
     if (!checked.ok) return { ok: false, reason: checked.reason };
@@ -482,15 +518,15 @@ export class CloudService {
     this.state.syncStatus = 'syncing';
     this.emit();
     try {
-      const [remote] = await Promise.all([
-        this.readCloudSave(user.uid),
-        this.loadSyncedHighs(user.uid),
-      ]);
+      const remote = await this.readCloudSave(user.uid);
       const nextRev = Math.max(this.state.cloudRevision, remote?.cloudRevision ?? -1) + 1;
-      const ok = await this.writeCloudSaveAndBoards(user.uid, checked.value, nextRev);
+      const ok = await this.writeCloudSave(user.uid, checked.value, nextRev);
       if (!ok) return { ok: false, reason: 'error' };
       user.displayName = checked.value;
       writeStorage(`${NICKNAME_PREFIX}${user.uid}`, checked.value);
+      const curSkin = sanitizeSkinId(equippedSkin(store.data));
+      this.lastSyncedSkin = curSkin;
+      void this.syncLeaderboardProfile(checked.value, curSkin);
       this.emit();
       return { ok: true };
     } catch (error) {
@@ -522,7 +558,6 @@ export class CloudService {
 
     try {
       const cloud = await this.readCloudSave(user.uid);
-      await this.loadSyncedHighs(user.uid);
       if (cloud) {
         this.state.cloudRevision = cloud.cloudRevision;
         // Prefer the server-stored custom nickname if one exists.
@@ -533,28 +568,24 @@ export class CloudService {
         }
       }
       const { decision, cloudSave } = decideInitialSync(store.data, cloud);
+      this.lastSyncedSkin = sanitizeSkinId(equippedSkin(store.data));
 
       if (decision === 'same') {
         this.state.conflict = null;
         this.lastPushedFingerprint = progressFingerprint(store.data);
-        const camp = buildCampaignEntry(user.uid, user.displayName, store.data);
-        const needBoardSeed =
-          (!!camp && camp.rankScore > this.syncedHighs.campaignRank && camp.cleared >= this.syncedHighs.campaignCleared)
-          || (buildTimeAttackEntry(user.uid, user.displayName, store.data)?.score ?? 0) > this.syncedHighs.timeAttack
-          || ((buildDailyEntry(user.uid, user.displayName, store.data)?.score ?? 0) > (this.syncedHighs.dailyDay === vietnamDay() ? this.syncedHighs.dailyScore : 0));
-        if (needBoardSeed) {
-          return await this.writeCloudSaveAndBoards(user.uid, user.displayName, (cloud?.cloudRevision ?? 0) + 1);
-        }
         this.state.lastSyncedAt = timestampToMs(cloud?.updatedAt) ?? Date.now();
         this.state.syncStatus = 'synced';
         this.emit();
+        void this.flushVerifiedQueue();
         return true;
       }
 
       if (decision === 'upload') {
         this.state.conflict = null;
         const nextRev = cloud ? cloud.cloudRevision + 1 : 1;
-        return await this.writeCloudSaveAndBoards(user.uid, user.displayName, nextRev);
+        const ok = await this.writeCloudSave(user.uid, user.displayName, nextRev);
+        if (ok) void this.flushVerifiedQueue();
+        return ok;
       }
 
       if (decision === 'download' && cloud && cloudSave) {
@@ -562,9 +593,11 @@ export class CloudService {
         const preview = await previewSave(cloud.saveJson, store);
         if (preview && await importSave(store, preview)) {
           this.lastPushedFingerprint = progressFingerprint(store.data);
+          this.lastSyncedSkin = sanitizeSkinId(equippedSkin(store.data));
           this.state.lastSyncedAt = timestampToMs(cloud.updatedAt) ?? Date.now();
           this.state.syncStatus = 'synced';
           this.emit();
+          void this.flushVerifiedQueue();
           return true;
         }
         this.state.conflict = { cloud, cloudSave };
@@ -609,7 +642,14 @@ export class CloudService {
     this.state.syncStatus = 'syncing';
     this.emit();
     try {
-      await this.writeCloudSaveAndBoards(user.uid, user.displayName, this.state.cloudRevision + 1);
+      const ok = await this.writeCloudSave(user.uid, user.displayName, this.state.cloudRevision + 1);
+      if (ok) {
+        const curSkin = sanitizeSkinId(equippedSkin(store.data));
+        if (curSkin !== this.lastSyncedSkin) {
+          this.lastSyncedSkin = curSkin;
+          void this.syncLeaderboardProfile(user.displayName, curSkin);
+        }
+      }
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.state.syncStatus = msg.includes('offline') ? 'offline' : 'error';
@@ -641,14 +681,25 @@ export class CloudService {
         this.state.conflict = null;
         this.state.cloudRevision = conflict.cloud.cloudRevision;
         this.lastPushedFingerprint = progressFingerprint(store.data);
+        this.lastSyncedSkin = sanitizeSkinId(equippedSkin(store.data));
         this.state.lastSyncedAt = timestampToMs(conflict.cloud.updatedAt) ?? Date.now();
         this.state.syncStatus = 'synced';
         this.emit();
+        void this.flushVerifiedQueue();
         return true;
       }
 
       this.state.conflict = null;
-      return await this.writeCloudSaveAndBoards(user.uid, user.displayName, conflict.cloud.cloudRevision + 1);
+      const ok = await this.writeCloudSave(user.uid, user.displayName, conflict.cloud.cloudRevision + 1);
+      if (ok) {
+        const curSkin = sanitizeSkinId(equippedSkin(store.data));
+        if (curSkin !== this.lastSyncedSkin) {
+          this.lastSyncedSkin = curSkin;
+          void this.syncLeaderboardProfile(user.displayName, curSkin);
+        }
+        void this.flushVerifiedQueue();
+      }
+      return ok;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       this.state.syncStatus = msg.includes('offline') ? 'offline' : 'error';

@@ -190,8 +190,10 @@ function verify() {
   if (!baseline) required.push(notices);
   for (const path of required) check(files.has(path), `Missing ${path}`);
   if (!baseline) {
+    const serverOnlyDeps = new Set(['firebase-admin']);
     const text = files.get(notices).bytes.toString();
     for (const name of Object.keys(pkg.dependencies)) {
+      if (serverOnlyDeps.has(name)) continue;
       check(text.includes(`----- ${name}@${lock.packages[`node_modules/${name}`].version} (`), `Missing notice for ${name}`);
     }
   }

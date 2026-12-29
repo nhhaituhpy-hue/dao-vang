@@ -6,7 +6,7 @@ const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
 await build({
   input: 'server/index.ts',
   platform: 'node',
-  external: [/^node:/],
+  external: [/^node:/, /^firebase-admin(\/.*)?$/],
   transform: {
     define: {
       __APP_VERSION__: JSON.stringify(pkg.version),

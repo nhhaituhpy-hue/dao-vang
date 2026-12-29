@@ -2,431 +2,10 @@ import { createServer } from "node:http";
 import { readFileSync, readdirSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { gzipSync } from "node:zlib";
+import { getApps, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
 import { createHash, randomInt } from "node:crypto";
-// src/config/items.ts
-const GOLD = [
-	"gold-01",
-	"gold-02",
-	"gold-03",
-	"gold-04",
-	"gold-05"
-];
-const ROCK = [
-	"rock-01",
-	"rock-02",
-	"rock-03",
-	"rock-04",
-	"rock-05"
-];
-const ITEMS = {
-	"gold-small": {
-		id: "gold-small",
-		tag: "gold",
-		weight: 1,
-		value: 50,
-		size: 78,
-		radiusRatio: .42,
-		sprites: [
-			"gold-01",
-			"gold-02",
-			"gold-05"
-		],
-		sound: "gold"
-	},
-	"gold-medium": {
-		id: "gold-medium",
-		tag: "gold",
-		weight: 2,
-		value: 150,
-		size: 110,
-		radiusRatio: .42,
-		sprites: GOLD,
-		sound: "gold"
-	},
-	"gold-large": {
-		id: "gold-large",
-		tag: "gold",
-		weight: 4,
-		value: 500,
-		size: 156,
-		radiusRatio: .42,
-		sprites: GOLD,
-		sound: "gold"
-	},
-	"gold-giant": {
-		id: "gold-giant",
-		tag: "gold",
-		weight: 6,
-		value: 1e3,
-		size: 198,
-		radiusRatio: .42,
-		sprites: GOLD,
-		sound: "gold"
-	},
-	"gold-bag": {
-		id: "gold-bag",
-		tag: "gold",
-		weight: 3,
-		value: 350,
-		size: 108,
-		radiusRatio: .4,
-		sprites: ["gold-bag"],
-		sound: "gold"
-	},
-	"ancient-gold": {
-		id: "ancient-gold",
-		tag: "gold",
-		weight: 5,
-		value: 750,
-		size: 136,
-		radiusRatio: .4,
-		sprites: ["ancient-gold"],
-		sound: "gold"
-	},
-	diamond: {
-		id: "diamond",
-		tag: "gem",
-		weight: 1,
-		value: 600,
-		size: 68,
-		radiusRatio: .37,
-		sprites: ["diamond"],
-		sound: "gem"
-	},
-	"sun-crystal": {
-		id: "sun-crystal",
-		tag: "gem",
-		weight: 1,
-		value: 850,
-		size: 72,
-		radiusRatio: .37,
-		sprites: ["sun-crystal"],
-		sound: "gem"
-	},
-	"ice-crystal": {
-		id: "ice-crystal",
-		tag: "gem",
-		weight: 2,
-		value: 1100,
-		size: 96,
-		radiusRatio: .4,
-		sprites: ["ice-crystal"],
-		sound: "gem"
-	},
-	"diamond-pink": {
-		id: "diamond-pink",
-		tag: "gem",
-		weight: 1,
-		value: 950,
-		size: 72,
-		radiusRatio: .37,
-		sprites: ["diamond-pink"],
-		sound: "gem"
-	},
-	amethyst: {
-		id: "amethyst",
-		tag: "gem",
-		weight: 1,
-		value: 2600,
-		size: 76,
-		radiusRatio: .38,
-		sprites: ["amethyst"],
-		sound: "gem"
-	},
-	meteor: {
-		id: "meteor",
-		tag: "rock",
-		weight: 5,
-		value: 80,
-		size: 98,
-		radiusRatio: .4,
-		sprites: ["meteor"],
-		sound: "rock"
-	},
-	"star-shard": {
-		id: "star-shard",
-		tag: "treasure",
-		weight: 2,
-		value: 3e3,
-		size: 84,
-		radiusRatio: .38,
-		sprites: ["star-shard"],
-		sound: "treasure"
-	},
-	crown: {
-		id: "crown",
-		tag: "gem",
-		weight: 2,
-		value: 2400,
-		size: 84,
-		radiusRatio: .39,
-		sprites: ["crown"],
-		sound: "gem"
-	},
-	bullion: {
-		id: "bullion",
-		tag: "gold",
-		weight: 3,
-		value: 2100,
-		size: 98,
-		radiusRatio: .38,
-		sprites: ["bullion"],
-		sound: "gold"
-	},
-	idol: {
-		id: "idol",
-		tag: "treasure",
-		weight: 4,
-		value: 1500,
-		size: 110,
-		radiusRatio: .4,
-		sprites: ["idol"],
-		sound: "treasure"
-	},
-	spikes: {
-		id: "spikes",
-		tag: "trap",
-		weight: 0,
-		value: 0,
-		size: 78,
-		radiusRatio: .37,
-		sprites: ["spikes"],
-		sound: "trap"
-	},
-	"hot-gold": {
-		id: "hot-gold",
-		tag: "gold",
-		weight: 5,
-		value: 1900,
-		size: 138,
-		radiusRatio: .4,
-		sprites: ["hot-gold"],
-		sound: "gold"
-	},
-	ruby: {
-		id: "ruby",
-		tag: "gem",
-		weight: 1,
-		value: 1700,
-		size: 74,
-		radiusRatio: .38,
-		sprites: ["ruby"],
-		sound: "gem"
-	},
-	"diamond-black": {
-		id: "diamond-black",
-		tag: "gem",
-		weight: 2,
-		value: 2200,
-		size: 82,
-		radiusRatio: .38,
-		sprites: ["diamond-black"],
-		sound: "gem"
-	},
-	obsidian: {
-		id: "obsidian",
-		tag: "rock",
-		weight: 5,
-		value: 60,
-		size: 106,
-		radiusRatio: .4,
-		sprites: ["obsidian"],
-		sound: "rock"
-	},
-	pearl: {
-		id: "pearl",
-		tag: "gem",
-		weight: 1,
-		value: 1500,
-		size: 74,
-		radiusRatio: .38,
-		sprites: ["pearl"],
-		sound: "gem"
-	},
-	"sea-coin": {
-		id: "sea-coin",
-		tag: "gold",
-		weight: 1,
-		value: 450,
-		size: 104,
-		radiusRatio: .28,
-		sprites: ["sea-coin"],
-		sound: "gold"
-	},
-	chest: {
-		id: "chest",
-		tag: "treasure",
-		weight: 5,
-		value: 1800,
-		size: 124,
-		radiusRatio: .4,
-		sprites: ["chest"],
-		sound: "treasure"
-	},
-	"sea-mine": {
-		id: "sea-mine",
-		tag: "tnt",
-		weight: 0,
-		value: 0,
-		size: 84,
-		radiusRatio: .36,
-		sprites: ["sea-mine"],
-		sound: "tnt"
-	},
-	emerald: {
-		id: "emerald",
-		tag: "gem",
-		weight: 1,
-		value: 1200,
-		size: 74,
-		radiusRatio: .38,
-		sprites: ["emerald"],
-		sound: "gem"
-	},
-	mushroom: {
-		id: "mushroom",
-		tag: "plant",
-		weight: 1,
-		value: 0,
-		size: 80,
-		radiusRatio: .39,
-		sprites: ["mushroom"],
-		sound: "plant",
-		benefit: "slowdown"
-	},
-	lotus: {
-		id: "lotus",
-		tag: "plant",
-		weight: 1,
-		value: 0,
-		size: 80,
-		radiusRatio: .4,
-		sprites: ["lotus"],
-		sound: "plant",
-		benefit: "time"
-	},
-	opal: {
-		id: "opal",
-		tag: "gem",
-		weight: 1,
-		value: 700,
-		size: 74,
-		radiusRatio: .38,
-		sprites: ["opal"],
-		sound: "gem"
-	},
-	"dino-skull": {
-		id: "dino-skull",
-		tag: "junk",
-		weight: 3,
-		value: 20,
-		size: 92,
-		radiusRatio: .36,
-		sprites: ["dino-skull"],
-		sound: "junk"
-	},
-	fossil: {
-		id: "fossil",
-		tag: "rock",
-		weight: 5,
-		value: 40,
-		size: 108,
-		radiusRatio: .42,
-		sprites: ["fossil"],
-		sound: "rock"
-	},
-	"rock-small": {
-		id: "rock-small",
-		tag: "rock",
-		weight: 2,
-		value: 10,
-		size: 78,
-		radiusRatio: .43,
-		sprites: ROCK,
-		sound: "rock"
-	},
-	"rock-big": {
-		id: "rock-big",
-		tag: "rock",
-		weight: 5,
-		value: 30,
-		size: 134,
-		radiusRatio: .43,
-		sprites: ROCK,
-		sound: "rock"
-	},
-	bone: {
-		id: "bone",
-		tag: "junk",
-		weight: 2,
-		value: 25,
-		size: 92,
-		radiusRatio: .36,
-		sprites: ["bone"],
-		sound: "junk"
-	},
-	"mystery-bag": {
-		id: "mystery-bag",
-		tag: "mystery",
-		weight: 1,
-		value: 0,
-		size: 74,
-		radiusRatio: .4,
-		sprites: ["mystery-bag"],
-		sound: "bag"
-	},
-	tnt: {
-		id: "tnt",
-		tag: "tnt",
-		weight: 0,
-		value: 0,
-		size: 84,
-		radiusRatio: .36,
-		sprites: ["tnt"],
-		sound: "tnt"
-	},
-	mole: {
-		id: "mole",
-		tag: "animal",
-		weight: 1,
-		value: 60,
-		size: 92,
-		radiusRatio: .34,
-		sprites: ["mole-1"],
-		frames: [
-			"mole-1",
-			"mole-2",
-			"mole-3",
-			"mole-4"
-		],
-		clip: "mole",
-		speed: 70,
-		sound: "animal"
-	},
-	"mole-gem": {
-		id: "mole-gem",
-		tag: "animal",
-		weight: 1,
-		value: 800,
-		size: 92,
-		radiusRatio: .34,
-		sprites: ["mole-gem-1"],
-		frames: [
-			"mole-gem-1",
-			"mole-gem-2",
-			"mole-gem-3",
-			"mole-gem-4"
-		],
-		clip: "mole-gem",
-		speed: 115,
-		sound: "animal"
-	}
-};
-function itemDef(kind) {
-	const def = ITEMS[kind];
-	if (!def) throw new Error(`Unknown item kind: ${kind}`);
-	return def;
-}
 // src/config/tuning.ts
 /** Design space shared by the simulation and the presentation layer. */
 const DESIGN = {
@@ -531,6 +110,15 @@ const TUNING = {
 	doubleHook: { reach: 145 },
 	/** Blast shield: TNT blasts blocked per level. */
 	blastShield: { charges: 1 }
+};
+/** Spawn region for generated items, inside the reachable cone. */
+const SPAWN = {
+	top: 450,
+	bottom: 1030,
+	left: 44,
+	right: 1876,
+	padding: 22,
+	coneMarginDeg: 4
 };
 // src/config/levels.ts
 /**
@@ -2204,7 +1792,640 @@ const LEVELS = [
 	}] : []
 ];
 LEVELS[0];
-LEVELS.filter((level) => !level.hidden);
+/** Official levels in campaign order (the hidden practice level is left out). */
+const CAMPAIGN_LEVELS = LEVELS.filter((level) => !level.hidden);
+function findLevel(id) {
+	return LEVELS.find((level) => level.id === id);
+}
+/** Spawn region for a given grab radius, kept below the grass line and inside the pit. */
+function spawnBounds(r) {
+	return {
+		left: SPAWN.left + r,
+		right: SPAWN.right - r,
+		top: Math.max(270 + r + 14, SPAWN.top),
+		bottom: SPAWN.bottom - r
+	};
+}
+// src/config/shop.ts
+const SHOP_ITEMS = [
+	{
+		id: "dynamite",
+		nameKey: "shop.item.dynamite",
+		descKey: "shop.item.dynamite.desc",
+		effectKey: "shop.item.dynamite.effect",
+		durationKey: "shop.dur.use",
+		price: 300,
+		max: 5,
+		trigger: "use",
+		page: 0
+	},
+	{
+		id: "clover",
+		nameKey: "shop.item.clover",
+		descKey: "shop.item.clover.desc",
+		effectKey: "shop.item.clover.effect",
+		durationKey: "shop.dur.level",
+		price: 1100,
+		max: 1,
+		trigger: "level",
+		page: 0
+	},
+	{
+		id: "diamond-polish",
+		nameKey: "shop.item.diamond-polish",
+		descKey: "shop.item.diamond-polish.desc",
+		effectKey: "shop.item.diamond-polish.effect",
+		durationKey: "shop.dur.level",
+		price: 2200,
+		max: 1,
+		trigger: "level",
+		page: 0
+	},
+	{
+		id: "strength",
+		nameKey: "shop.item.strength",
+		descKey: "shop.item.strength.desc",
+		effectKey: "shop.item.strength.effect",
+		durationKey: "shop.dur.level",
+		price: 1500,
+		max: 1,
+		trigger: "level",
+		page: 0
+	},
+	{
+		id: "gold-book",
+		nameKey: "shop.item.gold-book",
+		descKey: "shop.item.gold-book.desc",
+		effectKey: "shop.item.gold-book.effect",
+		durationKey: "shop.dur.level",
+		price: 2400,
+		max: 1,
+		trigger: "level",
+		page: 0
+	},
+	{
+		id: "stone-book",
+		nameKey: "shop.item.stone-book",
+		descKey: "shop.item.stone-book.desc",
+		effectKey: "shop.item.stone-book.effect",
+		durationKey: "shop.dur.level",
+		price: 800,
+		max: 1,
+		trigger: "level",
+		page: 0
+	},
+	{
+		id: "mining-bomb",
+		nameKey: "shop.item.mining-bomb",
+		descKey: "shop.item.mining-bomb.desc",
+		effectKey: "shop.item.mining-bomb.effect",
+		durationKey: "shop.dur.use",
+		price: 2e3,
+		max: 3,
+		trigger: "use",
+		page: 0
+	},
+	{
+		id: "magnet",
+		nameKey: "shop.item.magnet",
+		descKey: "shop.item.magnet.desc",
+		effectKey: "shop.item.magnet.effect",
+		durationKey: "shop.dur.nextDrop",
+		price: 1800,
+		max: 3,
+		trigger: "use",
+		page: 0
+	},
+	{
+		id: "hourglass",
+		nameKey: "shop.item.hourglass",
+		descKey: "shop.item.hourglass.desc",
+		effectKey: "shop.item.hourglass.effect",
+		durationKey: "shop.dur.use",
+		price: 1600,
+		max: 2,
+		trigger: "use",
+		page: 1
+	},
+	{
+		id: "xray-glasses",
+		nameKey: "shop.item.xray-glasses",
+		descKey: "shop.item.xray-glasses.desc",
+		effectKey: "shop.item.xray-glasses.effect",
+		durationKey: "shop.dur.level",
+		price: 900,
+		max: 1,
+		trigger: "level",
+		page: 1
+	},
+	{
+		id: "double-hook",
+		nameKey: "shop.item.double-hook",
+		descKey: "shop.item.double-hook.desc",
+		effectKey: "shop.item.double-hook.effect",
+		durationKey: "shop.dur.level",
+		price: 5e3,
+		max: 1,
+		trigger: "level",
+		page: 1
+	},
+	{
+		id: "oil",
+		nameKey: "shop.item.oil",
+		descKey: "shop.item.oil.desc",
+		effectKey: "shop.item.oil.effect",
+		durationKey: "shop.dur.level",
+		price: 1200,
+		max: 1,
+		trigger: "level",
+		page: 1
+	},
+	{
+		id: "blast-shield",
+		nameKey: "shop.item.blast-shield",
+		descKey: "shop.item.blast-shield.desc",
+		effectKey: "shop.item.blast-shield.effect",
+		durationKey: "shop.dur.level",
+		price: 1600,
+		max: 1,
+		trigger: "level",
+		page: 1
+	},
+	{
+		id: "slowdown",
+		nameKey: "shop.item.slowdown",
+		descKey: "shop.item.slowdown.desc",
+		effectKey: "shop.item.slowdown.effect",
+		durationKey: "shop.dur.use",
+		price: 750,
+		max: 3,
+		trigger: "use",
+		page: 1
+	},
+	{
+		id: "detector",
+		nameKey: "shop.item.detector",
+		descKey: "shop.item.detector.desc",
+		effectKey: "shop.item.detector.effect",
+		durationKey: "shop.dur.level",
+		price: 650,
+		max: 1,
+		trigger: "level",
+		page: 1
+	},
+	{
+		id: "revival",
+		nameKey: "shop.item.revival",
+		descKey: "shop.item.revival.desc",
+		effectKey: "shop.item.revival.effect",
+		durationKey: "shop.dur.gameover",
+		price: 4e3,
+		max: 2,
+		trigger: "gameover",
+		page: 1
+	}
+];
+const PASSIVE_ITEMS = [
+	"clover",
+	"diamond-polish",
+	"strength",
+	"gold-book",
+	"stone-book",
+	"xray-glasses",
+	"double-hook",
+	"oil",
+	"blast-shield",
+	"detector"
+];
+function shopItem(id) {
+	const def = SHOP_ITEMS.find((item) => item.id === id);
+	if (!def) throw new Error(`Unknown shop item: ${id}`);
+	return def;
+}
+// src/config/items.ts
+const GOLD = [
+	"gold-01",
+	"gold-02",
+	"gold-03",
+	"gold-04",
+	"gold-05"
+];
+const ROCK = [
+	"rock-01",
+	"rock-02",
+	"rock-03",
+	"rock-04",
+	"rock-05"
+];
+const ITEMS = {
+	"gold-small": {
+		id: "gold-small",
+		tag: "gold",
+		weight: 1,
+		value: 50,
+		size: 78,
+		radiusRatio: .42,
+		sprites: [
+			"gold-01",
+			"gold-02",
+			"gold-05"
+		],
+		sound: "gold"
+	},
+	"gold-medium": {
+		id: "gold-medium",
+		tag: "gold",
+		weight: 2,
+		value: 150,
+		size: 110,
+		radiusRatio: .42,
+		sprites: GOLD,
+		sound: "gold"
+	},
+	"gold-large": {
+		id: "gold-large",
+		tag: "gold",
+		weight: 4,
+		value: 500,
+		size: 156,
+		radiusRatio: .42,
+		sprites: GOLD,
+		sound: "gold"
+	},
+	"gold-giant": {
+		id: "gold-giant",
+		tag: "gold",
+		weight: 6,
+		value: 1e3,
+		size: 198,
+		radiusRatio: .42,
+		sprites: GOLD,
+		sound: "gold"
+	},
+	"gold-bag": {
+		id: "gold-bag",
+		tag: "gold",
+		weight: 3,
+		value: 350,
+		size: 108,
+		radiusRatio: .4,
+		sprites: ["gold-bag"],
+		sound: "gold"
+	},
+	"ancient-gold": {
+		id: "ancient-gold",
+		tag: "gold",
+		weight: 5,
+		value: 750,
+		size: 136,
+		radiusRatio: .4,
+		sprites: ["ancient-gold"],
+		sound: "gold"
+	},
+	diamond: {
+		id: "diamond",
+		tag: "gem",
+		weight: 1,
+		value: 600,
+		size: 68,
+		radiusRatio: .37,
+		sprites: ["diamond"],
+		sound: "gem"
+	},
+	"sun-crystal": {
+		id: "sun-crystal",
+		tag: "gem",
+		weight: 1,
+		value: 850,
+		size: 72,
+		radiusRatio: .37,
+		sprites: ["sun-crystal"],
+		sound: "gem"
+	},
+	"ice-crystal": {
+		id: "ice-crystal",
+		tag: "gem",
+		weight: 2,
+		value: 1100,
+		size: 96,
+		radiusRatio: .4,
+		sprites: ["ice-crystal"],
+		sound: "gem"
+	},
+	"diamond-pink": {
+		id: "diamond-pink",
+		tag: "gem",
+		weight: 1,
+		value: 950,
+		size: 72,
+		radiusRatio: .37,
+		sprites: ["diamond-pink"],
+		sound: "gem"
+	},
+	amethyst: {
+		id: "amethyst",
+		tag: "gem",
+		weight: 1,
+		value: 2600,
+		size: 76,
+		radiusRatio: .38,
+		sprites: ["amethyst"],
+		sound: "gem"
+	},
+	meteor: {
+		id: "meteor",
+		tag: "rock",
+		weight: 5,
+		value: 80,
+		size: 98,
+		radiusRatio: .4,
+		sprites: ["meteor"],
+		sound: "rock"
+	},
+	"star-shard": {
+		id: "star-shard",
+		tag: "treasure",
+		weight: 2,
+		value: 3e3,
+		size: 84,
+		radiusRatio: .38,
+		sprites: ["star-shard"],
+		sound: "treasure"
+	},
+	crown: {
+		id: "crown",
+		tag: "gem",
+		weight: 2,
+		value: 2400,
+		size: 84,
+		radiusRatio: .39,
+		sprites: ["crown"],
+		sound: "gem"
+	},
+	bullion: {
+		id: "bullion",
+		tag: "gold",
+		weight: 3,
+		value: 2100,
+		size: 98,
+		radiusRatio: .38,
+		sprites: ["bullion"],
+		sound: "gold"
+	},
+	idol: {
+		id: "idol",
+		tag: "treasure",
+		weight: 4,
+		value: 1500,
+		size: 110,
+		radiusRatio: .4,
+		sprites: ["idol"],
+		sound: "treasure"
+	},
+	spikes: {
+		id: "spikes",
+		tag: "trap",
+		weight: 0,
+		value: 0,
+		size: 78,
+		radiusRatio: .37,
+		sprites: ["spikes"],
+		sound: "trap"
+	},
+	"hot-gold": {
+		id: "hot-gold",
+		tag: "gold",
+		weight: 5,
+		value: 1900,
+		size: 138,
+		radiusRatio: .4,
+		sprites: ["hot-gold"],
+		sound: "gold"
+	},
+	ruby: {
+		id: "ruby",
+		tag: "gem",
+		weight: 1,
+		value: 1700,
+		size: 74,
+		radiusRatio: .38,
+		sprites: ["ruby"],
+		sound: "gem"
+	},
+	"diamond-black": {
+		id: "diamond-black",
+		tag: "gem",
+		weight: 2,
+		value: 2200,
+		size: 82,
+		radiusRatio: .38,
+		sprites: ["diamond-black"],
+		sound: "gem"
+	},
+	obsidian: {
+		id: "obsidian",
+		tag: "rock",
+		weight: 5,
+		value: 60,
+		size: 106,
+		radiusRatio: .4,
+		sprites: ["obsidian"],
+		sound: "rock"
+	},
+	pearl: {
+		id: "pearl",
+		tag: "gem",
+		weight: 1,
+		value: 1500,
+		size: 74,
+		radiusRatio: .38,
+		sprites: ["pearl"],
+		sound: "gem"
+	},
+	"sea-coin": {
+		id: "sea-coin",
+		tag: "gold",
+		weight: 1,
+		value: 450,
+		size: 104,
+		radiusRatio: .28,
+		sprites: ["sea-coin"],
+		sound: "gold"
+	},
+	chest: {
+		id: "chest",
+		tag: "treasure",
+		weight: 5,
+		value: 1800,
+		size: 124,
+		radiusRatio: .4,
+		sprites: ["chest"],
+		sound: "treasure"
+	},
+	"sea-mine": {
+		id: "sea-mine",
+		tag: "tnt",
+		weight: 0,
+		value: 0,
+		size: 84,
+		radiusRatio: .36,
+		sprites: ["sea-mine"],
+		sound: "tnt"
+	},
+	emerald: {
+		id: "emerald",
+		tag: "gem",
+		weight: 1,
+		value: 1200,
+		size: 74,
+		radiusRatio: .38,
+		sprites: ["emerald"],
+		sound: "gem"
+	},
+	mushroom: {
+		id: "mushroom",
+		tag: "plant",
+		weight: 1,
+		value: 0,
+		size: 80,
+		radiusRatio: .39,
+		sprites: ["mushroom"],
+		sound: "plant",
+		benefit: "slowdown"
+	},
+	lotus: {
+		id: "lotus",
+		tag: "plant",
+		weight: 1,
+		value: 0,
+		size: 80,
+		radiusRatio: .4,
+		sprites: ["lotus"],
+		sound: "plant",
+		benefit: "time"
+	},
+	opal: {
+		id: "opal",
+		tag: "gem",
+		weight: 1,
+		value: 700,
+		size: 74,
+		radiusRatio: .38,
+		sprites: ["opal"],
+		sound: "gem"
+	},
+	"dino-skull": {
+		id: "dino-skull",
+		tag: "junk",
+		weight: 3,
+		value: 20,
+		size: 92,
+		radiusRatio: .36,
+		sprites: ["dino-skull"],
+		sound: "junk"
+	},
+	fossil: {
+		id: "fossil",
+		tag: "rock",
+		weight: 5,
+		value: 40,
+		size: 108,
+		radiusRatio: .42,
+		sprites: ["fossil"],
+		sound: "rock"
+	},
+	"rock-small": {
+		id: "rock-small",
+		tag: "rock",
+		weight: 2,
+		value: 10,
+		size: 78,
+		radiusRatio: .43,
+		sprites: ROCK,
+		sound: "rock"
+	},
+	"rock-big": {
+		id: "rock-big",
+		tag: "rock",
+		weight: 5,
+		value: 30,
+		size: 134,
+		radiusRatio: .43,
+		sprites: ROCK,
+		sound: "rock"
+	},
+	bone: {
+		id: "bone",
+		tag: "junk",
+		weight: 2,
+		value: 25,
+		size: 92,
+		radiusRatio: .36,
+		sprites: ["bone"],
+		sound: "junk"
+	},
+	"mystery-bag": {
+		id: "mystery-bag",
+		tag: "mystery",
+		weight: 1,
+		value: 0,
+		size: 74,
+		radiusRatio: .4,
+		sprites: ["mystery-bag"],
+		sound: "bag"
+	},
+	tnt: {
+		id: "tnt",
+		tag: "tnt",
+		weight: 0,
+		value: 0,
+		size: 84,
+		radiusRatio: .36,
+		sprites: ["tnt"],
+		sound: "tnt"
+	},
+	mole: {
+		id: "mole",
+		tag: "animal",
+		weight: 1,
+		value: 60,
+		size: 92,
+		radiusRatio: .34,
+		sprites: ["mole-1"],
+		frames: [
+			"mole-1",
+			"mole-2",
+			"mole-3",
+			"mole-4"
+		],
+		clip: "mole",
+		speed: 70,
+		sound: "animal"
+	},
+	"mole-gem": {
+		id: "mole-gem",
+		tag: "animal",
+		weight: 1,
+		value: 800,
+		size: 92,
+		radiusRatio: .34,
+		sprites: ["mole-gem-1"],
+		frames: [
+			"mole-gem-1",
+			"mole-gem-2",
+			"mole-gem-3",
+			"mole-gem-4"
+		],
+		clip: "mole-gem",
+		speed: 115,
+		sound: "animal"
+	}
+};
+function itemDef(kind) {
+	const def = ITEMS[kind];
+	if (!def) throw new Error(`Unknown item kind: ${kind}`);
+	return def;
+}
 // src/gameplay/geometry.ts
 /**
 * Continuous collision: the first parameter t in [0, 1] where the segment (x0,y0)->(x1,y1)
@@ -2226,6 +2447,7 @@ function segmentCircleT(x0, y0, x1, y1, cx, cy, r) {
 	return t >= 0 && t <= 1 ? t : -1;
 }
 const degToRad = (deg) => deg * Math.PI / 180;
+const radToDeg = (rad) => rad * 180 / Math.PI;
 function lerp(a, b, t) {
 	return a + (b - a) * t;
 }
@@ -2275,7 +2497,204 @@ var Rng = class {
 };
 // src/gameplay/generate.ts
 const grabRadius = (def) => def.size * def.radiusRatio;
+function angleFromPivot(x, y) {
+	return Math.atan2(y - PIVOT.y, x - PIVOT.x) * 180 / Math.PI;
+}
+/** True when the claw can aim at (x, y): the point lies inside the swing cone. */
+function inReachCone(x, y, marginDeg = SPAWN.coneMarginDeg) {
+	const a = angleFromPivot(x, y);
+	return a >= TUNING.swing.minDeg + marginDeg && a <= TUNING.swing.maxDeg - marginDeg;
+}
+function expectedValue(items) {
+	let total = 0;
+	for (const { def } of items) total += def.tag === "mystery" ? 250 : def.value;
+	return total;
+}
+function expand(counts, rng) {
+	const entries = [];
+	for (const [kind, count] of Object.entries(counts)) {
+		const def = itemDef(kind);
+		for (let i = 0; i < count; i++) entries.push({
+			kind,
+			def,
+			sprite: rng.pick(def.sprites)
+		});
+	}
+	return entries.sort((a, b) => b.def.size - a.def.size);
+}
+/** Random non-overlapping placement inside the reachable pit. Returns null if anything does not fit. */
+function tryPlace(entries, rng) {
+	const placed = [];
+	for (const entry of entries) {
+		const r = grabRadius(entry.def);
+		const bounds = spawnBounds(r);
+		let ok = false;
+		for (let attempt = 0; attempt < 90 && !ok; attempt++) {
+			const x = rng.range(bounds.left, bounds.right);
+			const y = rng.range(bounds.top, bounds.bottom);
+			if (!inReachCone(x, y)) continue;
+			let free = true;
+			for (const other of placed) if (Math.hypot(other.x - x, other.y - y) < other.r + r + SPAWN.padding) {
+				free = false;
+				break;
+			}
+			if (!free) continue;
+			placed.push({
+				uid: placed.length + 1,
+				kind: entry.kind,
+				def: entry.def,
+				sprite: entry.sprite,
+				x,
+				y,
+				px: x,
+				py: y,
+				r,
+				dir: rng.next() < .5 ? -1 : 1,
+				t: rng.range(0, 1)
+			});
+			ok = true;
+		}
+		if (!ok) return null;
+	}
+	return placed;
+}
+/** Angular resolution of the checks; the claw itself sweeps about 3 degrees per step. */
+const REACH_STEP_DEG = .5;
+/** The claw sweeps up to about 3.1 degrees per step, so a clear run must be at least this wide to be hit. */
+const MIN_AIM_SPAN_DEG = 3.5;
+/** The item the claw would bite first if released at `angleDeg` right now (null: nothing). */
+function firstHit(items, angleDeg) {
+	const a = degToRad(angleDeg);
+	const farX = PIVOT.x + Math.cos(a) * 4e3;
+	const farY = PIVOT.y + Math.sin(a) * 4e3;
+	let best = null;
+	let bestT = Number.POSITIVE_INFINITY;
+	for (const item of items) {
+		const t = segmentCircleT(PIVOT.x, PIVOT.y, farX, farY, item.x, item.y, item.r + TUNING.jawRadius);
+		if (t >= 0 && t < bestT) {
+			bestT = t;
+			best = item;
+		}
+	}
+	return best;
+}
+/** Widest run of consecutive release angles (in degrees) on which `item` is what the claw grabs first. */
+function aimSpan(items, item) {
+	const distance = Math.hypot(item.x - PIVOT.x, item.y - PIVOT.y);
+	const centre = angleFromPivot(item.x, item.y);
+	const halfWidth = radToDeg(Math.atan2(item.r + TUNING.jawRadius, distance));
+	let best = 0;
+	let run = 0;
+	for (let offset = -halfWidth; offset <= halfWidth; offset += REACH_STEP_DEG) {
+		const angle = centre + offset;
+		run = angle >= TUNING.swing.minDeg && angle <= TUNING.swing.maxDeg && firstHit(items, angle) === item ? run + REACH_STEP_DEG : 0;
+		if (run > best) best = run;
+	}
+	return best;
+}
+/** True when the player can aim straight at `item` without clearing anything first. */
+const isInTheOpen = (items, item) => aimSpan(items, item) >= MIN_AIM_SPAN_DEG;
+/** The shell blocks a direct payout, even though its core is a gem. */
+const startsFrozen = (item) => item.kind === "ice-crystal";
+/** Total value of treasure the player can aim straight at: what a level is winnable on by itself. */
+function exposedValue(items) {
+	let total = 0;
+	for (const item of items) if (item.kind !== "sea-coin" && !startsFrozen(item) && (item.def.tag === "gold" || item.def.tag === "gem") && isInTheOpen(items, item)) total += item.def.value;
+	return total;
+}
+/** The first TNT crate that has another crate inside blast reach, so the two would chain. */
+function tntChain(items) {
+	const crates = items.filter((item) => item.def.tag === "tnt");
+	for (const crate of crates) if (crates.some((other) => other !== crate && Math.hypot(other.x - crate.x, other.y - crate.y) <= TUNING.tnt.radius + other.r * .6)) return crate;
+	return null;
+}
+/** Fairness rules from plan section 9.2. Returns a list of problems (empty when valid). */
+function validate(items, preset) {
+	const problems = [];
+	for (const item of items) {
+		if (!inReachCone(item.x, item.y)) problems.push(`${item.kind}#${item.uid} lies outside the swing cone`);
+		if (preset.tutorial && (item.def.tag === "tnt" || item.def.clip)) problems.push(`${item.kind} is not allowed in a tutorial level`);
+	}
+	for (let i = 0; i < items.length; i++) for (let j = i + 1; j < items.length; j++) {
+		const a = items[i];
+		const b = items[j];
+		if (Math.hypot(a.x - b.x, a.y - b.y) < a.r + b.r) problems.push(`${a.kind}#${a.uid} overlaps ${b.kind}#${b.uid}`);
+	}
+	if (expectedValue(items) < preset.target * 1.8) problems.push("treasure is worth less than 1.8x the target");
+	if (exposedValue(items) < preset.target) problems.push("treasure in the open is worth less than the target");
+	if (!items.some((item) => item.def.tag === "gold" || item.def.tag === "gem")) problems.push("no valuable item in the level");
+	if (preset.rules?.includes("open-tnt") && !items.some((item) => item.def.tag === "tnt" && isInTheOpen(items, item))) problems.push("no TNT crate can be aimed at directly");
+	if (preset.rules?.includes("tnt-chain") && !tntChain(items)) problems.push("no two TNT crates close enough to chain");
+	return problems;
+}
+/** The layout of exactly `seed`, when it places every item and passes validation; null otherwise. */
+function layoutFor(preset, seed) {
+	const rng = new Rng(seed);
+	const items = tryPlace(expand(preset.counts, rng), rng);
+	return items && validate(items, preset).length === 0 ? items : null;
+}
+/**
+* Deterministic level layout. Tries the preset seed, then nearby seeds, until the layout
+* places every item and passes validation. Throws only when no seed works (bad preset).
+*/
+function generateLevel(preset, seedBase = preset.seed, attempts = 60) {
+	for (let i = 0; i < attempts; i++) {
+		const seed = seedBase + i * 7919 >>> 0;
+		const items = layoutFor(preset, seed);
+		if (items) return {
+			items,
+			seed
+		};
+	}
+	throw new Error(`Level ${preset.id}: could not generate a valid layout from ${attempts} seeds`);
+}
 // src/gameplay/level.ts
+const NO_BUFFS = {
+	strength: false,
+	polish: false,
+	goldBook: false,
+	stoneBook: false,
+	clover: false
+};
+const NO_GEAR = {
+	bomb: 0,
+	magnet: 0,
+	hourglass: 0,
+	slowdown: 0,
+	doubleHook: false,
+	oil: false,
+	xray: false,
+	detector: false,
+	shield: 0
+};
+/**
+* Shop items -> simulation options. The passive books and drinks are the sim's buffs.
+* Hand dynamite adds to the level's own allotment; each is counted once.
+*/
+function optionsFromLoadout(loadout, preset = { dynamites: 0 }) {
+	const has = (id) => loadout.passives?.includes(id) ?? false;
+	return {
+		dynamites: (preset.dynamites ?? 0) + (loadout.dynamites ?? 0),
+		buffs: {
+			clover: has("clover"),
+			polish: has("diamond-polish"),
+			strength: has("strength"),
+			goldBook: has("gold-book"),
+			stoneBook: has("stone-book")
+		},
+		gear: {
+			bomb: loadout.bomb ?? 0,
+			magnet: loadout.magnet ?? 0,
+			hourglass: loadout.hourglass ?? 0,
+			slowdown: loadout.slowdown ?? 0,
+			doubleHook: has("double-hook"),
+			oil: has("oil"),
+			xray: has("xray-glasses"),
+			detector: has("detector"),
+			shield: has("blast-shield") ? TUNING.blastShield.charges : 0
+		}
+	};
+}
 /** Pull speed for a grabbed item: heavier is much slower, the strength drink speeds it up. */
 function pullSpeedFor(weight, strength) {
 	const power = strength ? TUNING.strengthMultiplier : 1;
@@ -2283,8 +2702,2201 @@ function pullSpeedFor(weight, strength) {
 	const v = TUNING.pullBase * power / (1 + TUNING.pullWeightK * load);
 	return Math.max(TUNING.pullMin, Math.min(TUNING.pullMax, v));
 }
+/** Mystery bag table from plan section 8.1: [normal %, clover %, reward]. */
+const MYSTERY_TABLE = [
+	[
+		30,
+		10,
+		() => ({
+			kind: "money",
+			amount: 0
+		})
+	],
+	[
+		25,
+		20,
+		() => ({
+			kind: "money",
+			amount: 0
+		})
+	],
+	[
+		15,
+		25,
+		() => ({
+			kind: "money",
+			amount: 0
+		})
+	],
+	[
+		5,
+		15,
+		() => ({
+			kind: "money",
+			amount: 0
+		})
+	],
+	[
+		10,
+		10,
+		() => ({ kind: "dynamite" })
+	],
+	[
+		8,
+		10,
+		() => ({ kind: "strength" })
+	],
+	[
+		5,
+		7,
+		() => ({
+			kind: "time",
+			seconds: 4
+		})
+	],
+	[
+		2,
+		3,
+		() => ({
+			kind: "treasure",
+			amount: 0
+		})
+	]
+];
+const MONEY_RANGES = [
+	[20, 50],
+	[100, 200],
+	[300, 500],
+	[600, 1e3]
+];
+function rollMystery(rng, clover) {
+	const weights = MYSTERY_TABLE.map((row) => clover ? row[1] : row[0]);
+	const index = rng.weighted(MYSTERY_TABLE.map((_, i) => i), weights);
+	const reward = MYSTERY_TABLE[index][2]();
+	if (reward.kind === "money" || reward.kind === "treasure") {
+		const [min, max] = reward.kind === "treasure" ? [1e3, 1500] : MONEY_RANGES[index];
+		return {
+			kind: reward.kind,
+			amount: rng.int(min, max)
+		};
+	}
+	return reward;
+}
+const floats = (item) => item.kind === "meteor" || item.kind === "star-shard";
+const DEG = Math.PI / 180;
 const SWING_MID = (TUNING.swing.minDeg + TUNING.swing.maxDeg) / 2;
 const SWING_AMP = (TUNING.swing.maxDeg - TUNING.swing.minDeg) / 2;
+/**
+* Pure gameplay for one level: pendulum, drop, pull with weight, scoring, clock and combo.
+* No renderer or DOM access, so it runs in unit tests and at a fixed step.
+*/
+var LevelSim = class {
+	items;
+	gone = /* @__PURE__ */ new Set();
+	frozen = /* @__PURE__ */ new Set();
+	preset;
+	traditional;
+	buffs;
+	gear;
+	rng;
+	/** What each mystery bag will pay, drawn once per level so the x-ray glasses can be honest. */
+	rolls = /* @__PURE__ */ new Map();
+	/** Items the armed magnet is sliding towards the claw this step (for the effects layer). */
+	pulled = [];
+	state = "swing";
+	/** Swing phase in periods; never resets, so the claw resumes in the same direction. */
+	phase = 0;
+	angleDeg = SWING_MID;
+	prevAngleDeg = SWING_MID;
+	len = TUNING.idleLength;
+	prevLen = TUNING.idleLength;
+	grabbed = null;
+	/** Second item on a double hook. */
+	grabbed2 = null;
+	timeLeft;
+	money = 0;
+	combo = 0;
+	maxCombo = 0;
+	grabs = 0;
+	hits = 0;
+	/** Successful drops include a strike on ice. Hits count the items actually held by both jaws. */
+	successfulDrops = 0;
+	dynamites;
+	result = null;
+	stars = 0;
+	overtime = false;
+	/** False while the level intro plays: the claw swings but the clock waits. */
+	clockRunning = true;
+	/** Carried active items still available (bought or found in this level). */
+	bomb;
+	magnet;
+	hourglass;
+	slowdown;
+	/** TNT blasts the blast shield still blocks. */
+	shield;
+	/** Seconds of slower swinging left (slowdown item). The level clock is not touched. */
+	slowLeft = 0;
+	/** A magnet is armed: it acts during the next drop, then is spent. */
+	magnetArmed = false;
+	drifters = /* @__PURE__ */ new Map();
+	orbits = /* @__PURE__ */ new Map();
+	/** Last safe point for treasure crossing a moving item's track on its way to the jaws. */
+	magnetFallback = /* @__PURE__ */ new Map();
+	orbitPhase = 0;
+	currentPhase = 0;
+	/** Null outside Volcano. This is the height of the mean lava surface in design coordinates. */
+	lavaY = null;
+	lavaElapsed = 0;
+	fuse = null;
+	secondLimit = 0;
+	snagged = false;
+	plates;
+	timer = 0;
+	warned = false;
+	constructor(preset, items, options = {}) {
+		this.preset = preset;
+		this.traditional = options.traditional ?? false;
+		this.items = items;
+		this.plates = items.filter((item) => item.def.tag === "trap");
+		if (preset.world === "volcano") this.lavaY = DESIGN.height;
+		this.buffs = {
+			...NO_BUFFS,
+			...options.buffs
+		};
+		this.gear = {
+			...NO_GEAR,
+			...options.gear
+		};
+		this.dynamites = options.dynamites ?? preset.dynamites ?? 0;
+		this.bomb = this.gear.bomb;
+		this.magnet = this.gear.magnet;
+		this.hourglass = this.gear.hourglass;
+		this.slowdown = this.gear.slowdown;
+		this.shield = this.gear.shield;
+		this.timeLeft = preset.time;
+		this.rng = new Rng(options.seed ?? preset.seed);
+		for (const item of items) {
+			if (startsFrozen(item)) this.frozen.add(item.uid);
+			if (floats(item)) this.orbits.set(item, {
+				x: item.x,
+				y: item.y,
+				radius: this.orbitRadius(item)
+			});
+			if (item.kind === "sea-coin") this.drifters.set(item, {
+				origin: item.x,
+				travel: this.travelFor(item)
+			});
+			if (item.def.tag === "mystery") this.rolls.set(item.uid, rollMystery(this.rng, this.buffs.clover));
+		}
+	}
+	get armedTraps() {
+		let count = 0;
+		for (const item of this.plates) if (!this.gone.has(item.uid)) count++;
+		return count;
+	}
+	get period() {
+		return Math.max(TUNING.swing.minPeriod, this.preset.swingPeriod ?? TUNING.swing.period);
+	}
+	get warnedTenSeconds() {
+		return this.warned;
+	}
+	/** Position of the claw's hinge (the rope end). */
+	tip(len = this.len, angleDeg = this.angleDeg) {
+		const a = angleDeg * DEG;
+		return {
+			x: PIVOT.x + Math.cos(a) * len,
+			y: PIVOT.y + Math.sin(a) * len
+		};
+	}
+	/** Where the jaw bites: a little ahead of the hinge along the rope. */
+	bite(len = this.len, angleDeg = this.angleDeg) {
+		const a = angleDeg * DEG;
+		return {
+			x: PIVOT.x + Math.cos(a) * (len + TUNING.jawOffset),
+			y: PIVOT.y + Math.sin(a) * (len + TUNING.jawOffset)
+		};
+	}
+	/** Items on the hook right now (one, or two with the double hook). */
+	heldItems() {
+		if (!this.grabbed) return [];
+		return this.grabbed2 ? [this.grabbed, this.grabbed2] : [this.grabbed];
+	}
+	heldWeight() {
+		return (this.grabbed?.def.weight ?? 0) + (this.grabbed2?.def.weight ?? 0);
+	}
+	/** The oil makes the winch mechanism faster; it does not add pulling power. */
+	get oilFactor() {
+		return this.gear.oil ? TUNING.oil.speed : 1;
+	}
+	dropSpeed() {
+		return TUNING.dropSpeed * this.oilFactor;
+	}
+	retractSpeed() {
+		return TUNING.retractSpeed * this.oilFactor;
+	}
+	rearmTime() {
+		return TUNING.rearmSeconds / this.oilFactor + (this.snagged ? TUNING.spikes.delay : 0);
+	}
+	/** Speed of the loaded or empty claw on its way up. */
+	pullSpeed() {
+		const weight = this.heldWeight();
+		return weight ? pullSpeedFor(weight, this.buffs.strength) : this.retractSpeed();
+	}
+	get pullingHeavy() {
+		return this.heldWeight() >= 4;
+	}
+	/** Names of the passive shop effects running in this level (for the HUD). */
+	get activeEffects() {
+		const out = [];
+		if (this.buffs.clover) out.push("clover");
+		if (this.buffs.polish) out.push("diamond-polish");
+		if (this.buffs.strength) out.push("strength");
+		if (this.buffs.goldBook) out.push("gold-book");
+		if (this.buffs.stoneBook) out.push("stone-book");
+		if (this.gear.doubleHook) out.push("double-hook");
+		if (this.gear.oil) out.push("oil");
+		if (this.gear.xray) out.push("xray-glasses");
+		if (this.gear.detector) out.push("detector");
+		if (this.shield > 0) out.push("blast-shield");
+		return out;
+	}
+	/** What a mystery bag will pay (x-ray glasses); null for anything else. */
+	peek(item) {
+		return item.def.tag === "mystery" ? this.rolls.get(item.uid) ?? null : null;
+	}
+	/** Player input: release the claw. Only honoured while it is swinging. */
+	press() {
+		if (this.result || this.state !== "swing") return null;
+		this.state = "drop";
+		this.grabs++;
+		return [{ type: "launch" }];
+	}
+	/** One stick removes exactly the first catch, even with a loaded second jaw. */
+	useDynamite() {
+		const item = this.grabbed;
+		if (this.result || !item || this.dynamites <= 0 || this.state !== "pull" && this.state !== "grab") return [];
+		this.dynamites--;
+		this.gone.add(item.uid);
+		this.combo = 0;
+		this.releaseDestroyed();
+		return [{
+			type: "explode",
+			...this.bite(),
+			items: [item],
+			cause: "dynamite"
+		}];
+	}
+	releaseDestroyed() {
+		if (!this.grabbed) return;
+		if (this.grabbed2 && this.gone.has(this.grabbed2.uid)) this.grabbed2 = null;
+		if (!this.gone.has(this.grabbed.uid)) return;
+		this.grabbed = this.grabbed2;
+		this.grabbed2 = null;
+		if (!this.grabbed) this.retractEmpty();
+	}
+	/** Drop a mining bomb from the claw. It goes off where the claw is after a short fuse. */
+	useBomb() {
+		if (this.result || this.bomb <= 0 || this.fuse || this.state !== "drop" && this.state !== "grab" && this.state !== "pull") return [];
+		this.bomb--;
+		const at = this.bite();
+		this.fuse = {
+			left: TUNING.bomb.fuse,
+			x: at.x,
+			y: at.y
+		};
+		return [{
+			type: "item",
+			item: "mining-bomb",
+			x: at.x,
+			y: at.y
+		}];
+	}
+	/** Arm a magnet for the next drop: gold and gems near the claw slide into it. */
+	armMagnet() {
+		if (this.result || this.magnet <= 0 || this.magnetArmed || this.state !== "swing") return [];
+		this.magnet--;
+		this.magnetArmed = true;
+		return [{
+			type: "item",
+			item: "magnet"
+		}];
+	}
+	/** Add time once. It also reopens a round that had just run out under a pull. */
+	useHourglass() {
+		if (this.result || this.hourglass <= 0 || !this.clockRunning) return [];
+		this.hourglass--;
+		this.addTime(TUNING.hourglass.seconds);
+		return [{
+			type: "item",
+			item: "hourglass"
+		}];
+	}
+	/** Slow the pendulum for a while so aiming is easier. The level clock keeps its pace. */
+	useSlowdown() {
+		if (this.result || this.slowdown <= 0 || this.slowLeft >= TUNING.slowdown.max || !this.clockRunning) return [];
+		this.slowdown--;
+		this.slowAim(TUNING.slowdown.seconds);
+		return [{
+			type: "item",
+			item: "slowdown"
+		}];
+	}
+	addTime(seconds) {
+		this.timeLeft += seconds;
+		this.overtime = false;
+	}
+	slowAim(seconds) {
+		this.slowLeft = Math.min(TUNING.slowdown.max, this.slowLeft + seconds);
+	}
+	valueOf(item) {
+		const { tag, value } = item.def;
+		let v = value;
+		if (tag === "gem" && this.buffs.polish) v *= 1.5;
+		else if (tag === "gold" && this.buffs.goldBook) v *= 1.25;
+		else if (tag === "rock" && this.buffs.stoneBook) v *= 3;
+		return Math.round(v);
+	}
+	starsFor(money = this.money) {
+		const [one, two, three] = this.preset.starTargets ?? TUNING.stars.map((factor) => this.preset.target * factor);
+		if (money < one) return 0;
+		if (money >= three) return 3;
+		if (money >= two) return 2;
+		return 1;
+	}
+	/** Advance the simulation by one fixed step and return what happened. */
+	step(dt) {
+		const events = [];
+		if (this.result) return events;
+		this.pulled.length = 0;
+		this.prevAngleDeg = this.angleDeg;
+		this.prevLen = this.len;
+		for (const item of this.items) {
+			item.px = item.x;
+			item.py = item.y;
+		}
+		if (this.slowLeft > 0) this.slowLeft = Math.max(0, this.slowLeft - dt);
+		if (this.magnetArmed && this.state !== "swing" && this.state !== "drop") this.magnetArmed = false;
+		if (this.lavaY !== null && this.clockRunning && !this.overtime) this.riseLava(dt, events);
+		this.tickClock(dt, events);
+		if (this.result) return events;
+		switch (this.state) {
+			case "swing":
+				this.phase += dt / this.period / (this.slowLeft > 0 ? TUNING.slowdown.swingScale : 1);
+				this.angleDeg = SWING_MID + SWING_AMP * Math.sin(this.phase * Math.PI * 2);
+				break;
+			case "drop": {
+				const lenBefore = this.len;
+				this.len += this.dropSpeed() * dt;
+				if (this.grabbed) this.len = Math.min(this.secondLimit, this.len);
+				const surface = this.lavaY;
+				const reachedLava = surface !== null && this.bite().y >= surface;
+				if (reachedLava) this.len = (surface - PIVOT.y) / Math.sin(this.angleDeg * DEG) - TUNING.jawOffset;
+				this.attract(dt);
+				const b0 = this.bite(lenBefore);
+				const b1 = this.bite();
+				let bestT = 1e400;
+				let best = null;
+				for (const item of this.items) {
+					if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+					const t = segmentCircleT(b0.x, b0.y, b1.x, b1.y, item.x, item.y, item.r + TUNING.jawRadius);
+					if (t >= 0 && t < bestT) {
+						bestT = t;
+						best = item;
+					}
+				}
+				if (best) {
+					this.len = lenBefore + (this.len - lenBefore) * bestT;
+					this.onHit(best, events);
+				} else if (reachedLava || this.outside(b1)) {
+					if (this.grabbed) this.startPull();
+					else {
+						events.push({
+							type: "miss",
+							x: b1.x,
+							y: b1.y
+						});
+						this.retractEmpty();
+					}
+				}
+				if (this.state === "drop") {
+					if (this.grabbed && !this.grabbed2 && this.len >= this.secondLimit) this.startPull();
+					else this.followGrabbed();
+				}
+				break;
+			}
+			case "grab":
+				this.timer -= dt;
+				if (this.timer <= 0) this.state = "pull";
+				break;
+			case "pull":
+				this.len -= this.pullSpeed() * dt;
+				this.followGrabbed();
+				if (this.len <= TUNING.collectLength) this.collect(events);
+				break;
+			case "retract":
+				this.len -= this.retractSpeed() * dt;
+				if (this.len <= TUNING.idleLength) {
+					this.len = TUNING.idleLength;
+					this.state = "rearm";
+					this.timer = this.rearmTime();
+				}
+				break;
+			case "rearm":
+				this.len = Math.min(TUNING.idleLength, this.len + TUNING.rearmSpeed * dt);
+				this.timer -= dt;
+				if (this.timer <= 0) {
+					this.snagged = false;
+					if (this.overtime) this.finish(events);
+					else this.state = "swing";
+				}
+		}
+		if (this.fuse) {
+			this.fuse.left -= dt;
+			if (this.fuse.left <= 0) this.detonate(events);
+		}
+		if (this.drifters.size) this.moveCoins(dt);
+		if (this.orbits.size) this.moveOrbits(dt);
+		if (this.magnetFallback.size) this.settleMagnet();
+		this.moveAnimals(dt);
+		return events;
+	}
+	snapshot() {
+		return {
+			state: this.state,
+			angleDeg: this.angleDeg,
+			len: this.len,
+			timeLeft: this.timeLeft,
+			money: this.money,
+			target: this.preset.target,
+			combo: this.combo,
+			dynamites: this.dynamites,
+			grabs: this.grabs,
+			hits: this.hits,
+			result: this.result,
+			stars: this.stars,
+			grabbed: this.grabbed?.kind ?? null,
+			grabbed2: this.grabbed2?.kind ?? null,
+			gone: this.gone.size,
+			frozen: this.frozen.size,
+			lavaY: this.lavaY,
+			snagged: this.snagged,
+			traps: this.armedTraps,
+			bomb: this.bomb,
+			magnet: this.magnet,
+			hourglass: this.hourglass,
+			slowdown: this.slowdown,
+			slowLeft: this.slowLeft,
+			magnetArmed: this.magnetArmed,
+			shield: this.shield,
+			effects: this.activeEffects
+		};
+	}
+	outside(point) {
+		return point.x < TUNING.bounds.left || point.x > TUNING.bounds.right || point.y > TUNING.bounds.bottom;
+	}
+	riseLava(dt, events) {
+		const { delay, baseY, risePerLevel } = TUNING.lava;
+		this.lavaElapsed = Math.min(this.preset.time, this.lavaElapsed + dt);
+		if (this.lavaElapsed <= delay) return;
+		const endY = baseY - this.preset.index * risePerLevel;
+		const fraction = (this.lavaElapsed - delay) / (this.preset.time - delay);
+		const surface = DESIGN.height - (DESIGN.height - endY) * fraction;
+		if (surface === this.lavaY) return;
+		this.lavaY = surface;
+		for (const item of this.items) {
+			if (item.y < surface || item === this.grabbed || item === this.grabbed2 || this.gone.has(item.uid)) continue;
+			this.gone.add(item.uid);
+			this.frozen.delete(item.uid);
+			events.push({
+				type: "submerge",
+				item
+			});
+		}
+	}
+	tickClock(dt, events) {
+		if (this.overtime || !this.clockRunning) return;
+		this.timeLeft -= dt;
+		if (!this.warned && this.timeLeft <= TUNING.warnSeconds) {
+			this.warned = true;
+			events.push({ type: "warn" });
+		}
+		if (this.timeLeft > 0) return;
+		this.timeLeft = 0;
+		this.overtime = true;
+		if (this.state === "swing" || this.state === "rearm") this.finish(events);
+		else if (this.state === "drop") {
+			if (this.grabbed) this.startPull();
+			else this.retractEmpty();
+		}
+	}
+	retractEmpty() {
+		this.grabbed = null;
+		this.grabbed2 = null;
+		this.secondLimit = 0;
+		this.combo = 0;
+		this.state = "retract";
+	}
+	/** Begin pulling whatever is held (after the jaws snap shut). */
+	startPull() {
+		this.state = "grab";
+		this.timer = TUNING.grabCloseSeconds;
+		this.secondLimit = 0;
+	}
+	onHit(item, events) {
+		if (item.def.tag === "trap") {
+			this.snagged = true;
+			this.combo = 0;
+			events.push({
+				type: "snag",
+				item
+			});
+			if (this.grabbed) this.startPull();
+			else this.retractEmpty();
+			return;
+		}
+		if (this.frozen.delete(item.uid)) {
+			events.push({
+				type: "thaw",
+				item,
+				cause: "claw"
+			});
+			if (this.grabbed) this.startPull();
+			else {
+				this.successfulDrops++;
+				this.retractEmpty();
+			}
+			return;
+		}
+		if (item.def.tag === "tnt") {
+			this.blast(item, events);
+			this.retractEmpty();
+			return;
+		}
+		this.drifters.delete(item);
+		this.orbits.delete(item);
+		if (!this.grabbed) this.successfulDrops++;
+		this.hits++;
+		events.push({
+			type: "grab",
+			item
+		});
+		if (this.grabbed) {
+			this.grabbed2 = item;
+			this.startPull();
+		} else if (this.gear.doubleHook) {
+			this.grabbed = item;
+			this.secondLimit = this.len + TUNING.doubleHook.reach;
+		} else {
+			this.grabbed = item;
+			this.startPull();
+		}
+	}
+	/** Gold and gems inside the magnet's reach slide towards the claw while it drops. */
+	attract(dt) {
+		if (!this.magnetArmed) return;
+		const b = this.bite();
+		for (const item of this.items) {
+			if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+			if (this.frozen.has(item.uid)) continue;
+			if (item.def.tag !== "gold" && item.def.tag !== "gem" || item.def.speed) continue;
+			const dx = b.x - item.x;
+			const dy = b.y - item.y;
+			const d = Math.hypot(dx, dy);
+			if (d > TUNING.magnet.radius || d < 1e-6) continue;
+			const step = Math.min(d, TUNING.magnet.pull * dt);
+			item.x += dx / d * step;
+			item.y += dy / d * step;
+			this.drifters.delete(item);
+			if (this.orbits.size || this.drifters.size) {
+				if (!this.insideTrack(item)) this.magnetFallback.delete(item);
+				else if (!this.magnetFallback.has(item)) this.magnetFallback.set(item, {
+					x: item.px,
+					y: item.py
+				});
+			}
+			this.pulled.push(item);
+		}
+	}
+	/** Reserve the whole figure-eight disk or horizontal coin segment, not just today's position. */
+	insideTrack(item) {
+		for (const [other, orbit] of this.orbits) if (Math.hypot(item.x - orbit.x, item.y - orbit.y) < item.r + other.r + orbit.radius) return true;
+		for (const [coin, track] of this.drifters) {
+			const dx = Math.max(0, Math.abs(item.x - track.origin) - track.travel);
+			if (Math.hypot(dx, item.y - coin.y) < item.r + coin.r) return true;
+		}
+		return false;
+	}
+	/** Let the jaw finish its swept hit test before settling only the treasure it left behind. */
+	settleMagnet() {
+		for (const [item, safe] of this.magnetFallback) {
+			if (this.state === "drop" && this.pulled.includes(item)) continue;
+			this.magnetFallback.delete(item);
+			if (this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+			if (this.insideTrack(item)) {
+				item.x = safe.x;
+				item.y = safe.y;
+			}
+		}
+	}
+	followGrabbed() {
+		if (!this.grabbed) return;
+		const b = this.bite();
+		if (!this.grabbed2) {
+			this.grabbed.x = b.x;
+			this.grabbed.y = b.y;
+			return;
+		}
+		const a = this.angleDeg * DEG;
+		const nx = -Math.sin(a) * 26;
+		const ny = Math.cos(a) * 26;
+		this.grabbed.x = b.x - nx;
+		this.grabbed.y = b.y - ny;
+		this.grabbed2.x = b.x + nx;
+		this.grabbed2.y = b.y + ny;
+	}
+	collect(events) {
+		const held = this.heldItems();
+		this.grabbed = null;
+		this.grabbed2 = null;
+		this.state = "rearm";
+		this.timer = this.rearmTime();
+		if (!held.length) return;
+		const paid = [];
+		const bags = [];
+		let payout = 0;
+		for (const item of held) {
+			this.gone.add(item.uid);
+			if (item.def.tag === "mystery") {
+				const reward = this.rolls.get(item.uid) ?? rollMystery(this.rng, this.buffs.clover);
+				bags.push({
+					item,
+					reward
+				});
+				if (reward.kind === "money" || reward.kind === "treasure") payout += reward.amount;
+				continue;
+			}
+			const value = this.valueOf(item);
+			payout += value;
+			paid.push({
+				item,
+				value
+			});
+		}
+		const nonCash = held.some((item) => item.def.benefit) || bags.some(({ reward }) => !("amount" in reward));
+		if (this.snagged || nonCash) {
+			this.money += payout;
+			this.combo = 0;
+		} else this.bank(payout, events);
+		for (const { item, value } of paid) {
+			if (item.def.benefit === "time") this.addTime(TUNING.plants.time);
+			else if (item.def.benefit === "slowdown") this.slowAim(TUNING.plants.slowdown);
+			events.push({
+				type: "collect",
+				item,
+				value,
+				combo: this.combo
+			});
+			if (item.kind === "idol") {
+				const plates = this.plates.filter((plate) => !this.gone.has(plate.uid));
+				for (const plate of plates) this.gone.add(plate.uid);
+				if (plates.length) events.push({
+					type: "disarm",
+					items: plates
+				});
+			}
+		}
+		for (const { item, reward } of bags) {
+			if (reward.kind === "dynamite") this.dynamites++;
+			else if (reward.kind === "strength") this.buffs.strength = true;
+			else if (reward.kind === "time") this.addTime(reward.seconds);
+			events.push({
+				type: "mystery",
+				item,
+				reward,
+				x: item.x,
+				y: item.y
+			});
+		}
+	}
+	/** Only consecutive pulls paying at least valuableMin count, including bag payouts. */
+	bank(value, events) {
+		this.money += value;
+		if (!this.traditional && value >= TUNING.combo.valuableMin) {
+			this.combo++;
+			this.maxCombo = Math.max(this.maxCombo, this.combo);
+			if (this.combo >= 2) events.push({
+				type: "combo",
+				n: this.combo
+			});
+		} else this.combo = 0;
+	}
+	/** A TNT crate goes off: everything near it and near any crate it sets off is destroyed. */
+	blast(crate, events) {
+		const { x, y } = crate;
+		const destroyed = [crate];
+		this.gone.add(crate.uid);
+		const centers = [crate];
+		for (const c of centers) for (const item of this.items) {
+			if (this.gone.has(item.uid)) continue;
+			if (Math.hypot(item.x - c.x, item.y - c.y) > TUNING.tnt.radius + item.r * .6) continue;
+			this.gone.add(item.uid);
+			destroyed.push(item);
+			if (item.def.tag === "tnt") centers.push(item);
+		}
+		let lost = destroyed;
+		if (this.shield > 0) {
+			this.shield--;
+			lost = destroyed.filter((item) => item.def.tag === "tnt" || item === this.grabbed || item === this.grabbed2);
+			for (const item of destroyed) if (!lost.includes(item)) this.gone.delete(item.uid);
+			events.push({
+				type: "shield",
+				x,
+				y
+			});
+		}
+		for (const item of lost) this.frozen.delete(item.uid);
+		events.push({
+			type: "explode",
+			x,
+			y,
+			items: lost,
+			cause: "tnt"
+		});
+	}
+	/** The mining bomb goes off where it landed: rock, junk and crates inside the circle break. */
+	detonate(events) {
+		const fuse = this.fuse;
+		this.fuse = null;
+		const broken = [];
+		for (const item of this.items) {
+			if (this.gone.has(item.uid)) continue;
+			if (Math.hypot(item.x - fuse.x, item.y - fuse.y) > TUNING.bomb.radius + item.r * .6) continue;
+			if (this.frozen.delete(item.uid)) {
+				events.push({
+					type: "thaw",
+					item,
+					cause: "bomb"
+				});
+				continue;
+			}
+			if (item.def.tag !== "rock" && item.def.tag !== "junk" && item.def.tag !== "tnt" && item.def.tag !== "trap") continue;
+			if (item.def.tag !== "tnt") this.gone.add(item.uid);
+			broken.push(item);
+		}
+		this.combo = 0;
+		events.push({
+			type: "explode",
+			x: fuse.x,
+			y: fuse.y,
+			items: broken.filter((item) => item.def.tag !== "tnt"),
+			cause: "bomb"
+		});
+		for (const crate of broken) if (crate.def.tag === "tnt" && !this.gone.has(crate.uid)) this.blast(crate, events);
+		this.releaseDestroyed();
+	}
+	/** Stay inside the pit, the swing cone and the gap to each stationary or orbiting neighbour. */
+	orbitRadius(item) {
+		const edge = (TUNING.swing.minDeg + SPAWN.coneMarginDeg) * DEG;
+		const cone = (item.y - PIVOT.y) * Math.cos(edge) - Math.abs(item.x - PIVOT.x) * Math.sin(edge);
+		let radius = Math.min(TUNING.orbit.amplitude, cone, item.x - SPAWN.left - item.r, SPAWN.right - item.x - item.r, item.y - SPAWN.top, SPAWN.bottom - item.y - item.r);
+		for (const other of this.items) {
+			if (other === item) continue;
+			const gap = Math.hypot(item.x - other.x, item.y - other.y) - item.r - other.r;
+			radius = Math.min(radius, floats(other) ? gap / 2 : gap);
+		}
+		return Math.max(0, radius - 1e-6);
+	}
+	moveOrbits(dt) {
+		this.orbitPhase = (this.orbitPhase + dt / TUNING.orbit.period) % 1;
+		const angle = this.orbitPhase * 2 * Math.PI;
+		const dx = Math.sin(angle);
+		const dy = dx * Math.cos(angle);
+		for (const [item, orbit] of this.orbits) {
+			if (this.gone.has(item.uid)) {
+				this.orbits.delete(item);
+				continue;
+			}
+			item.x = orbit.x + dx * orbit.radius * item.dir;
+			item.y = orbit.y + dy * orbit.radius * (item.kind === "meteor" ? 1 : -1);
+		}
+	}
+	/** Bound the swept path by the spawn cone and the spare space to each neighbour.
+	* Two drifting coins share the gap, so neither can cross the other at a turning point. */
+	travelFor(coin) {
+		const edge = (TUNING.swing.minDeg + SPAWN.coneMarginDeg) * Math.PI / 180;
+		const cone = (coin.y - PIVOT.y) / Math.tan(edge) - Math.abs(coin.x - PIVOT.x);
+		let travel = Math.min(TUNING.current.amplitude, cone - 1e-6, coin.x - SPAWN.left - coin.r, SPAWN.right - coin.x - coin.r);
+		for (const other of this.items) {
+			if (other === coin) continue;
+			const gap = Math.hypot(coin.x - other.x, coin.y - other.y) - coin.r - other.r;
+			travel = Math.min(travel, other.kind === "sea-coin" ? gap / 2 : gap);
+		}
+		return Math.max(0, travel);
+	}
+	moveCoins(dt) {
+		this.currentPhase = (this.currentPhase + dt / TUNING.current.period) % 1;
+		const offset = Math.sin(this.currentPhase * Math.PI * 2);
+		for (const [item, track] of this.drifters) if (this.gone.has(item.uid)) this.drifters.delete(item);
+		else item.x = track.origin + offset * track.travel;
+	}
+	moveAnimals(dt) {
+		for (const item of this.items) {
+			if (!item.def.speed || this.gone.has(item.uid) || item === this.grabbed || item === this.grabbed2) continue;
+			item.t += dt;
+			item.x += item.dir * item.def.speed * dt;
+			const minX = 44 + item.r;
+			const maxX = 1876 - item.r;
+			if (item.x < minX) {
+				item.x = minX;
+				item.dir = 1;
+			} else if (item.x > maxX) {
+				item.x = maxX;
+				item.dir = -1;
+			}
+		}
+	}
+	finish(events) {
+		this.snagged = false;
+		this.result = this.money >= this.preset.target ? "win" : "lose";
+		this.stars = this.result === "win" ? this.starsFor() : 0;
+		this.grabbed = null;
+		this.grabbed2 = null;
+		events.push({
+			type: "end",
+			result: this.result,
+			stars: this.stars
+		});
+	}
+};
+// src/modes/solo.ts
+const PUZZLES = [
+	{
+		name: {
+			vi: "Ba lần định mệnh",
+			en: "Three Fateful Drops"
+		},
+		world: "meadow",
+		drops: 3,
+		target: 1500,
+		rule: "cash",
+		layout: [
+			[
+				"gold-large",
+				310,
+				805
+			],
+			[
+				"gold-large",
+				960,
+				880
+			],
+			[
+				"gold-large",
+				1610,
+				805
+			],
+			[
+				"rock-big",
+				710,
+				680
+			],
+			[
+				"rock-big",
+				1210,
+				680
+			],
+			[
+				"gold-medium",
+				650,
+				940
+			],
+			[
+				"gold-medium",
+				1270,
+				940
+			]
+		]
+	},
+	{
+		name: {
+			vi: "Thợ săn kim cương",
+			en: "Diamond Hunter"
+		},
+		world: "ice",
+		drops: 5,
+		target: 2400,
+		rule: "diamonds",
+		layout: [
+			[
+				"diamond",
+				270,
+				705
+			],
+			[
+				"diamond",
+				680,
+				900
+			],
+			[
+				"diamond",
+				1240,
+				900
+			],
+			[
+				"diamond",
+				1650,
+				705
+			],
+			[
+				"gold-giant",
+				960,
+				785
+			],
+			[
+				"rock-small",
+				590,
+				650
+			],
+			[
+				"rock-small",
+				1330,
+				650
+			],
+			[
+				"gold-large",
+				390,
+				925
+			],
+			[
+				"gold-large",
+				1530,
+				925
+			]
+		]
+	},
+	{
+		name: {
+			vi: "Không chạm đá",
+			en: "No Rocks"
+		},
+		world: "desert",
+		drops: 4,
+		target: 1500,
+		rule: "no-rock",
+		layout: [
+			[
+				"ancient-gold",
+				500,
+				865
+			],
+			[
+				"ancient-gold",
+				1420,
+				865
+			],
+			[
+				"fossil",
+				960,
+				610
+			],
+			[
+				"rock-big",
+				430,
+				610
+			],
+			[
+				"rock-big",
+				1490,
+				610
+			],
+			[
+				"gold-medium",
+				820,
+				930
+			],
+			[
+				"gold-medium",
+				1100,
+				930
+			]
+		]
+	},
+	{
+		name: {
+			vi: "Kích nổ thông minh",
+			en: "Smart Blast"
+		},
+		world: "meadow",
+		drops: 2,
+		target: 600,
+		rule: "blast",
+		layout: [
+			[
+				"tnt",
+				785,
+				590
+			],
+			[
+				"rock-big",
+				960,
+				665
+			],
+			[
+				"diamond",
+				960,
+				920
+			],
+			[
+				"gold-large",
+				435,
+				855
+			],
+			[
+				"gold-large",
+				1485,
+				855
+			],
+			[
+				"rock-small",
+				1190,
+				590
+			]
+		]
+	},
+	{
+		name: {
+			vi: "Một phát ăn ngay",
+			en: "One Shot"
+		},
+		world: "temple",
+		drops: 1,
+		target: 2400,
+		rule: "crown",
+		layout: [
+			[
+				"crown",
+				960,
+				914
+			],
+			[
+				"rock-big",
+				815,
+				620
+			],
+			[
+				"rock-big",
+				1105,
+				620
+			],
+			[
+				"idol",
+				450,
+				750
+			],
+			[
+				"idol",
+				1470,
+				750
+			],
+			[
+				"bullion",
+				690,
+				925
+			],
+			[
+				"bullion",
+				1230,
+				925
+			]
+		]
+	}
+];
+function puzzleAt(index) {
+	const puzzle = PUZZLES[index];
+	if (!puzzle) throw new RangeError(`Unknown puzzle: ${index}`);
+	return puzzle;
+}
+function puzzleSim(index) {
+	const { layout, world, target } = puzzleAt(index);
+	const counts = {};
+	const items = layout.map(([kind, x, y], i) => {
+		const def = itemDef(kind);
+		counts[kind] = (counts[kind] ?? 0) + 1;
+		return {
+			uid: i + 1,
+			kind,
+			def,
+			x,
+			y,
+			px: x,
+			py: y,
+			r: grabRadius(def),
+			sprite: def.sprites[0],
+			dir: 1,
+			t: 0
+		};
+	});
+	return new LevelSim({
+		id: `puzzle-${index + 1}`,
+		index: index + 1,
+		world,
+		nameKey: "modes.puzzle",
+		target,
+		time: 0,
+		seed: index + 1,
+		counts
+	}, items);
+}
+function seedOf(key) {
+	let seed = 0;
+	for (const char of key) seed = Math.imul(seed, 31) + char.charCodeAt(0) >>> 0;
+	return seed;
+}
+const ZEN_ITEMS = {
+	meadow: {
+		"gold-bag": 2,
+		diamond: 3
+	},
+	desert: {
+		"ancient-gold": 2,
+		"sun-crystal": 3
+	},
+	ice: {
+		opal: 2,
+		"diamond-pink": 3
+	},
+	jungle: {
+		emerald: 3,
+		mushroom: 2
+	},
+	ocean: {
+		pearl: 2,
+		chest: 1,
+		"sea-coin": 2
+	},
+	volcano: {
+		"hot-gold": 2,
+		ruby: 2,
+		"diamond-black": 1
+	},
+	temple: {
+		idol: 1,
+		crown: 2,
+		bullion: 2
+	},
+	space: {
+		"star-shard": 2,
+		amethyst: 2,
+		"diamond-black": 1
+	}
+};
+function presetFor(config, stage) {
+	switch (config.mode) {
+		case "daily": return {
+			id: `daily-${config.day}`,
+			index: 1,
+			world: "meadow",
+			nameKey: "modes.daily",
+			time: 60,
+			target: 2400,
+			seed: seedOf(config.day),
+			dynamites: 1,
+			counts: {
+				"gold-giant": 1,
+				"gold-large": 3,
+				"gold-medium": 3,
+				"gold-small": 3,
+				diamond: 4,
+				"rock-big": 2,
+				"rock-small": 3,
+				"mystery-bag": 2,
+				tnt: 1
+			}
+		};
+		case "time-attack": return {
+			id: `time-attack-${stage}`,
+			index: stage,
+			world: "jungle",
+			nameKey: "modes.time-attack",
+			time: 180,
+			target: Math.min(3500, 2e3 + (stage - 1) * 250),
+			seed: seedOf(`attack-${stage}`),
+			counts: {
+				"gold-large": 3,
+				"gold-medium": 4,
+				"gold-small": 2,
+				diamond: 4,
+				emerald: 2,
+				"rock-big": 1,
+				"rock-small": 3,
+				lotus: 1
+			}
+		};
+		case "zen": {
+			const { world, tnt } = config;
+			const special = ZEN_ITEMS[world];
+			if (!special) throw new RangeError(`Unknown world: ${world}`);
+			return {
+				id: `zen-${world}-${stage}`,
+				index: stage,
+				world,
+				nameKey: "modes.zen",
+				time: 0,
+				target: 0,
+				seed: seedOf(`zen-${world}-${stage}`),
+				counts: {
+					"gold-large": 2,
+					"gold-medium": 4,
+					"gold-small": 3,
+					"rock-small": 3,
+					...special,
+					[world === "ocean" ? "sea-mine" : "tnt"]: tnt ? 2 : 0
+				}
+			};
+		}
+	}
+}
+function makeSim(config, stage) {
+	if (config.mode === "puzzle") return puzzleSim(config.index);
+	const preset = presetFor(config, stage);
+	const { items, seed } = generateLevel(preset);
+	const placed = config.mode === "daily" ? items : items.map((item) => ({
+		...item,
+		sprite: item.def.sprites[seedOf(item.kind) % item.def.sprites.length]
+	}));
+	const sim = new LevelSim({
+		...preset,
+		seed
+	}, placed);
+	if (config.mode === "zen") sim.lavaY = null;
+	return sim;
+}
+function comboPercent(n) {
+	if (n >= 10) return 200;
+	if (n >= 7) return 175;
+	if (n >= 5) return 150;
+	return n >= 2 ? 100 + (n - 1) * 10 : 100;
+}
+/** One run owns its clock and score. Only the current mine's quota resets between stages. */
+var SoloRun = class {
+	config;
+	sim;
+	score = 0;
+	stage = 1;
+	outcome = null;
+	introLeft = TUNING.introTicks;
+	diamonds = 0;
+	blasted = false;
+	warned = false;
+	constructor(config) {
+		this.config = config;
+		this.sim = makeSim(config, this.stage);
+		this.sim.clockRunning = false;
+	}
+	get level() {
+		return this.sim.preset;
+	}
+	get intro() {
+		return this.introLeft > 0;
+	}
+	press() {
+		return this.intro || this.outcome ? null : this.sim.press();
+	}
+	dynamite() {
+		return this.intro || this.outcome ? [] : this.sim.useDynamite();
+	}
+	step(dt) {
+		if (this.outcome) return [];
+		const { sim, config } = this;
+		const before = sim.money;
+		let events = sim.step(dt);
+		if (config.mode === "time-attack" && events.some((event) => event.type === "warn")) {
+			if (this.warned) events = events.filter((event) => event.type !== "warn");
+			this.warned = true;
+		}
+		if (this.intro) {
+			if (--this.introLeft === 0) sim.clockRunning = config.mode === "daily" || config.mode === "time-attack";
+			return events;
+		}
+		if (config.mode === "time-attack") for (const e of events) {
+			if (e.type !== "collect") continue;
+			const points = Math.round(e.value * comboPercent(e.combo) / 100);
+			sim.money += points - e.value;
+			e.value = points;
+		}
+		this.score += sim.money - before;
+		switch (config.mode) {
+			case "daily":
+				this.outcome = sim.result;
+				break;
+			case "puzzle":
+				this.checkPuzzle(puzzleAt(config.index), events);
+				break;
+			case "time-attack":
+				if (sim.result) {
+					this.outcome = "win";
+					return events.filter((e) => e.type !== "end");
+				}
+				if (sim.money >= this.level.target && !sim.overtime) this.nextMine();
+				break;
+			case "zen": if (!sim.items.some(({ uid, def }) => !sim.gone.has(uid) && (def.tag === "gold" || def.tag === "gem" || def.tag === "treasure"))) this.nextMine();
+		}
+		return events;
+	}
+	nextMine() {
+		const previous = this.sim;
+		const next = makeSim(this.config, ++this.stage);
+		next.clockRunning = previous.clockRunning;
+		next.timeLeft = previous.timeLeft;
+		next.combo = previous.combo;
+		next.maxCombo = previous.maxCombo;
+		this.sim = next;
+	}
+	checkPuzzle(puzzle, events) {
+		for (const e of events) {
+			if (e.type === "explode" && e.cause === "tnt") this.blasted = true;
+			if (e.type === "grab" && puzzle.rule === "no-rock" && e.item.def.tag === "rock") this.outcome = "lose";
+			if (e.type !== "collect") continue;
+			if (e.item.kind === "diamond") this.diamonds++;
+			switch (puzzle.rule) {
+				case "cash":
+				case "no-rock":
+					if (this.score >= puzzle.target) this.outcome = "win";
+					break;
+				case "diamonds":
+					if (this.diamonds === 4) this.outcome = "win";
+					break;
+				case "blast":
+					if (this.blasted && e.item.kind === "diamond") this.outcome = "win";
+					break;
+				case "crown": if (e.item.kind === "crown") this.outcome = "win";
+			}
+		}
+		if (!this.outcome && this.sim.grabs >= puzzle.drops && this.sim.state === "rearm") this.outcome = "lose";
+	}
+	goal(lang) {
+		const vi = lang === "vi";
+		const { config } = this;
+		switch (config.mode) {
+			case "daily": return vi ? `Mục tiêu: ${this.level.target}$` : `Target: $${this.level.target}`;
+			case "time-attack": return vi ? `Mỏ ${this.stage}: ${this.sim.money}/${this.level.target}$` : `Mine ${this.stage}: $${this.sim.money}/${this.level.target}`;
+			case "zen": return vi ? `Mỏ ${this.stage} · Không giới hạn` : `Mine ${this.stage} · Unlimited`;
+			case "puzzle": {
+				const puzzle = puzzleAt(config.index);
+				const left = puzzle.drops - this.sim.grabs;
+				const drops = vi ? `${left} lượt` : `${left} drop${left === 1 ? "" : "s"}`;
+				return `${{
+					cash: vi ? `Kiếm ${puzzle.target}$` : `Earn $${puzzle.target}`,
+					diamonds: `${this.diamonds}/4 ${vi ? "kim cương" : "diamonds"}`,
+					"no-rock": vi ? `${puzzle.target}$, tránh đá` : `$${puzzle.target}, no rocks`,
+					blast: this.blasted ? vi ? "Kéo kim cương" : "Grab the diamond" : vi ? "Nổ TNT rồi lấy kim cương" : "TNT then diamond",
+					crown: vi ? "Kéo vương miện" : "Grab the crown"
+				}[puzzle.rule]} · ${drops}`;
+			}
+		}
+	}
+};
+const MAX_CAMPAIGN_MONEY = 25e5;
+const MAX_PER_LEVEL_MONEY = 6e4;
+const MAX_TIME_ATTACK = 3e5;
+const MAX_DAILY_SCORE = 1e5;
+const MAX_STREAK = 3650;
+const VALID_SKINS$1 = /* @__PURE__ */ new Set([
+	"idle",
+	"cowboy",
+	"explorer",
+	"arctic",
+	"diver",
+	"astronaut",
+	"golden",
+	"jade",
+	"royal"
+]);
+const NICKNAME_RE = /^[\p{L}\p{N} _.\-]{2,24}$/u;
+const CTRL_RE$1 = /[\u0000-\u001f\u007f]/g;
+const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+const clampInt = (n, min, max) => Math.min(max, Math.max(min, Math.floor(Number.isFinite(n) ? n : min)));
+/**
+* Strip control characters, email domains and unsafe markup characters so no email
+* or oversized string ever appears on public leaderboards.
+*/
+function sanitizeDisplayName(raw, maxLen = 24) {
+	const sliced = [...(raw ?? "").replace(/@[^\s]*/g, "").replace(CTRL_RE$1, "").replace(/[<>\\/]/g, "").replace(/\s+/g, " ").trim()].slice(0, maxLen).join("").trim();
+	return [...sliced].length >= 2 ? sliced : "Thợ mỏ";
+}
+function validateNickname(raw) {
+	const collapsed = raw.replace(/\s+/g, " ").trim();
+	const len = [...collapsed].length;
+	if (len < 2) return {
+		ok: false,
+		reason: "short"
+	};
+	if (len > 24) return {
+		ok: false,
+		reason: "long"
+	};
+	if (/[@<>\\/]/.test(collapsed) || !NICKNAME_RE.test(collapsed)) return {
+		ok: false,
+		reason: "invalid"
+	};
+	return {
+		ok: true,
+		value: collapsed
+	};
+}
+function isValidSkin(skin) {
+	return typeof skin === "string" && VALID_SKINS$1.has(skin);
+}
+/** Vietnam uses UTC+7 year-round. Never depend on host local timezone. */
+function vietnamDayUtc7(now = Date.now()) {
+	return new Date(now + 252e5).toISOString().slice(0, 10);
+}
+function isVietnamDayString(day) {
+	if (typeof day !== "string" || !DAY_RE.test(day)) return false;
+	const ms = Date.parse(`${day}T00:00:00Z`);
+	return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === day;
+}
+const MAX_TICKS_CAMPAIGN = 15e3;
+const MAX_TICKS_DAILY = 9e3;
+const MAX_TICKS_TIME_ATTACK = 36e3;
+const ALL_CODES = /* @__PURE__ */ new Set([
+	"p",
+	"d",
+	"b",
+	"m",
+	"h",
+	"s"
+]);
+const SOLO_CODES = /* @__PURE__ */ new Set(["p", "d"]);
+const PASSIVE_SET = new Set(PASSIVE_ITEMS);
+const LOADOUT_KEYS = /* @__PURE__ */ new Set([
+	"passives",
+	"dynamites",
+	"bomb",
+	"magnet",
+	"hourglass",
+	"slowdown"
+]);
+const COUNT_LIMITS = [
+	["dynamites", shopItem("dynamite").max],
+	["bomb", shopItem("mining-bomb").max],
+	["magnet", shopItem("magnet").max],
+	["hourglass", shopItem("hourglass").max],
+	["slowdown", shopItem("slowdown").max]
+];
+function isPlainObject(value) {
+	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function validateLoadout(raw) {
+	if (!isPlainObject(raw)) return null;
+	for (const key of Object.keys(raw)) if (!LOADOUT_KEYS.has(key)) return null;
+	const out = {};
+	if (raw.passives !== void 0) {
+		if (!Array.isArray(raw.passives) || raw.passives.length > PASSIVE_ITEMS.length) return null;
+		const seen = /* @__PURE__ */ new Set();
+		const passives = [];
+		for (const entry of raw.passives) {
+			if (typeof entry !== "string" || !PASSIVE_SET.has(entry)) return null;
+			const id = entry;
+			if (seen.has(id)) return null;
+			seen.add(id);
+			passives.push(id);
+		}
+		if (passives.length > 0) out.passives = passives;
+	}
+	for (const [key, max] of COUNT_LIMITS) {
+		const val = raw[key];
+		if (val === void 0) continue;
+		if (typeof val !== "number" || !Number.isInteger(val) || val < 0 || val > max) return null;
+		if (val > 0) out[key] = val;
+	}
+	return out;
+}
+function validateActions(raw, allowedCodes, maxTick) {
+	if (!Array.isArray(raw) || raw.length > 2e3) return null;
+	const actions = [];
+	let prevTick = 0;
+	for (const entry of raw) {
+		if (!Array.isArray(entry) || entry.length !== 2) return null;
+		const [tick, code] = entry;
+		if (typeof tick !== "number" || !Number.isInteger(tick) || tick < TUNING.introTicks || tick >= maxTick) return null;
+		if (tick < prevTick) return null;
+		if (typeof code !== "string" || !allowedCodes.has(code)) return null;
+		prevTick = tick;
+		actions.push([tick, code]);
+	}
+	return actions;
+}
+function applyCampaignAction(sim, code) {
+	switch (code) {
+		case "p":
+			sim.press();
+			break;
+		case "d":
+			sim.useDynamite();
+			break;
+		case "b":
+			sim.useBomb();
+			break;
+		case "m":
+			sim.armMagnet();
+			break;
+		case "h":
+			sim.useHourglass();
+			break;
+		case "s": sim.useSlowdown();
+	}
+}
+function verifyCampaignReplay(raw) {
+	if (typeof raw.levelId !== "string") return {
+		ok: false,
+		reason: "invalid-level"
+	};
+	const level = findLevel(raw.levelId);
+	if (!level || level.hidden) return {
+		ok: false,
+		reason: "invalid-level"
+	};
+	if (typeof raw.traditional !== "boolean") return {
+		ok: false,
+		reason: "invalid-traditional"
+	};
+	const loadout = validateLoadout(raw.loadout);
+	if (!loadout) return {
+		ok: false,
+		reason: "invalid-loadout"
+	};
+	const actions = validateActions(raw.actions, ALL_CODES, MAX_TICKS_CAMPAIGN);
+	if (!actions) return {
+		ok: false,
+		reason: "invalid-actions"
+	};
+	const generated = generateLevel(level);
+	const sim = new LevelSim(level, generated.items, {
+		...optionsFromLoadout(loadout, level),
+		seed: generated.seed + 101,
+		traditional: raw.traditional
+	});
+	sim.clockRunning = false;
+	const step = TUNING.simStep;
+	let idx = 0;
+	for (let tick = 0; tick < MAX_TICKS_CAMPAIGN; tick++) {
+		while (idx < actions.length && actions[idx][0] === tick) {
+			applyCampaignAction(sim, actions[idx][1]);
+			idx++;
+		}
+		sim.step(step);
+		if (tick + 1 === TUNING.introTicks) sim.clockRunning = true;
+		if (sim.result !== null) break;
+	}
+	if (idx < actions.length) return {
+		ok: false,
+		reason: "trailing-actions"
+	};
+	if (sim.result !== "win" || sim.stars < 1 || sim.money < 1) return {
+		ok: false,
+		reason: "not-win"
+	};
+	return {
+		ok: true,
+		mode: "campaign",
+		levelId: level.id,
+		money: clampInt(sim.money, 1, MAX_PER_LEVEL_MONEY),
+		stars: clampInt(sim.stars, 1, 3)
+	};
+}
+function verifyDailyReplay(raw) {
+	if (!isVietnamDayString(raw.day)) return {
+		ok: false,
+		reason: "invalid-day"
+	};
+	const actions = validateActions(raw.actions, SOLO_CODES, MAX_TICKS_DAILY);
+	if (!actions) return {
+		ok: false,
+		reason: "invalid-actions"
+	};
+	const solo = new SoloRun({
+		mode: "daily",
+		day: raw.day,
+		ticket: "verify"
+	});
+	const step = TUNING.simStep;
+	let idx = 0;
+	for (let tick = 0; tick < MAX_TICKS_DAILY; tick++) {
+		while (idx < actions.length && actions[idx][0] === tick) {
+			if (actions[idx][1] === "p") solo.press();
+			else solo.dynamite();
+			idx++;
+		}
+		solo.step(step);
+		if (solo.outcome !== null) break;
+	}
+	if (idx < actions.length) return {
+		ok: false,
+		reason: "trailing-actions"
+	};
+	if (solo.outcome === null || solo.score < 1) return {
+		ok: false,
+		reason: "incomplete-run"
+	};
+	return {
+		ok: true,
+		mode: "daily",
+		day: raw.day,
+		score: clampInt(solo.score, 1, MAX_DAILY_SCORE),
+		won: solo.outcome === "win"
+	};
+}
+function verifyTimeAttackReplay(raw) {
+	const actions = validateActions(raw.actions, SOLO_CODES, MAX_TICKS_TIME_ATTACK);
+	if (!actions) return {
+		ok: false,
+		reason: "invalid-actions"
+	};
+	const solo = new SoloRun({ mode: "time-attack" });
+	const step = TUNING.simStep;
+	let idx = 0;
+	for (let tick = 0; tick < MAX_TICKS_TIME_ATTACK; tick++) {
+		while (idx < actions.length && actions[idx][0] === tick) {
+			if (actions[idx][1] === "p") solo.press();
+			else solo.dynamite();
+			idx++;
+		}
+		solo.step(step);
+		if (solo.outcome !== null) break;
+	}
+	if (idx < actions.length) return {
+		ok: false,
+		reason: "trailing-actions"
+	};
+	if (solo.outcome !== "win" || solo.score < 1) return {
+		ok: false,
+		reason: "incomplete-run"
+	};
+	return {
+		ok: true,
+		mode: "time-attack",
+		score: clampInt(solo.score, 1, MAX_TIME_ATTACK),
+		stage: solo.stage
+	};
+}
+/** Deterministically replay a submitted input log against LevelSim or SoloRun. */
+function verifyReplay(raw) {
+	if (!isPlainObject(raw)) return {
+		ok: false,
+		reason: "invalid-payload"
+	};
+	if (raw.v !== 1) return {
+		ok: false,
+		reason: "invalid-version"
+	};
+	if (raw.mode === "campaign") return verifyCampaignReplay(raw);
+	if (raw.mode === "daily") return verifyDailyReplay(raw);
+	if (raw.mode === "time-attack") return verifyTimeAttackReplay(raw);
+	return {
+		ok: false,
+		reason: "invalid-mode"
+	};
+}
+// firebase-applet-config.json
+var projectId = "global-sentinel-v3x0l";
+var firestoreDatabaseId = "dao-vang-db";
+// server/firebaseAdmin.ts
+const BEARER_RE = /^Bearer\s+(\S+)$/i;
+function getAdminApp() {
+	const existing = getApps()[0];
+	if (existing) return existing;
+	return initializeApp({ projectId });
+}
+function getAdminFirestore() {
+	const databaseId = firestoreDatabaseId;
+	return getFirestore(getAdminApp(), databaseId);
+}
+/**
+* Verify a Firebase ID Token locally via RS256 public x509 certificates.
+* Never pass checkRevoked=true because Cloud Run's default compute SA only has roles/datastore.user.
+*/
+async function verifyFirebaseBearerToken(authHeader) {
+	if (!authHeader) return null;
+	const match = BEARER_RE.exec(authHeader.trim());
+	if (!match) return null;
+	try {
+		const decoded = await getAuth(getAdminApp()).verifyIdToken(match[1]);
+		if (!decoded.uid) return null;
+		return {
+			uid: decoded.uid,
+			name: typeof decoded.name === "string" ? decoded.name : void 0
+		};
+	} catch {
+		return null;
+	}
+}
+function serverTimestamp() {
+	return FieldValue.serverTimestamp();
+}
+// server/leaderboard.ts
+const MAX_SUBMIT_BODY_BYTES = 65536;
+const MAX_PROFILE_BODY_BYTES = 4096;
+const RATE_WINDOW_MS = 6e4;
+const DEFAULT_IP_LIMIT = 60;
+const DEFAULT_UID_LIMIT = 30;
+const DAILY_HISTORY_RETENTION_MS = 12096e5;
+const VALID_CAMPAIGN_LEVELS = new Set(CAMPAIGN_LEVELS.filter((level) => !level.hidden).map((level) => level.id));
+var HttpError = class extends Error {
+	status;
+	code;
+	constructor(status, code) {
+		super(code);
+		this.status = status;
+		this.code = code;
+	}
+};
+var SlidingWindowLimiter = class {
+	maxRequests;
+	windowMs;
+	buckets = /* @__PURE__ */ new Map();
+	constructor(maxRequests, windowMs) {
+		this.maxRequests = maxRequests;
+		this.windowMs = windowMs;
+	}
+	allow(key, now) {
+		if (this.buckets.size > 2e3) this.prune(now);
+		const cutoff = now - this.windowMs;
+		const prev = this.buckets.get(key);
+		const active = prev ? prev.filter((ts) => ts > cutoff) : [];
+		if (active.length >= this.maxRequests) {
+			this.buckets.set(key, active);
+			return false;
+		}
+		active.push(now);
+		this.buckets.set(key, active);
+		return true;
+	}
+	prune(now) {
+		const cutoff = now - this.windowMs;
+		for (const [key, timestamps] of this.buckets) {
+			const kept = timestamps.filter((ts) => ts > cutoff);
+			if (kept.length === 0) this.buckets.delete(key);
+			else this.buckets.set(key, kept);
+		}
+	}
+};
+function createFirestoreLeaderboardStore() {
+	return {
+		runTransaction: async (fn) => {
+			const db = getAdminFirestore();
+			return db.runTransaction(async (rawTx) => {
+				return fn({
+					get: async (path) => {
+						const snap = await rawTx.get(db.doc(path));
+						return {
+							exists: snap.exists,
+							data: () => snap.data()
+						};
+					},
+					set: (path, data) => {
+						rawTx.set(db.doc(path), data);
+					}
+				});
+			});
+		},
+		serverTimestamp
+	};
+}
+function sendJson(res, status, payload) {
+	if (res.headersSent) return;
+	const body = Buffer.from(JSON.stringify(payload), "utf8");
+	res.writeHead(status, {
+		"Content-Type": "application/json; charset=utf-8",
+		"Content-Length": body.length,
+		"Cache-Control": "no-store",
+		"X-Content-Type-Options": "nosniff"
+	});
+	res.end(body);
+}
+function clientIp(req) {
+	const fwd = req.headers["x-forwarded-for"];
+	if (typeof fwd === "string" && fwd.trim()) return fwd.split(",")[0].trim();
+	if (Array.isArray(fwd) && fwd[0]) return fwd[0].split(",")[0].trim();
+	return req.socket?.remoteAddress || "unknown";
+}
+function readJsonBody(req, maxBytes) {
+	if (!String(req.headers["content-type"] ?? "").toLowerCase().includes("application/json")) throw new HttpError(400, "invalid-content-type");
+	const declaredLength = req.headers["content-length"];
+	if (typeof declaredLength === "string") {
+		const len = Number(declaredLength);
+		if (Number.isFinite(len) && len > maxBytes) throw new HttpError(413, "payload-too-large");
+	}
+	return new Promise((resolve, reject) => {
+		const chunks = [];
+		let total = 0;
+		let settled = false;
+		const fail = (err) => {
+			if (settled) return;
+			settled = true;
+			reject(err);
+		};
+		req.on("data", (chunk) => {
+			if (settled) return;
+			const buf = typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk;
+			total += buf.length;
+			if (total > maxBytes) {
+				req.resume();
+				fail(new HttpError(413, "payload-too-large"));
+				return;
+			}
+			chunks.push(buf);
+		});
+		req.on("end", () => {
+			if (settled) return;
+			settled = true;
+			if (chunks.length === 0) {
+				reject(new HttpError(400, "invalid-json"));
+				return;
+			}
+			try {
+				resolve(JSON.parse(Buffer.concat(chunks).toString("utf8")));
+			} catch {
+				reject(new HttpError(400, "invalid-json"));
+			}
+		});
+		req.on("error", () => {
+			fail(new HttpError(400, "read-error"));
+		});
+	});
+}
+function parseIntField(val, fallback = 0) {
+	return typeof val === "number" && Number.isFinite(val) ? Math.floor(val) : fallback;
+}
+function parseVerifiedProgress(raw, uid, defaultName, defaultSkin) {
+	const levels = {};
+	if (raw?.levels && typeof raw.levels === "object" && !Array.isArray(raw.levels)) for (const [levelId, entry] of Object.entries(raw.levels)) {
+		if (!VALID_CAMPAIGN_LEVELS.has(levelId) || !entry || typeof entry !== "object") continue;
+		const rec = entry;
+		const bestMoney = clampInt(parseIntField(rec.bestMoney), 0, MAX_PER_LEVEL_MONEY);
+		const bestStars = clampInt(parseIntField(rec.bestStars), 0, 3);
+		if (bestMoney > 0 && bestStars > 0) levels[levelId] = {
+			bestMoney,
+			bestStars
+		};
+	}
+	const dailyDays = {};
+	if (raw?.dailyDays && typeof raw.dailyDays === "object" && !Array.isArray(raw.dailyDays)) for (const [day, entry] of Object.entries(raw.dailyDays)) {
+		if (!isVietnamDayString(day) || !entry || typeof entry !== "object") continue;
+		const rec = entry;
+		dailyDays[day] = {
+			attempts: clampInt(parseIntField(rec.attempts), 0, 3),
+			bestScore: clampInt(parseIntField(rec.bestScore), 0, MAX_DAILY_SCORE),
+			won: rec.won === true,
+			streak: clampInt(parseIntField(rec.streak), 0, MAX_STREAK)
+		};
+	}
+	const displayName = typeof raw?.displayName === "string" && validateNickname(raw.displayName).ok ? validateNickname(raw.displayName).value : defaultName;
+	const skin = isValidSkin(raw?.skin) ? raw.skin : defaultSkin;
+	const dailyLastWinDay = isVietnamDayString(raw?.dailyLastWinDay) ? raw.dailyLastWinDay : "";
+	return {
+		uid,
+		displayName,
+		skin,
+		levels,
+		timeAttackBest: clampInt(parseIntField(raw?.timeAttackBest), 0, MAX_TIME_ATTACK),
+		dailyLastWinDay,
+		dailyStreak: clampInt(parseIntField(raw?.dailyStreak), 0, MAX_STREAK),
+		dailyDays,
+		updatedAt: raw?.updatedAt ?? null
+	};
+}
+function resolveProfile(userData, progressData, token) {
+	const userNick = typeof userData?.displayName === "string" ? validateNickname(userData.displayName) : null;
+	const progNick = typeof progressData?.displayName === "string" ? validateNickname(progressData.displayName) : null;
+	return {
+		displayName: userNick?.ok ? userNick.value : progNick?.ok ? progNick.value : sanitizeDisplayName(token.name),
+		skin: isValidSkin(userData?.skin) ? userData.skin : isValidSkin(progressData?.skin) ? progressData.skin : "idle"
+	};
+}
+function computeCampaignTotals(levels) {
+	let cleared = 0;
+	let starsRaw = 0;
+	let moneyRaw = 0;
+	for (const [levelId, rec] of Object.entries(levels)) {
+		if (!VALID_CAMPAIGN_LEVELS.has(levelId)) continue;
+		if (rec.bestStars < 1 || rec.bestMoney < 1) continue;
+		cleared++;
+		starsRaw += rec.bestStars;
+		moneyRaw += rec.bestMoney;
+	}
+	const stars = clampInt(starsRaw, cleared, Math.min(168, cleared * 3));
+	const bestMoney = clampInt(moneyRaw, 1, Math.min(MAX_CAMPAIGN_MONEY, cleared * MAX_PER_LEVEL_MONEY));
+	return {
+		cleared,
+		stars,
+		bestMoney,
+		rankScore: stars * 1e8 + bestMoney
+	};
+}
+function pruneDailyDays(dailyDays, serverToday) {
+	const todayMs = Date.parse(`${serverToday}T00:00:00Z`);
+	for (const day of Object.keys(dailyDays)) {
+		if (!isVietnamDayString(day)) {
+			delete dailyDays[day];
+			continue;
+		}
+		if (todayMs - Date.parse(`${day}T00:00:00Z`) > DAILY_HISTORY_RETENTION_MS) delete dailyDays[day];
+	}
+}
+function createLeaderboardHandler(options = {}) {
+	const store = options.store ?? createFirestoreLeaderboardStore();
+	const verifyToken = options.verifyToken ?? verifyFirebaseBearerToken;
+	const nowFn = options.now ?? (() => Date.now());
+	const ipLimiter = new SlidingWindowLimiter(options.ipLimit ?? DEFAULT_IP_LIMIT, RATE_WINDOW_MS);
+	const uidLimiter = new SlidingWindowLimiter(options.uidLimit ?? DEFAULT_UID_LIMIT, RATE_WINDOW_MS);
+	async function handleSubmit(req, res, user, nowMs) {
+		const verified = verifyReplay(await readJsonBody(req, MAX_SUBMIT_BODY_BYTES));
+		if (!verified.ok) {
+			sendJson(res, 422, {
+				ok: false,
+				error: verified.reason
+			});
+			return;
+		}
+		const serverToday = vietnamDayUtc7(nowMs);
+		sendJson(res, 200, await store.runTransaction(async (tx) => {
+			const progressPath = `verified_progress/${user.uid}`;
+			const userPath = `users/${user.uid}`;
+			const ts = store.serverTimestamp();
+			if (verified.mode === "campaign") {
+				const boardPath = `leaderboard_campaign/${user.uid}`;
+				const [progSnap, userSnap, boardSnap] = await Promise.all([
+					tx.get(progressPath),
+					tx.get(userPath),
+					tx.get(boardPath)
+				]);
+				const progData = progSnap.exists ? progSnap.data() : void 0;
+				const profile = resolveProfile(userSnap.exists ? userSnap.data() : void 0, progData, user);
+				const progress = parseVerifiedProgress(progData, user.uid, profile.displayName, profile.skin);
+				progress.displayName = profile.displayName;
+				progress.skin = profile.skin;
+				const prevLevel = progress.levels[verified.levelId];
+				progress.levels[verified.levelId] = {
+					bestMoney: Math.max(prevLevel?.bestMoney ?? 0, verified.money),
+					bestStars: Math.max(prevLevel?.bestStars ?? 0, verified.stars)
+				};
+				progress.updatedAt = ts;
+				const totals = computeCampaignTotals(progress.levels);
+				const existingData = boardSnap.exists ? boardSnap.data() : void 0;
+				const existingRank = parseIntField(existingData?.rankScore, -1);
+				const existingCleared = parseIntField(existingData?.cleared, -1);
+				tx.set(progressPath, progress);
+				if (!boardSnap.exists || totals.rankScore >= existingRank && totals.cleared >= existingCleared) tx.set(boardPath, {
+					uid: user.uid,
+					displayName: profile.displayName,
+					skin: profile.skin,
+					stars: totals.stars,
+					cleared: totals.cleared,
+					bestMoney: totals.bestMoney,
+					rankScore: totals.rankScore,
+					updatedAt: ts
+				});
+				return {
+					ok: true,
+					mode: "campaign",
+					levelId: verified.levelId,
+					money: verified.money,
+					stars: verified.stars,
+					rankScore: totals.rankScore,
+					starsTotal: totals.stars,
+					cleared: totals.cleared,
+					bestMoney: totals.bestMoney
+				};
+			}
+			if (verified.mode === "time-attack") {
+				const boardPath = `leaderboard_time_attack/${user.uid}`;
+				const [progSnap, userSnap, boardSnap] = await Promise.all([
+					tx.get(progressPath),
+					tx.get(userPath),
+					tx.get(boardPath)
+				]);
+				const progData = progSnap.exists ? progSnap.data() : void 0;
+				const profile = resolveProfile(userSnap.exists ? userSnap.data() : void 0, progData, user);
+				const progress = parseVerifiedProgress(progData, user.uid, profile.displayName, profile.skin);
+				progress.displayName = profile.displayName;
+				progress.skin = profile.skin;
+				const existingScore = boardSnap.exists ? parseIntField(boardSnap.data()?.score, 0) : 0;
+				const best = clampInt(Math.max(progress.timeAttackBest, existingScore, verified.score), 1, MAX_TIME_ATTACK);
+				progress.timeAttackBest = best;
+				progress.updatedAt = ts;
+				tx.set(progressPath, progress);
+				tx.set(boardPath, {
+					uid: user.uid,
+					displayName: profile.displayName,
+					skin: profile.skin,
+					score: best,
+					updatedAt: ts
+				});
+				return {
+					ok: true,
+					mode: "time-attack",
+					score: verified.score,
+					best,
+					stage: verified.stage
+				};
+			}
+			if (verified.day !== serverToday) throw new HttpError(409, "day-expired");
+			const boardPath = `leaderboard_daily/${serverToday}/entries/${user.uid}`;
+			const [progSnap, userSnap, boardSnap] = await Promise.all([
+				tx.get(progressPath),
+				tx.get(userPath),
+				tx.get(boardPath)
+			]);
+			const progData = progSnap.exists ? progSnap.data() : void 0;
+			const profile = resolveProfile(userSnap.exists ? userSnap.data() : void 0, progData, user);
+			const progress = parseVerifiedProgress(progData, user.uid, profile.displayName, profile.skin);
+			progress.displayName = profile.displayName;
+			progress.skin = profile.skin;
+			pruneDailyDays(progress.dailyDays, serverToday);
+			const dayRec = progress.dailyDays[serverToday];
+			if ((dayRec?.attempts ?? 0) >= 3) throw new HttpError(409, "attempts-exhausted");
+			const wasYesterday = isVietnamDayString(progress.dailyLastWinDay) && Date.parse(`${serverToday}T00:00:00Z`) - Date.parse(`${progress.dailyLastWinDay}T00:00:00Z`) === 864e5;
+			let nextStreak = dayRec?.streak ?? 0;
+			if (verified.won && !dayRec?.won) {
+				nextStreak = clampInt((wasYesterday ? progress.dailyStreak : 0) + 1, 1, MAX_STREAK);
+				progress.dailyLastWinDay = serverToday;
+				progress.dailyStreak = nextStreak;
+			}
+			const points = clampInt(verified.score + (verified.won ? (nextStreak - 1) * 100 : 0), 1, MAX_DAILY_SCORE);
+			const existingData = boardSnap.exists ? boardSnap.data() : void 0;
+			const bestScore = clampInt(Math.max(dayRec?.bestScore ?? 0, parseIntField(existingData?.score, 0), points), 1, MAX_DAILY_SCORE);
+			const bestStreak = clampInt(Math.max(dayRec?.streak ?? 0, parseIntField(existingData?.streak, 0), nextStreak), 0, MAX_STREAK);
+			progress.dailyDays[serverToday] = {
+				attempts: (dayRec?.attempts ?? 0) + 1,
+				bestScore,
+				won: Boolean(dayRec?.won || verified.won),
+				streak: bestStreak
+			};
+			progress.updatedAt = ts;
+			tx.set(progressPath, progress);
+			tx.set(boardPath, {
+				uid: user.uid,
+				day: serverToday,
+				displayName: profile.displayName,
+				skin: profile.skin,
+				score: bestScore,
+				streak: bestStreak,
+				updatedAt: ts
+			});
+			return {
+				ok: true,
+				mode: "daily",
+				day: serverToday,
+				score: points,
+				bestScore,
+				streak: bestStreak,
+				remaining: Math.max(0, 3 - progress.dailyDays[serverToday].attempts)
+			};
+		}));
+	}
+	async function handleProfile(req, res, user, nowMs) {
+		const raw = await readJsonBody(req, MAX_PROFILE_BODY_BYTES);
+		if (typeof raw !== "object" || raw === null || Array.isArray(raw)) throw new HttpError(400, "invalid-payload");
+		const body = raw;
+		let nextDisplayName;
+		let nextSkin;
+		if (body.displayName !== void 0) {
+			if (typeof body.displayName !== "string") throw new HttpError(400, "invalid-nickname");
+			const checked = validateNickname(body.displayName);
+			if (!checked.ok) throw new HttpError(400, `invalid-nickname-${checked.reason}`);
+			nextDisplayName = checked.value;
+		}
+		if (body.skin !== void 0) {
+			if (!isValidSkin(body.skin)) throw new HttpError(400, "invalid-skin");
+			nextSkin = body.skin;
+		}
+		if (nextDisplayName === void 0 && nextSkin === void 0) throw new HttpError(400, "empty-profile-update");
+		const serverToday = vietnamDayUtc7(nowMs);
+		sendJson(res, 200, {
+			ok: true,
+			updated: await store.runTransaction(async (tx) => {
+				const ts = store.serverTimestamp();
+				const paths = [
+					`verified_progress/${user.uid}`,
+					`leaderboard_campaign/${user.uid}`,
+					`leaderboard_time_attack/${user.uid}`,
+					`leaderboard_daily/${serverToday}/entries/${user.uid}`
+				];
+				const snaps = await Promise.all(paths.map((path) => tx.get(path)));
+				let count = 0;
+				for (let i = 0; i < paths.length; i++) {
+					const snap = snaps[i];
+					if (!snap.exists) continue;
+					const data = snap.data();
+					if (!data) continue;
+					const next = {
+						...data,
+						...nextDisplayName !== void 0 ? { displayName: nextDisplayName } : {},
+						...nextSkin !== void 0 ? { skin: nextSkin } : {},
+						updatedAt: ts
+					};
+					tx.set(paths[i], next);
+					count++;
+				}
+				return count;
+			})
+		});
+	}
+	return async function handleLeaderboardRequest(req, res, pathname) {
+		const nowMs = nowFn();
+		try {
+			if (!ipLimiter.allow(clientIp(req), nowMs)) {
+				sendJson(res, 429, {
+					ok: false,
+					error: "rate-limited"
+				});
+				return;
+			}
+			const authHeader = typeof req.headers.authorization === "string" ? req.headers.authorization : void 0;
+			const user = await verifyToken(authHeader);
+			if (!user) {
+				sendJson(res, 401, {
+					ok: false,
+					error: "unauthorized"
+				});
+				return;
+			}
+			if (!uidLimiter.allow(user.uid, nowMs)) {
+				sendJson(res, 429, {
+					ok: false,
+					error: "rate-limited"
+				});
+				return;
+			}
+			if (pathname === "/api/leaderboard/submit") {
+				await handleSubmit(req, res, user, nowMs);
+				return;
+			}
+			if (pathname === "/api/leaderboard/profile") {
+				await handleProfile(req, res, user, nowMs);
+				return;
+			}
+			sendJson(res, 404, {
+				ok: false,
+				error: "not-found"
+			});
+		} catch (error) {
+			if (error instanceof HttpError) {
+				sendJson(res, error.status, {
+					ok: false,
+					error: error.code
+				});
+				return;
+			}
+			console.error("Leaderboard API error:", error instanceof Error ? error.message : String(error));
+			sendJson(res, 500, {
+				ok: false,
+				error: "internal-error"
+			});
+		}
+	};
+}
 // src/modes/versus.ts
 const POWERS = [
 	"fog",
@@ -3385,7 +5997,7 @@ Sec-WebSocket-Accept: ${accept}\r\n\r\n`);
 	} };
 }
 // server/index.ts
-const VERSION = "1.0.0";
+const VERSION = "1.1.0";
 const MIME = {
 	".html": "text/html; charset=utf-8",
 	".css": "text/css; charset=utf-8",
@@ -3427,12 +6039,9 @@ function walk(dir, prefix) {
 walk(DIST_ROOT, "");
 if (!files.has("/index.html")) throw new Error(`Missing built index.html in ${DIST_ROOT}`);
 const rooms = new RoomManager();
+const leaderboardApi = createLeaderboardHandler();
 const port = Number(process.env.PORT) || 8080;
 const server = createServer((req, res) => {
-	if (req.method !== "GET" && req.method !== "HEAD") {
-		res.writeHead(405, { Allow: "GET, HEAD" }).end();
-		return;
-	}
 	let pathname;
 	try {
 		pathname = decodeURIComponent(new URL(req.url || "/", "http://localhost").pathname);
@@ -3440,11 +6049,38 @@ const server = createServer((req, res) => {
 		res.writeHead(400).end();
 		return;
 	}
+	if (pathname === "/api/leaderboard/submit" || pathname === "/api/leaderboard/profile") {
+		if (req.method !== "POST") {
+			res.writeHead(405, { Allow: "POST" }).end();
+			return;
+		}
+		leaderboardApi(req, res, pathname).catch(() => {
+			if (!res.headersSent) {
+				const payload = Buffer.from(JSON.stringify({
+					ok: false,
+					error: "internal-error"
+				}), "utf8");
+				res.writeHead(500, {
+					"Content-Type": "application/json; charset=utf-8",
+					"Content-Length": payload.length,
+					"Cache-Control": "no-store",
+					"X-Content-Type-Options": "nosniff"
+				});
+				res.end(payload);
+			}
+		});
+		return;
+	}
+	if (req.method !== "GET" && req.method !== "HEAD") {
+		res.writeHead(405, { Allow: "GET, HEAD" }).end();
+		return;
+	}
 	if (pathname === "/api/health") {
 		const payload = Buffer.from(JSON.stringify({
 			ok: true,
 			version: VERSION,
-			rooms: rooms.count()
+			rooms: rooms.count(),
+			verifiedLeaderboards: true
 		}), "utf8");
 		res.writeHead(200, {
 			"Content-Type": "application/json; charset=utf-8",

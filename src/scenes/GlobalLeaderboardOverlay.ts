@@ -71,6 +71,7 @@ export class GlobalLeaderboardOverlay extends Overlay {
     this.error = null;
     this.render();
     try {
+      await this.game.cloud.flushVerifiedQueue().catch(() => undefined);
       const result = await this.game.cloud.fetchLeaderboard(this.tab);
       if (this.destroyed || seq !== this.requestSeq) return;
       this.rows = result ?? [];

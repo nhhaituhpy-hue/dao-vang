@@ -52,53 +52,45 @@ export interface DailyLeaderboardEntry {
 
 export type SyncDecision = 'upload' | 'download' | 'conflict' | 'same';
 
-export const NICKNAME_MIN = 2;
-export const NICKNAME_MAX = 24;
-export const MAX_WALLET = 5_000_000;
-export const MAX_CAMPAIGN_MONEY = 2_500_000;
-export const MAX_PER_LEVEL_MONEY = 60_000;
-export const MAX_TIME_ATTACK = 300_000;
-export const MAX_DAILY_SCORE = 100_000;
-export const MAX_STREAK = 3650;
+import {
+  clampInt,
+  DAILY_MAX_ATTEMPTS,
+  isValidSkin,
+  isVietnamDayString,
+  MAX_CAMPAIGN_MONEY,
+  MAX_DAILY_SCORE,
+  MAX_PER_LEVEL_MONEY,
+  MAX_STREAK,
+  MAX_TIME_ATTACK,
+  MAX_WALLET,
+  NICKNAME_MAX,
+  NICKNAME_MIN,
+  sanitizeDisplayName,
+  sanitizeSkinId,
+  VALID_SKINS,
+  validateNickname,
+  vietnamDayUtc7,
+} from './sanitize';
 
-const VALID_SKINS = new Set(['idle', 'cowboy', 'explorer', 'arctic', 'diver', 'astronaut', 'golden', 'jade', 'royal']);
-const NICKNAME_RE = /^[\p{L}\p{N} _.\-]{2,24}$/u;
-// eslint-disable-next-line no-control-regex
-const CTRL_RE = /[\u0000-\u001f\u007f]/g;
-
-const clampInt = (n: number, min: number, max: number): number =>
-  Math.min(max, Math.max(min, Math.floor(Number.isFinite(n) ? n : min)));
-
-/**
- * Strip control characters, email domains and unsafe markup characters so no email
- * or oversized string ever appears on public leaderboards.
- */
-export function sanitizeDisplayName(raw: string | null | undefined, maxLen = NICKNAME_MAX): string {
-  const withoutDomain = (raw ?? '').replace(/@[^\s]*/g, '');
-  const cleaned = withoutDomain
-    .replace(CTRL_RE, '')
-    .replace(/[<>\\/]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const points = [...cleaned];
-  const sliced = points.slice(0, maxLen).join('').trim();
-  return [...sliced].length >= NICKNAME_MIN ? sliced : 'Thợ mỏ';
-}
-
-export function validateNickname(
-  raw: string,
-): { ok: true; value: string } | { ok: false; reason: 'short' | 'long' | 'invalid' } {
-  const collapsed = raw.replace(/\s+/g, ' ').trim();
-  const len = [...collapsed].length;
-  if (len < NICKNAME_MIN) return { ok: false, reason: 'short' };
-  if (len > NICKNAME_MAX) return { ok: false, reason: 'long' };
-  if (/[@<>\\/]/.test(collapsed) || !NICKNAME_RE.test(collapsed)) return { ok: false, reason: 'invalid' };
-  return { ok: true, value: collapsed };
-}
-
-export function sanitizeSkinId(skin: string): string {
-  return VALID_SKINS.has(skin) ? skin : 'idle';
-}
+export {
+  clampInt,
+  DAILY_MAX_ATTEMPTS,
+  isValidSkin,
+  isVietnamDayString,
+  MAX_CAMPAIGN_MONEY,
+  MAX_DAILY_SCORE,
+  MAX_PER_LEVEL_MONEY,
+  MAX_STREAK,
+  MAX_TIME_ATTACK,
+  MAX_WALLET,
+  NICKNAME_MAX,
+  NICKNAME_MIN,
+  sanitizeDisplayName,
+  sanitizeSkinId,
+  VALID_SKINS,
+  validateNickname,
+  vietnamDayUtc7,
+};
 
 /** Normalize Firestore Timestamp, serialized timestamp objects, or legacy numeric epoch ms. */
 export function timestampToMs(v: unknown): number | null {

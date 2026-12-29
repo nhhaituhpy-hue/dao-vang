@@ -201,6 +201,7 @@ test('Versus: two players, a shield, extra time, a deciding catch and a saved vi
   const before = await save(page);
   await select(page, 960, 350, 'versus');
   await click(page, 1190, 655);
+  await page.evaluate(() => new Promise<void>((r) => requestAnimationFrame(() => requestAnimationFrame(() => r()))));
   await click(page, 960, 900);
   await waitScene(page, 'versus');
   await layout(page, info, 'versus', true);

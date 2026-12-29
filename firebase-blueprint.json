@@ -71,9 +71,68 @@
         "updatedAt"
       ]
     },
+    "VerifiedProgress": {
+      "title": "Server-Only Verified Progress Ledger",
+      "description": "Private server-only ledger written exclusively by the Cloud Run backend (Firebase Admin SDK) after deterministic replay verification. Client read and write are denied.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Validated public nickname.",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "skin": {
+          "type": "string",
+          "description": "Allowlisted equipped miner skin ID.",
+          "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
+        },
+        "levels": {
+          "type": "object",
+          "description": "Per-level verified bestMoney and bestStars map keyed by campaign level ID."
+        },
+        "timeAttackBest": {
+          "type": "integer",
+          "description": "Verified best Time Attack score (0..300000)."
+        },
+        "dailyLastWinDay": {
+          "type": "string",
+          "description": "Last Vietnam UTC+7 date (YYYY-MM-DD) with a verified Daily win."
+        },
+        "dailyStreak": {
+          "type": "integer",
+          "description": "Verified consecutive Daily Challenge win streak (0..3650)."
+        },
+        "dailyDays": {
+          "type": "object",
+          "description": "Rolling 14-day history of Daily attempts, bestScore, won flag, and streak."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server Timestamp set by Admin SDK."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "skin",
+        "levels",
+        "timeAttackBest",
+        "dailyLastWinDay",
+        "dailyStreak",
+        "dailyDays",
+        "updatedAt"
+      ]
+    },
     "CampaignLeaderboardEntry": {
       "title": "Campaign Leaderboard Entry",
-      "description": "PII-free global campaign ranking entry keyed by player UID, coupled atomically to /users/{uid}.",
+      "description": "Server-authoritative global campaign ranking entry written only by Cloud Run Admin SDK after deterministic replay verification. Client writes denied.",
       "type": "object",
       "properties": {
         "uid": {
@@ -83,26 +142,26 @@
         },
         "displayName": {
           "type": "string",
-          "description": "Public nickname matching /users/{uid}.",
+          "description": "Validated public nickname.",
           "minLength": 2,
           "maxLength": 24
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID matching /users/{uid}.",
+          "description": "Equipped miner skin ID.",
           "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "stars": {
           "type": "integer",
-          "description": "Total campaign stars matching /users/{uid} (cleared..min(168, cleared*3))."
+          "description": "Verified total campaign stars (cleared..min(168, cleared*3))."
         },
         "cleared": {
           "type": "integer",
-          "description": "Campaign levels cleared matching /users/{uid} (1..56, monotonic on update)."
+          "description": "Verified campaign levels cleared (1..56, monotonic)."
         },
         "bestMoney": {
           "type": "integer",
-          "description": "Sum of best campaign level earnings matching /users/{uid} (1..min(2500000, cleared*60000))."
+          "description": "Verified sum of best campaign level earnings (1..min(2500000, cleared*60000))."
         },
         "rankScore": {
           "type": "integer",
@@ -111,7 +170,7 @@
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Firestore server Timestamp (request.time)."
+          "description": "Firestore server Timestamp set by Admin SDK."
         }
       },
       "required": [
@@ -127,7 +186,7 @@
     },
     "TimeAttackLeaderboardEntry": {
       "title": "Time Attack Leaderboard Entry",
-      "description": "PII-free global Time Attack high score entry keyed by player UID, coupled atomically to /users/{uid}.",
+      "description": "Server-authoritative global Time Attack high score entry written only by Cloud Run Admin SDK after deterministic replay verification. Client writes denied.",
       "type": "object",
       "properties": {
         "uid": {
@@ -137,23 +196,23 @@
         },
         "displayName": {
           "type": "string",
-          "description": "Public nickname matching /users/{uid}.",
+          "description": "Validated public nickname.",
           "minLength": 2,
           "maxLength": 24
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID matching /users/{uid}.",
+          "description": "Equipped miner skin ID.",
           "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "score": {
           "type": "integer",
-          "description": "Monotonic best Time Attack score (1..300000)."
+          "description": "Monotonic verified best Time Attack score (1..300000)."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Firestore server Timestamp (request.time)."
+          "description": "Firestore server Timestamp set by Admin SDK."
         }
       },
       "required": [
@@ -166,7 +225,7 @@
     },
     "DailyLeaderboardEntry": {
       "title": "Daily Challenge Leaderboard Entry",
-      "description": "PII-free global Daily Challenge score entry per Vietnam day and player UID, coupled atomically to /users/{uid}.",
+      "description": "Server-authoritative global Daily Challenge score entry per Vietnam day written only by Cloud Run Admin SDK after deterministic replay verification. Client writes denied.",
       "type": "object",
       "properties": {
         "uid": {
@@ -182,27 +241,27 @@
         },
         "displayName": {
           "type": "string",
-          "description": "Public nickname matching /users/{uid}.",
+          "description": "Validated public nickname.",
           "minLength": 2,
           "maxLength": 24
         },
         "skin": {
           "type": "string",
-          "description": "Equipped miner skin ID matching /users/{uid}.",
+          "description": "Equipped miner skin ID.",
           "enum": ["idle", "cowboy", "explorer", "arctic", "diver", "astronaut", "golden", "jade", "royal"]
         },
         "score": {
           "type": "integer",
-          "description": "Monotonic best score achieved on this day (1..100000)."
+          "description": "Monotonic verified best score achieved on this day (1..100000)."
         },
         "streak": {
           "type": "integer",
-          "description": "Monotonic player daily streak count (0..3650)."
+          "description": "Monotonic verified player daily streak count (0..3650)."
         },
         "updatedAt": {
           "type": "string",
           "format": "date-time",
-          "description": "Firestore server Timestamp (request.time)."
+          "description": "Firestore server Timestamp set by Admin SDK."
         }
       },
       "required": [
@@ -221,17 +280,21 @@
       "schema": "UserSave",
       "description": "Private owner-only user cloud save document."
     },
+    "/verified_progress/{userId}": {
+      "schema": "VerifiedProgress",
+      "description": "Server-only private verification ledger (client read/write denied)."
+    },
     "/leaderboard_campaign/{userId}": {
       "schema": "CampaignLeaderboardEntry",
-      "description": "Global Campaign leaderboard ordered by rankScore descending."
+      "description": "Global Campaign leaderboard ordered by rankScore descending (server-authoritative writes, authenticated bounded reads)."
     },
     "/leaderboard_time_attack/{userId}": {
       "schema": "TimeAttackLeaderboardEntry",
-      "description": "Global Time Attack leaderboard ordered by score descending."
+      "description": "Global Time Attack leaderboard ordered by score descending (server-authoritative writes, authenticated bounded reads)."
     },
     "/leaderboard_daily/{day}/entries/{userId}": {
       "schema": "DailyLeaderboardEntry",
-      "description": "Global Daily Challenge leaderboard per Vietnam day ordered by score descending."
+      "description": "Global Daily Challenge leaderboard per Vietnam day ordered by score descending (server-authoritative writes, authenticated bounded reads)."
     }
   }
 }

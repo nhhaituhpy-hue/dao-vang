@@ -7,8 +7,9 @@ import { findLevel, SAMPLE_LEVEL, WORLDS, type LevelPreset } from '../config/lev
 import { TUNING } from '../config/tuning';
 import type { BeginResult, Carried } from '../campaign/rules';
 import { EMPTY_CARRIED } from '../campaign/rules';
+import { cloneLoadout, MAX_REPLAY_ACTIONS, type ReplayAction, type ReplayActionCode } from '../cloud/replay';
 import { generateLevel, type PlacedItem } from '../gameplay/generate';
-import { LevelSim, optionsFromLoadout, type ActiveUse, type MysteryReward, type SimEvent } from '../gameplay/level';
+import { LevelSim, optionsFromLoadout, type ActiveUse, type Loadout, type MysteryReward, type SimEvent } from '../gameplay/level';
 import { lerp } from '../gameplay/geometry';
 import { formatMoney, getLang, t } from '../core/i18n';
 import type { SoloRun } from '../modes/solo';
@@ -120,6 +121,10 @@ export class GameScene extends Scene {
   private leaving = false;
   private readonly feats = { diamonds: 0, giants: 0, blasts: 0, noMiss: false, lastSecond: false, rare: false };
   private readonly discovery = new RunDiscovery();
+  private simTick = 0;
+  private replayActions: ReplayAction[] = [];
+  private replayLoadout: Loadout | null = null;
+  private replayTraditional = false;
 
   constructor(game: Game, levelId = SAMPLE_LEVEL.id, private run?: Extract<BeginResult, { ok: true }>, readonly solo?: SoloRun) {
     super(game);
@@ -129,9 +134,11 @@ export class GameScene extends Scene {
   /** The save lock can produce a different loadout than the one visible before loading. */
   attachRun(run: Extract<BeginResult, { ok: true }>): void {
     this.run = run;
+    this.replayLoadout = cloneLoadout(run.loadout);
+    this.replayTraditional = !!this.game.settings.traditional;
     this.sim = new LevelSim(this.level, this.sim.items, {
       ...optionsFromLoadout(run.loadout, this.level), seed: this.rewardSeed,
-      traditional: this.game.settings.traditional,
+      traditional: this.replayTraditional,
     });
   }
 
@@ -155,8 +162,10 @@ export class GameScene extends Scene {
     else {
       const generated = generateLevel(this.level);
       this.rewardSeed = generated.seed + 101;
+      this.replayLoadout = this.run ? cloneLoadout(this.run.loadout) : null;
+      this.replayTraditional = !!this.run && !!game.settings.traditional;
       const options = this.run ? optionsFromLoadout(this.run.loadout, this.level) : {};
-      this.sim = new LevelSim(this.level, generated.items, { ...options, seed: this.rewardSeed, traditional: !!this.run && game.settings.traditional });
+      this.sim = new LevelSim(this.level, generated.items, { ...options, seed: this.rewardSeed, traditional: this.replayTraditional });
     }
 
     if (world.id === 'desert') this.ambienceId = game.audio.idsFor('weather.wind')[0] ?? null;
@@ -199,6 +208,8 @@ export class GameScene extends Scene {
     const game = this.game;
     const sim = this.sim;
     sim.clockRunning = false;
+    this.simTick = 0;
+    this.replayActions = [];
 
     this.world = new Container();
     const tap = new Container();
@@ -279,11 +290,18 @@ export class GameScene extends Scene {
     return false;
   }
 
+  private recordAction(code: ReplayActionCode): void {
+    if (this.replayActions.length < MAX_REPLAY_ACTIONS) {
+      this.replayActions.push([this.simTick, code]);
+    }
+  }
+
   /** The whole screen is the button: drop the claw. */
   launch(): boolean {
     if (this.game.blocked || this.leaving || this.phase !== 'play') return false;
     const events = this.solo ? this.solo.press() : this.sim.press();
     if (!events) return false;
+    this.recordAction('p');
     if (!this.launched) {
       this.launched = true;
       if (this.run) this.game.campaign.markLaunched();
@@ -300,6 +318,7 @@ export class GameScene extends Scene {
       this.game.audio.sfx('ui.back', { volume: 0.5 });
       return false;
     }
+    this.recordAction('d');
     this.handle(events);
     return true;
   }
@@ -313,6 +332,8 @@ export class GameScene extends Scene {
       this.game.audio.sfx('ui.back', { volume: 0.5 });
       return false;
     }
+    const code: ReplayActionCode = item === 'mining-bomb' ? 'b' : item === 'magnet' ? 'm' : item === 'hourglass' ? 'h' : 's';
+    this.recordAction(code);
     this.handle(events);
     return true;
   }
@@ -323,6 +344,7 @@ export class GameScene extends Scene {
     const solo = this.solo;
     const before = this.sim.money;
     const events = solo ? solo.step(dt) : this.sim.step(dt);
+    this.simTick++;
     if (this.phase === 'play') this.elapsed += dt;
     else if (solo ? !solo.intro : ++this.introTicks === TUNING.introTicks) this.beginPlay();
     if (this.run && this.sim.overtime && before < this.level.target && this.sim.money >= this.level.target) {
@@ -888,6 +910,13 @@ export class GameScene extends Scene {
     };
     if (this.solo) {
       const [saved] = await Promise.all([saveSoloScore(game, this.solo), wait]);
+      if (saved === 'saved' && this.solo.score > 0) {
+        if (this.solo.config.mode === 'daily') {
+          game.cloud.enqueueVerifiedRun({ v: 1, mode: 'daily', day: this.solo.config.day, actions: [...this.replayActions] });
+        } else if (this.solo.config.mode === 'time-attack' && this.solo.outcome === 'win') {
+          game.cloud.enqueueVerifiedRun({ v: 1, mode: 'time-attack', actions: [...this.replayActions] });
+        }
+      }
       if (this.leaving || game.scene !== this) return;
       game.setOverlay(new SoloResultOverlay(game, this.solo, saved));
       if (saved === 'saved') announce();
@@ -898,6 +927,16 @@ export class GameScene extends Scene {
       result, money: this.sim.money, stars, left: this.leftover(), feats: this.feats, counts: this.discovery.counts,
     }) : Promise.resolve(null);
     const [report] = await Promise.all([settling, wait]);
+    if (result === 'win' && report?.kind === 'win' && !this.level.hidden && this.replayLoadout) {
+      game.cloud.enqueueVerifiedRun({
+        v: 1,
+        mode: 'campaign',
+        levelId: this.level.id,
+        traditional: this.replayTraditional,
+        loadout: cloneLoadout(this.replayLoadout),
+        actions: [...this.replayActions],
+      });
+    }
     if (this.leaving || game.scene !== this) return;
     if (result === 'lose' && report && report.kind === 'lose' && report.livesAfter <= 0) {
       game.setOverlay(new GameOverOverlay(game, { money: summary.money, target: summary.target, worldId: this.level.world }));

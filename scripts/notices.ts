@@ -9,12 +9,15 @@ interface Package {
   peerDependencies?: Record<string, string>
 }
 
+const SERVER_ONLY_DEPS = new Set(['firebase-admin'])
+
 const scope = `THIRD-PARTY NOTICES
 
-These notices cover the production dependency graph, including fonts and
+These notices cover the client production dependency graph, including fonts and
 transitive packages. Some entries may be type-only or omitted from the final
-bundle. Development-only tools are excluded. The licenses below apply to the
-respective components, not to the game, its artwork, music or sound effects.`
+bundle. Server-only runtime packages and development-only tools are excluded.
+The licenses below apply to the respective components, not to the game, its
+artwork, music or sound effects.`
 
 function notice(dir: string, name: string, locked: Package): string {
   const installed: Package = JSON.parse(readFileSync(`${dir}/package.json`, 'utf8'))
@@ -52,6 +55,7 @@ export function thirdPartyNotices(): string {
   function visit(prefix: string, pkg: Package): void {
     const deps = { ...pkg.dependencies, ...pkg.optionalDependencies, ...pkg.peerDependencies }
     for (const name of Object.keys(deps).sort()) {
+      if (!prefix && SERVER_ONLY_DEPS.has(name)) continue
       if (!/^(?:@[\w.-]+\/)?[\w-][\w.-]*$/.test(name)) throw new Error(`Invalid package name: ${name}`)
       // Resolve nested installs first, then walk up to hoisted packages.
       let parent = prefix

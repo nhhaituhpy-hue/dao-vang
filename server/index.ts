@@ -2,6 +2,7 @@ import { createServer } from 'node:http';
 import { readdirSync, readFileSync } from 'node:fs';
 import { extname, join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { createLeaderboardHandler } from './leaderboard';
 import { RoomManager } from './rooms';
 import { attachWebSocketServer } from './ws';
 
@@ -64,14 +65,10 @@ if (!files.has('/index.html')) {
 }
 
 const rooms = new RoomManager();
+const leaderboardApi = createLeaderboardHandler();
 const port = Number(process.env.PORT) || 8080;
 
 const server = createServer((req, res) => {
-  if (req.method !== 'GET' && req.method !== 'HEAD') {
-    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
-    return;
-  }
-
   let pathname: string;
   try {
     pathname = decodeURIComponent(new URL(req.url || '/', 'http://localhost').pathname);
@@ -80,8 +77,36 @@ const server = createServer((req, res) => {
     return;
   }
 
+  if (pathname === '/api/leaderboard/submit' || pathname === '/api/leaderboard/profile') {
+    if (req.method !== 'POST') {
+      res.writeHead(405, { Allow: 'POST' }).end();
+      return;
+    }
+    void leaderboardApi(req, res, pathname).catch(() => {
+      if (!res.headersSent) {
+        const payload = Buffer.from(JSON.stringify({ ok: false, error: 'internal-error' }), 'utf8');
+        res.writeHead(500, {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': payload.length,
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        });
+        res.end(payload);
+      }
+    });
+    return;
+  }
+
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
+    res.writeHead(405, { Allow: 'GET, HEAD' }).end();
+    return;
+  }
+
   if (pathname === '/api/health') {
-    const payload = Buffer.from(JSON.stringify({ ok: true, version: VERSION, rooms: rooms.count() }), 'utf8');
+    const payload = Buffer.from(
+      JSON.stringify({ ok: true, version: VERSION, rooms: rooms.count(), verifiedLeaderboards: true }),
+      'utf8',
+    );
     res.writeHead(200, {
       'Content-Type': 'application/json; charset=utf-8',
       'Content-Length': payload.length,

@@ -1,7 +1,7 @@
 {
   "name": "dao-vang",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "description": "Đào Vàng — game đào vàng cổ điển trên web: TypeScript, PixiJS v8, Vite",
   "scripts": {
@@ -25,6 +25,7 @@
   "dependencies": {
     "@fontsource/baloo-2": "6.0.1",
     "@fontsource/be-vietnam-pro": "6.0.1",
+    "firebase-admin": "^14.7.0",
     "pixi.js": "8.24.0"
   },
   "devDependencies": {
