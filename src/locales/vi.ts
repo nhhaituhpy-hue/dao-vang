@@ -63,7 +63,7 @@ export const vi = {
   'level.reached': 'Đạt chỉ tiêu!',
   'level.start': 'Bắt đầu!',
   'hint.tap': 'Chạm để hạ càng',
-  'hint.keys': 'Space / ↓ hạ càng · D thuốc nổ · B bom · M nam châm · H thêm giờ · S chậm',
+  'hint.keys': 'Space / ↓ hạ càng · ↑ / D thuốc nổ · B bom · M nam châm · H thêm giờ · S chậm',
   'hint.dynamite': 'Trúng đá? Bấm thuốc nổ để bỏ qua',
   'result.win': 'Qua màn!',
   'result.lose': 'Hết giờ!',
@@ -120,7 +120,7 @@ export const vi = {
   'fx.shield': 'Khiên chặn nổ!',
   'fx.xray.bag': 'Túi: {text}',
   'fx.double': 'Hai món!',
-  'a11y.help': 'Game Đào Vàng. Chạm hoặc nhấn Space để hạ càng, phím D dùng thuốc nổ, B quả bom, M nam châm, H đồng hồ cát, S thuốc làm chậm, Esc để tạm dừng.',
+  'a11y.help': 'Game Đào Vàng. Chạm hoặc nhấn Space hoặc mũi tên xuống để hạ càng, phím mũi tên lên hoặc D dùng thuốc nổ, B quả bom, M nam châm, H đồng hồ cát, S thuốc làm chậm, Esc để tạm dừng.',
 
   // Menu
   'menu.quick': 'Chơi nhanh · {world} 1-1',

@@ -65,7 +65,7 @@ export const en: Record<TextKey, string> = {
   'level.reached': 'Goal reached!',
   'level.start': 'Go!',
   'hint.tap': 'Tap to drop the claw',
-  'hint.keys': 'Space / ↓ drop · D dynamite · B bomb · M magnet · H time · S slow',
+  'hint.keys': 'Space / ↓ drop · ↑ / D dynamite · B bomb · M magnet · H time · S slow',
   'hint.dynamite': 'Stuck with a rock? Use dynamite',
   'result.win': 'Level clear!',
   'result.lose': "Time's up!",
@@ -122,7 +122,7 @@ export const en: Record<TextKey, string> = {
   'fx.shield': 'Shield held!',
   'fx.xray.bag': 'Bag: {text}',
   'fx.double': 'Double!',
-  'a11y.help': 'Gold Miner. Tap or press Space to drop the claw, D for dynamite, B bomb, M magnet, H hourglass, S slowdown, Esc to pause.',
+  'a11y.help': 'Gold Miner. Tap or press Space or Down arrow to drop the claw, Up arrow or D for dynamite, B bomb, M magnet, H hourglass, S slowdown, Esc to pause.',
 
   // Menu
   'menu.quick': 'Quick play · {world} 1-1',

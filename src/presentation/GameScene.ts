@@ -317,7 +317,7 @@ export class GameScene extends Scene {
 
   override action(kind: ActionKind): boolean {
     if (kind === 'drop' || kind === 'confirm') return this.launch();
-    if (kind === 'dynamite') return this.useDynamite();
+    if (kind === 'dynamite' || kind === 'up') return this.useDynamite();
     if (kind === 'bomb' || kind === 'magnet' || kind === 'hourglass' || kind === 'slowdown') return this.useItem(kind === 'bomb' ? 'mining-bomb' : kind);
     return false;
   }

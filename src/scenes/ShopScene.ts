@@ -456,7 +456,7 @@ function activation(item: ShopItemDef, touch: boolean): string {
   if (item.trigger === 'gameover') return vi ? 'Mỗi lần tiếp tục tốn 1 bùa' : 'One charm per continue';
   const hint = (key: string, condition: string) => touch ? condition : `${key} · ${condition}`;
   switch (item.id) {
-    case 'dynamite': return hint('D', vi ? 'Khi đã kẹp vật' : 'While holding an item');
+    case 'dynamite': return hint('↑ / D', vi ? 'Khi đã kẹp vật' : 'While holding an item');
     case 'mining-bomb': return hint('B', vi ? 'Khi đang thả hoặc kéo càng' : 'While dropping or reeling in');
     case 'magnet': return hint('M', vi ? 'Khi càng đung đưa' : 'While the claw swings');
     default: return hint(item.id === 'slowdown' ? 'S' : 'H', vi ? 'Khi đồng hồ đã chạy' : 'Once the clock starts');
