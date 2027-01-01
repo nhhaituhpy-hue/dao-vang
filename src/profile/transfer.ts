@@ -85,8 +85,9 @@ function replacement(incoming: SaveData, current: SaveData): SaveData | null {
 
 export async function previewSave(text: string, store: SaveStore): Promise<ImportPreview | null> {
   const incoming = parseSaveFile(text);
-  // A forged date far in the future could lock the local Daily challenge indefinitely.
-  if (!incoming || incoming.arcade.day > vietnamDay()) return null;
+  // Allow minor cross-device clock skew across midnight UTC+7, while still rejecting forged future dates.
+  const MAX_CLOCK_SKEW_MS = 30 * 60_000;
+  if (!incoming || incoming.arcade.day > vietnamDay(Date.now() + MAX_CLOCK_SKEW_MS)) return null;
   return store.transfer((current, stamp) => {
     // Refuse to overwrite a save we could not recover from its archived JSON.
     if (!parseSaveFile(JSON.stringify(current))) return null;

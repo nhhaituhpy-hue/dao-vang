@@ -15,10 +15,12 @@ import type { SaveData, SaveStore } from '../core/settings';
 import { vietnamDay } from '../modes/records';
 import { equippedSkin } from '../profile/catalog';
 import { exportSave, importSave, previewSave } from '../profile/transfer';
+import { offline } from '../pwa/client';
 import { getFirebaseAuth, getFirebaseDb, handleFirestoreError, OperationType } from './firebase';
 import {
   buildUserSaveDoc,
   decideInitialSync,
+  isNewerOrUnsupportedCloudSave,
   NICKNAME_MAX,
   progressFingerprint,
   sanitizeDisplayName,
@@ -33,7 +35,7 @@ import {
 import type { VerifiedReplay } from './replay';
 
 export type AuthStatus = 'guest' | 'signing-in' | 'signed-in' | 'error';
-export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'error';
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'conflict' | 'offline' | 'update-required' | 'error';
 export type LeaderboardKind = 'campaign' | 'daily' | 'time-attack';
 
 export interface CloudUser {
@@ -178,10 +180,25 @@ export class CloudService {
   private pushTimer: number | null = null;
   private lastPushedFingerprint = '';
   private lastSyncedSkin = '';
+  private lastSyncCheckAt = 0;
   private pushing = false;
   private flushing = false;
   private unsubAuth: (() => void) | null = null;
   private unsubSave: (() => void) | null = null;
+  private readonly onOnline = (): void => {
+    if (this.state.status !== 'signed-in') return;
+    if (this.state.syncStatus === 'offline' || this.state.syncStatus === 'error') void this.syncNow();
+    else void this.flushVerifiedQueue();
+  };
+  private readonly onVisibilityChange = (): void => {
+    if (!isBrowser || document.hidden || this.state.status !== 'signed-in') return;
+    if (this.state.conflict || this.state.syncStatus === 'update-required' || this.pushing || !navigator.onLine) return;
+    const store = this.store;
+    if (!store || Object.keys(store.campaign.runs).length > 0) return;
+    if (Date.now() - this.lastSyncCheckAt >= 15_000) {
+      void this.syncNow();
+    }
+  };
 
   private ensureAuth(): Auth | null {
     try {
@@ -210,22 +227,23 @@ export class CloudService {
     });
 
     this.unsubSave = store.changed.on('change', () => {
-      if (this.state.status === 'signed-in' && !this.state.conflict) {
+      if (this.state.status === 'signed-in' && !this.state.conflict && this.state.syncStatus !== 'update-required') {
         this.schedulePush();
       }
     });
 
-    window.addEventListener('online', () => {
-      if (this.state.status !== 'signed-in') return;
-      if (this.state.syncStatus === 'offline') void this.syncNow();
-      else void this.flushVerifiedQueue();
-    });
+    window.addEventListener('online', this.onOnline);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
   }
 
   dispose(): void {
     if (this.pushTimer !== null) {
       window.clearTimeout(this.pushTimer);
       this.pushTimer = null;
+    }
+    if (isBrowser) {
+      window.removeEventListener('online', this.onOnline);
+      document.removeEventListener('visibilitychange', this.onVisibilityChange);
     }
     this.unsubAuth?.();
     this.unsubSave?.();
@@ -452,7 +470,7 @@ export class CloudService {
   }
 
   private schedulePush(): void {
-    if (!isBrowser || this.state.status !== 'signed-in' || this.state.conflict) return;
+    if (!isBrowser || this.state.status !== 'signed-in' || this.state.conflict || this.state.syncStatus === 'update-required') return;
     if (this.pushTimer !== null) window.clearTimeout(this.pushTimer);
     this.pushTimer = window.setTimeout(() => {
       this.pushTimer = null;
@@ -496,11 +514,20 @@ export class CloudService {
 
     this.state.cloudRevision = userDoc.cloudRevision;
     this.state.lastSyncedAt = Date.now();
+    this.lastSyncCheckAt = this.state.lastSyncedAt;
     this.state.syncStatus = 'synced';
     this.state.error = null;
     this.lastPushedFingerprint = progressFingerprint(data);
     this.emit();
     return true;
+  }
+
+  private markUpdateRequired(): void {
+    this.state.conflict = null;
+    this.state.syncStatus = 'update-required';
+    this.state.error = 'update-required';
+    this.emit();
+    void offline.checkUpdate();
   }
 
   /** Change the player's public nickname in /users/{uid} and sync it to leaderboards via the backend API. */
@@ -519,9 +546,18 @@ export class CloudService {
     this.emit();
     try {
       const remote = await this.readCloudSave(user.uid);
+      if (remote && isNewerOrUnsupportedCloudSave(remote)) {
+        this.markUpdateRequired();
+        return { ok: false, reason: 'update-required' };
+      }
       const nextRev = Math.max(this.state.cloudRevision, remote?.cloudRevision ?? -1) + 1;
       const ok = await this.writeCloudSave(user.uid, checked.value, nextRev);
-      if (!ok) return { ok: false, reason: 'error' };
+      if (!ok) {
+        this.state.syncStatus = 'error';
+        this.state.error = 'save-export-failed';
+        this.emit();
+        return { ok: false, reason: 'error' };
+      }
       user.displayName = checked.value;
       writeStorage(`${NICKNAME_PREFIX}${user.uid}`, checked.value);
       const curSkin = sanitizeSkinId(equippedSkin(store.data));
@@ -558,6 +594,7 @@ export class CloudService {
 
     try {
       const cloud = await this.readCloudSave(user.uid);
+      this.lastSyncCheckAt = Date.now();
       if (cloud) {
         this.state.cloudRevision = cloud.cloudRevision;
         // Prefer the server-stored custom nickname if one exists.
@@ -569,6 +606,11 @@ export class CloudService {
       }
       const { decision, cloudSave } = decideInitialSync(store.data, cloud);
       this.lastSyncedSkin = sanitizeSkinId(equippedSkin(store.data));
+
+      if (decision === 'update-required') {
+        this.markUpdateRequired();
+        return false;
+      }
 
       if (decision === 'same') {
         this.state.conflict = null;
@@ -582,10 +624,21 @@ export class CloudService {
 
       if (decision === 'upload') {
         this.state.conflict = null;
+        if (Object.keys(store.campaign.runs).length > 0) {
+          this.state.syncStatus = 'idle';
+          this.emit();
+          return false;
+        }
         const nextRev = cloud ? cloud.cloudRevision + 1 : 1;
         const ok = await this.writeCloudSave(user.uid, user.displayName, nextRev);
-        if (ok) void this.flushVerifiedQueue();
-        return ok;
+        if (ok) {
+          void this.flushVerifiedQueue();
+          return true;
+        }
+        this.state.syncStatus = 'error';
+        this.state.error = 'save-export-failed';
+        this.emit();
+        return false;
       }
 
       if (decision === 'download' && cloud && cloudSave) {
@@ -602,6 +655,7 @@ export class CloudService {
         }
         this.state.conflict = { cloud, cloudSave };
         this.state.syncStatus = 'conflict';
+        this.state.error = 'import-failed';
         this.emit();
         return false;
       }
@@ -613,6 +667,9 @@ export class CloudService {
         return false;
       }
 
+      this.state.syncStatus = 'error';
+      this.state.error = 'sync-unhandled';
+      this.emit();
       return false;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -628,7 +685,7 @@ export class CloudService {
   private async pushIfClean(): Promise<void> {
     const user = this.state.user;
     const store = this.store;
-    if (!user || !store || this.pushing || this.state.conflict) return;
+    if (!user || !store || this.pushing || this.state.conflict || this.state.syncStatus === 'update-required') return;
     if (Object.keys(store.campaign.runs).length > 0) return;
     const fp = progressFingerprint(store.data);
     if (fp === this.lastPushedFingerprint) return;
@@ -640,15 +697,56 @@ export class CloudService {
 
     this.pushing = true;
     this.state.syncStatus = 'syncing';
+    this.state.error = null;
     this.emit();
     try {
-      const ok = await this.writeCloudSave(user.uid, user.displayName, this.state.cloudRevision + 1);
+      const remote = await this.readCloudSave(user.uid);
+      this.lastSyncCheckAt = Date.now();
+      if (remote && remote.cloudRevision > this.state.cloudRevision) {
+        this.state.cloudRevision = remote.cloudRevision;
+        const { decision, cloudSave } = decideInitialSync(store.data, remote);
+        if (decision === 'update-required') {
+          this.markUpdateRequired();
+          return;
+        }
+        if (decision === 'same') {
+          this.lastPushedFingerprint = fp;
+          this.state.lastSyncedAt = timestampToMs(remote.updatedAt) ?? Date.now();
+          this.state.syncStatus = 'synced';
+          this.emit();
+          return;
+        }
+        if (decision === 'download' && cloudSave) {
+          const preview = await previewSave(remote.saveJson, store);
+          if (preview && await importSave(store, preview)) {
+            this.lastPushedFingerprint = progressFingerprint(store.data);
+            this.lastSyncedSkin = sanitizeSkinId(equippedSkin(store.data));
+            this.state.lastSyncedAt = timestampToMs(remote.updatedAt) ?? Date.now();
+            this.state.syncStatus = 'synced';
+            this.emit();
+            return;
+          }
+        }
+        if (cloudSave) {
+          this.state.conflict = { cloud: remote, cloudSave };
+          this.state.syncStatus = 'conflict';
+          this.emit();
+          return;
+        }
+      }
+
+      const nextRev = Math.max(this.state.cloudRevision, remote?.cloudRevision ?? 0) + 1;
+      const ok = await this.writeCloudSave(user.uid, user.displayName, nextRev);
       if (ok) {
         const curSkin = sanitizeSkinId(equippedSkin(store.data));
         if (curSkin !== this.lastSyncedSkin) {
           this.lastSyncedSkin = curSkin;
           void this.syncLeaderboardProfile(user.displayName, curSkin);
         }
+      } else {
+        this.state.syncStatus = Object.keys(store.campaign.runs).length > 0 ? 'idle' : 'error';
+        if (this.state.syncStatus === 'error') this.state.error = 'save-export-failed';
+        this.emit();
       }
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
@@ -675,22 +773,32 @@ export class CloudService {
     try {
       if (choice === 'cloud') {
         const preview = await previewSave(conflict.cloud.saveJson, store);
-        if (!preview) return false;
-        const ok = await importSave(store, preview);
-        if (!ok) return false;
+        if (!preview || !(await importSave(store, preview))) {
+          this.state.syncStatus = 'conflict';
+          this.state.error = 'import-failed';
+          this.emit();
+          return false;
+        }
         this.state.conflict = null;
         this.state.cloudRevision = conflict.cloud.cloudRevision;
         this.lastPushedFingerprint = progressFingerprint(store.data);
         this.lastSyncedSkin = sanitizeSkinId(equippedSkin(store.data));
         this.state.lastSyncedAt = timestampToMs(conflict.cloud.updatedAt) ?? Date.now();
+        this.lastSyncCheckAt = Date.now();
         this.state.syncStatus = 'synced';
         this.emit();
         void this.flushVerifiedQueue();
         return true;
       }
 
+      const remote = await this.readCloudSave(user.uid);
+      if (remote && isNewerOrUnsupportedCloudSave(remote)) {
+        this.markUpdateRequired();
+        return false;
+      }
+      const nextRev = Math.max(this.state.cloudRevision, conflict.cloud.cloudRevision, remote?.cloudRevision ?? 0) + 1;
       this.state.conflict = null;
-      const ok = await this.writeCloudSave(user.uid, user.displayName, conflict.cloud.cloudRevision + 1);
+      const ok = await this.writeCloudSave(user.uid, user.displayName, nextRev);
       if (ok) {
         const curSkin = sanitizeSkinId(equippedSkin(store.data));
         if (curSkin !== this.lastSyncedSkin) {
@@ -698,10 +806,16 @@ export class CloudService {
           void this.syncLeaderboardProfile(user.displayName, curSkin);
         }
         void this.flushVerifiedQueue();
+        return true;
       }
-      return ok;
+      this.state.conflict = conflict;
+      this.state.syncStatus = 'conflict';
+      this.state.error = 'save-export-failed';
+      this.emit();
+      return false;
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
+      this.state.conflict = conflict;
       this.state.syncStatus = msg.includes('offline') ? 'offline' : 'error';
       this.state.error = msg;
       this.emit();

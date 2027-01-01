@@ -2,12 +2,14 @@ import { Graphics, Rectangle, type Text } from 'pixi.js';
 import { campaignSummary } from '../campaign/rules';
 import { NICKNAME_MAX, sanitizeSkinId, validateNickname } from '../cloud/logic';
 import type { CloudState } from '../cloud/service';
+import { CAMPAIGN_LEVELS } from '../config/levels';
 import type { Game } from '../core/Game';
 import { formatMoney, getLang } from '../core/i18n';
 import type { ActionKind } from '../core/input';
 import { Overlay } from '../core/Overlay';
 import type { SaveData } from '../core/settings';
 import { equippedSkin } from '../profile/catalog';
+import { offline } from '../pwa/client';
 import { Button, type Skin } from '../ui/Button';
 import { openTextModal } from '../ui/domModal';
 import { icon, sized } from '../ui/sprites';
@@ -74,6 +76,9 @@ export class AccountOverlay extends Overlay {
       this.dirty = true;
     }));
     this.on('destroyed', this.game.save.changed.on('change', () => {
+      this.dirty = true;
+    }));
+    this.on('destroyed', offline.subscribe(() => {
       this.dirty = true;
     }));
     this.on('destroyed', () => {
@@ -151,6 +156,7 @@ export class AccountOverlay extends Overlay {
         }
         if (result.reason === 'offline') return vi ? 'Đang mất mạng. Hãy thử lại khi có kết nối.' : 'Offline. Please retry when online.';
         if (result.reason === 'busy') return vi ? 'Hãy kết thúc màn đang chơi trước khi đổi biệt danh.' : 'Finish the active level before changing nickname.';
+        if (result.reason === 'update-required') return vi ? 'Trình duyệt đang chạy bản cũ. Hãy cập nhật game trước.' : 'This browser is running an older version. Please update first.';
         return vi ? 'Không thể lưu biệt danh lúc này.' : 'Could not save nickname right now.';
       },
       onClose: () => {
@@ -334,23 +340,28 @@ export class AccountOverlay extends Overlay {
       this.content.addChild(email);
     }
 
+    const needsUpdate = state.syncStatus === 'update-required';
     const syncLabel = state.syncStatus === 'syncing'
       ? (vi ? 'Đang đồng bộ lên Cloud…' : 'Syncing to cloud…')
       : state.syncStatus === 'offline'
         ? (vi ? 'Ngoại tuyến — sẽ tự đồng bộ khi có mạng' : 'Offline — will sync automatically when online')
-        : state.syncStatus === 'error'
-          ? (vi ? 'Đồng bộ tạm lỗi — nhấn Đồng bộ ngay để thử lại' : 'Sync temporarily failed — tap Sync now to retry')
-          : (vi ? `✓ Đã đồng bộ · ${formatClock(state.lastSyncedAt, true)}` : `✓ Synced · ${formatClock(state.lastSyncedAt, false)}`);
-    const statusColor = state.syncStatus === 'error' ? '#9c243a' : state.syncStatus === 'offline' ? '#7a5219' : '#08594f';
+        : needsUpdate
+          ? (vi ? 'Bản lưu Cloud thuộc phiên bản mới hơn — cần cập nhật game' : 'Cloud save is from a newer version — update required')
+          : state.syncStatus === 'error'
+            ? (vi ? 'Đồng bộ tạm lỗi — nhấn Đồng bộ ngay để thử lại' : 'Sync temporarily failed — tap Sync now to retry')
+            : (vi ? `✓ Đã đồng bộ · ${formatClock(state.lastSyncedAt, true)}` : `✓ Synced · ${formatClock(state.lastSyncedAt, false)}`);
+    const statusColor = state.syncStatus === 'error' || needsUpdate ? '#9c243a' : state.syncStatus === 'offline' ? '#7a5219' : '#08594f';
     const syncText = makeText(game, syncLabel, { size: 26, color: statusColor, font: 'body', weight: '700', align: 'left' });
     syncText.anchor.set(0, 0.5);
     syncText.position.set(626, 448);
     fit(syncText, 810);
     this.content.addChild(syncText);
 
+    const totalLevels = CAMPAIGN_LEVELS.length;
+    const totalStars = totalLevels * 3;
     const statsLine = vi
-      ? `Màn đã qua: ${summary.cleared}/56   ·   Sao: ${summary.stars}/168   ·   Ví: ${moneyLabel(game.save.campaign.wallet, true)}`
-      : `Cleared: ${summary.cleared}/56   ·   Stars: ${summary.stars}/168   ·   Purse: ${moneyLabel(game.save.campaign.wallet, false)}`;
+      ? `Màn đã qua: ${summary.cleared}/${totalLevels}   ·   Sao: ${summary.stars}/${totalStars}   ·   Ví: ${moneyLabel(game.save.campaign.wallet, true)}`
+      : `Cleared: ${summary.cleared}/${totalLevels}   ·   Stars: ${summary.stars}/${totalStars}   ·   Purse: ${moneyLabel(game.save.campaign.wallet, false)}`;
     const stats = makeText(game, statsLine, { size: 29, color: COLORS.ink, font: 'body', weight: '700' });
     stats.anchor.set(0.5);
     stats.position.set(960, 514);
@@ -370,7 +381,13 @@ export class AccountOverlay extends Overlay {
     this.content.addChild(lbBtn);
 
     const syncing = state.syncStatus === 'syncing' || this.busy;
-    this.actionButton(746, 764, 'mint', syncing ? (vi ? 'Đang đồng bộ…' : 'Syncing…') : (vi ? 'Đồng bộ ngay' : 'Sync now'), () => void this.doSync(), syncing);
+    if (needsUpdate || offline.state.update) {
+      this.actionButton(746, 764, 'mint', vi ? 'Cập nhật & tải lại' : 'Update & reload', () => {
+        if (!offline.applyUpdate()) window.location.reload();
+      }, this.busy);
+    } else {
+      this.actionButton(746, 764, 'mint', syncing ? (vi ? 'Đang đồng bộ…' : 'Syncing…') : (vi ? 'Đồng bộ ngay' : 'Sync now'), () => void this.doSync(), syncing);
+    }
     this.actionButton(1174, 764, 'berry', vi ? 'Đăng xuất' : 'Sign out', () => void this.doSignOut(), this.busy);
   }
 
@@ -392,12 +409,15 @@ export class AccountOverlay extends Overlay {
     this.drawSaveCard(1205, 490, vi ? 'Trên Cloud (Google)' : 'On Cloud (Google)', conflict.cloudSave, conflict.cloud.updatedAt, vi);
 
     const openRuns = Object.keys(game.save.campaign.runs).length > 0;
+    const hintText = openRuns
+      ? (vi ? 'Hãy kết thúc màn đang chơi trước khi đổi bản lưu.' : 'Finish the active level before replacing your save.')
+      : state.error === 'import-failed'
+        ? (vi ? 'Không thể nhập bản Cloud lúc này. Hãy tải lại trang rồi thử lại.' : 'Could not apply Cloud save right now. Reload the page and retry.')
+        : (vi ? 'Bản lưu cũ trên máy luôn được sao lưu dự phòng trước khi ghi đè.' : 'Your local save is backed up automatically before replacing.');
     const hint = makeText(
       game,
-      openRuns
-        ? (vi ? 'Hãy kết thúc màn đang chơi trước khi đổi bản lưu.' : 'Finish the active level before replacing your save.')
-        : (vi ? 'Bản lưu cũ trên máy luôn được sao lưu dự phòng trước khi ghi đè.' : 'Your local save is backed up automatically before replacing.'),
-      { size: 25, color: openRuns ? '#9c243a' : '#5a3a4a', font: 'body', weight: '600' },
+      hintText,
+      { size: 25, color: openRuns || state.error === 'import-failed' ? '#9c243a' : '#5a3a4a', font: 'body', weight: '600' },
     );
     hint.anchor.set(0.5);
     hint.position.set(960, 672);
@@ -412,6 +432,8 @@ export class AccountOverlay extends Overlay {
   private drawSaveCard(x: number, y: number, title: string, data: SaveData, updatedAt: unknown, vi: boolean): void {
     const game = this.game;
     const summary = campaignSummary(data);
+    const totalLevels = CAMPAIGN_LEVELS.length;
+    const totalStars = totalLevels * 3;
     const ms = typeof updatedAt === 'number'
       ? updatedAt
       : updatedAt && typeof updatedAt === 'object' && 'toMillis' in updatedAt && typeof (updatedAt as { toMillis?: unknown }).toMillis === 'function'
@@ -430,8 +452,8 @@ export class AccountOverlay extends Overlay {
     this.content.addChild(head);
 
     const rows = [
-      vi ? `Màn đã qua: ${summary.cleared} / 56` : `Cleared: ${summary.cleared} / 56`,
-      vi ? `Tổng số sao: ${summary.stars} / 168` : `Stars: ${summary.stars} / 168`,
+      vi ? `Màn đã qua: ${summary.cleared} / ${totalLevels}` : `Cleared: ${summary.cleared} / ${totalLevels}`,
+      vi ? `Tổng số sao: ${summary.stars} / ${totalStars}` : `Stars: ${summary.stars} / ${totalStars}`,
       vi ? `Ví hiện tại: ${moneyLabel(data.campaign.wallet, true)}` : `Purse: ${moneyLabel(data.campaign.wallet, false)}`,
       ms
         ? (vi ? `Cập nhật: ${formatClock(ms, true)}` : `Updated: ${formatClock(ms, false)}`)

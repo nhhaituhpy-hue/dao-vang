@@ -165,6 +165,27 @@ describe('portable saves', () => {
     expect(await store.transact(() => true)).toBeNull();
   });
 
+  it('allows the committing store to keep saving and exporting after cloud importSave while other tabs stay fenced', async () => {
+    const local = memory();
+    const otherTab = new SaveStore(local);
+    const activeTab = new SaveStore(local);
+    const cloudData = oldSave();
+    const preview = (await previewSave(JSON.stringify(cloudData), activeTab))!;
+    expect(await importSave(activeTab, preview)).toBe(true);
+
+    // Other pre-import tabs must remain fenced.
+    expect(await otherTab.transact(() => true)).toBeNull();
+    expect(await exportSave(otherTab)).toBeNull();
+
+    // The committing tab can immediately play, save locally, and export for Cloud sync without reloading.
+    const bought = await activeTab.transact((d) => buyItem(d, 'clover'));
+    expect(bought).toMatchObject({ ok: true });
+    const exported = await exportSave(activeTab);
+    expect(exported).not.toBeNull();
+    expect(JSON.parse(exported!).campaign.wallet).toBe(cloudData.campaign.wallet - shopItem('clover').price);
+    expect(new SaveStore(local).campaign.wallet).toBe(cloudData.campaign.wallet - shopItem('clover').price);
+  });
+
   it('migrates a complete v1 or pre-arcade v2 file without re-paying clears or trusting local transaction ids', async () => {
     const raw = JSON.parse(FILE);
     delete raw.arcade;

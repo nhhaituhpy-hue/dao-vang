@@ -527,8 +527,8 @@ export class SaveStore {
   private base: SaveData;
   private pending = false;
   private readonly shared: boolean;
-  // Captured on boot, not on storage events. In-flight actions belong to that session only.
-  private readonly generation: number;
+  // Captured on boot, not on storage events. Only a replacement committed by this store advances it.
+  private generation: number;
 
   constructor(private readonly storage: Storage | null = SaveStore.safeStorage()) {
     this.shared = !!storage && typeof window !== 'undefined' && storage === SaveStore.safeStorage();
@@ -634,6 +634,7 @@ export class SaveStore {
               }
               return resolve(null);
             }
+            this.generation = generation;
             this.adopt(next);
             this.notify();
           }

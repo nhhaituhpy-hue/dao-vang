@@ -51,7 +51,7 @@ export interface DailyLeaderboardEntry {
   updatedAt: TimestampLike;
 }
 
-export type SyncDecision = 'upload' | 'download' | 'conflict' | 'same';
+export type SyncDecision = 'upload' | 'download' | 'conflict' | 'same' | 'update-required';
 
 import {
   clampInt,
@@ -166,13 +166,41 @@ export function progressFingerprint(data: SaveData): string {
   });
 }
 
+/**
+ * Detect a cloud save written by a newer client build (higher saveVersion or unknown levels/schema)
+ * so an older cached tab never overwrites newer cloud progress by mistake.
+ */
+export function isNewerOrUnsupportedCloudSave(cloud: UserSaveDoc): boolean {
+  if (typeof cloud.saveVersion === 'number' && cloud.saveVersion > SAVE_VERSION) return true;
+  try {
+    const parsed: unknown = JSON.parse(cloud.saveJson);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return false;
+    const obj = parsed as Record<string, unknown>;
+    if (typeof obj.version === 'number' && obj.version > SAVE_VERSION) return true;
+    const hasAnyProgress = (typeof cloud.cleared === 'number' && cloud.cleared > 0)
+      || (typeof cloud.stars === 'number' && cloud.stars > 0)
+      || (typeof cloud.cloudRevision === 'number' && cloud.cloudRevision > 0)
+      || (!!obj.levels && typeof obj.levels === 'object' && !Array.isArray(obj.levels) && Object.keys(obj.levels as Record<string, unknown>).length > 0);
+    if (hasAnyProgress && typeof obj.version === 'number' && obj.version === SAVE_VERSION) {
+      return parseSaveFile(cloud.saveJson) === null;
+    }
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 export function decideInitialSync(local: SaveData, cloud: UserSaveDoc | null): {
   decision: SyncDecision;
   cloudSave: SaveData | null;
 } {
   if (!cloud) return { decision: 'upload', cloudSave: null };
+  if (cloud.saveVersion > SAVE_VERSION) return { decision: 'update-required', cloudSave: null };
   const cloudSave = parseSaveFile(cloud.saveJson);
-  if (!cloudSave) return { decision: 'upload', cloudSave: null };
+  if (!cloudSave) {
+    if (isNewerOrUnsupportedCloudSave(cloud)) return { decision: 'update-required', cloudSave: null };
+    return { decision: 'upload', cloudSave: null };
+  }
   if (progressFingerprint(local) === progressFingerprint(cloudSave)) {
     return { decision: 'same', cloudSave };
   }

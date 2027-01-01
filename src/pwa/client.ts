@@ -27,6 +27,7 @@ class OfflineClient {
   private mismatched = false;
   private reloading = false;
   private sequence = 0;
+  private lastUpdateCheckAt = 0;
   readonly state = {
     supported: browser && import.meta.env.PROD && window.isSecureContext && 'serviceWorker' in navigator && 'caches' in window,
     online: !browser || navigator.onLine,
@@ -57,7 +58,15 @@ class OfflineClient {
       this.state.online = navigator.onLine;
       this.notify();
       if (this.state.online && !this.registration) void this.start();
-      else void this.refresh();
+      else {
+        if (this.state.online) void this.pokeUpdate();
+        void this.refresh();
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && navigator.onLine && this.registration) {
+        void this.pokeUpdate();
+      }
     });
     navigator.serviceWorker.addEventListener('message', (event) => {
       if (event.data?.type === 'OFFLINE_BUILD') {
@@ -81,6 +90,17 @@ class OfflineClient {
       }
       void this.refresh();
     });
+  }
+
+  private async pokeUpdate(): Promise<void> {
+    const now = Date.now();
+    if (!this.registration || !navigator.onLine || now - this.lastUpdateCheckAt < 60_000) return;
+    this.lastUpdateCheckAt = now;
+    try {
+      await this.registration.update();
+    } catch {
+      // Ignore transient network failures during background SW update checks.
+    }
   }
 
   subscribe(listener: () => void): () => void {
@@ -137,8 +157,9 @@ class OfflineClient {
       };
       reg.addEventListener('updatefound', observe);
       observe();
-      this.state.update = !!reg.waiting;
+      this.state.update = this.mismatched || !!reg.waiting;
       this.notify();
+      if (navigator.onLine) void this.pokeUpdate();
       if (reg.active) await this.refresh();
     } catch {
       this.started = false;
@@ -162,6 +183,13 @@ class OfflineClient {
       port1.onmessageerror = () => finish(null);
       try { worker.postMessage({ type, paths }, [port2]); } catch { finish(null); }
     });
+    if (status?.version) {
+      const pageBuild = document.querySelector<HTMLMetaElement>('meta[name=dao-build]')?.content;
+      if (pageBuild && pageBuild !== status.version) {
+        this.mismatched = true;
+        this.state.update = true;
+      }
+    }
     if (type !== 'CHECK' && sequence === this.sequence) {
       if (!status) this.fail('storage');
       else {
@@ -221,13 +249,24 @@ class OfflineClient {
     }
   }
 
-  /** Activate a waiting service worker when safe (e.g. on menu); triggers a single reload. */
+  /** Activate a waiting service worker or reload a mismatched old tab when safe; triggers a single reload. */
   applyUpdate(): boolean {
+    if (this.reloading) return false;
     const waiting = this.registration?.waiting;
-    if (!waiting || this.reloading) return false;
-    this.reloading = true;
-    waiting.postMessage({ type: 'SKIP_WAITING' });
-    return true;
+    if (waiting) {
+      this.reloading = true;
+      waiting.postMessage({ type: 'SKIP_WAITING' });
+      window.setTimeout(() => {
+        if (this.reloading) window.location.reload();
+      }, 2000);
+      return true;
+    }
+    if (this.mismatched || this.state.update) {
+      this.reloading = true;
+      window.location.reload();
+      return true;
+    }
+    return false;
   }
 
   async install(): Promise<void> {

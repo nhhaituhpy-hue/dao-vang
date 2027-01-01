@@ -151,6 +151,7 @@ export class Game {
     await this.campaign.recover();
     this.cloud.start(this.save);
     let conflictNotified = false;
+    let updateNotified = false;
     this.cloud.changed.on('change', (state) => {
       if (state.conflict && !conflictNotified) {
         conflictNotified = true;
@@ -159,6 +160,14 @@ export class Game {
         }
       } else if (!state.conflict) {
         conflictNotified = false;
+      }
+      if (state.syncStatus === 'update-required' && !updateNotified) {
+        updateNotified = true;
+        if (this.scene?.id === 'menu' && !this.overlay) {
+          this.toast(this.settings.lang === 'vi' ? 'Bản lưu Cloud mới hơn — mở Tài khoản để cập nhật game.' : 'Newer Cloud save detected — open Account to update.', 5);
+        }
+      } else if (state.syncStatus !== 'update-required') {
+        updateNotified = false;
       }
     });
     this.applySettings();

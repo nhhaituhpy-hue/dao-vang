@@ -104,6 +104,20 @@ describe('cloud sync and leaderboard logic', () => {
 
     const badCloud = { ...cloudA, saveJson: '{broken' };
     expect(decideInitialSync(playedA, badCloud).decision).toBe('upload');
+
+    const newerSchema = { ...cloudA, saveVersion: SAVE_VERSION + 1 };
+    expect(decideInitialSync(fresh, newerSchema).decision).toBe('update-required');
+
+    const newerWorldJson = JSON.stringify({
+      ...playedA,
+      levels: {
+        ...playedA.levels,
+        'future-world-1': { bestMoney: 2500, bestStars: 3, plays: 1, wins: 1, rewarded: 2500 },
+      },
+    });
+    const newerWorldCloud = { ...cloudA, saveJson: newerWorldJson, cleared: 2, stars: 5 };
+    expect(decideInitialSync(fresh, newerWorldCloud).decision).toBe('update-required');
+    expect(decideInitialSync(playedA, newerWorldCloud).decision).toBe('update-required');
   });
 
   it('builds Firestore-rule-compliant user save and leaderboard entries', () => {

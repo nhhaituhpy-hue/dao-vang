@@ -1,3 +1,4 @@
+import { CAMPAIGN_LEVELS } from '../config/levels';
 import type { Game } from '../core/Game';
 import { formatMoney, getLang } from '../core/i18n';
 import type { ActionKind } from '../core/input';
@@ -120,7 +121,8 @@ class ProfileTransferOverlay extends Overlay {
 
   private summary(source: Word, data: SaveData, y: number): void {
     const { cleared, stars, found, unlocked } = profileStats(data);
-    this.line(`${tr(source)}   ·   ${cleared}/56 ${tr('levels')}   ·   ${stars}/168 ${tr('stars')}`, y, 41, COLORS.goldLight);
+    const totalLevels = CAMPAIGN_LEVELS.length;
+    this.line(`${tr(source)}   ·   ${cleared}/${totalLevels} ${tr('levels')}   ·   ${stars}/${totalLevels * 3} ${tr('stars')}`, y, 41, COLORS.goldLight);
     const held = Object.values(data.campaign.inventory).reduce((n, amount) => n + amount, 0);
     this.line(`${formatMoney(data.campaign.wallet)}$   ·   ${data.campaign.lives} ${tr('lives')}   ·   ${held} ${tr('itemsHeld')}   ·   ${found}/38 ${tr('items')}   ·   ${unlocked}/20 ${getLang() === 'vi' ? 'thành tựu' : 'achievements'}`, y + 56, 33);
   }
